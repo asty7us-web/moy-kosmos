@@ -646,6 +646,53 @@ svg.i{width:1em;height:1em;display:block;flex:none;fill:none;stroke:currentColor
   .aff-t span,.c-t span,#home.enter .rise,.f-frame.on .f-img,.f-frame.was .f-img{animation-duration:.01s;animation-delay:0s}
   .screen,.cell img,.sheet-box{transition-duration:.01s}
 }
+
+/* ═════ Живые детали (28.11, Андрей: «улучши сам графику… добавь прикольных деталей») — js/62_zhivoe.js ═════ */
+/* блик пробегает по «Мне 12 лет» */
+.hero-age{background:linear-gradient(105deg,rgba(255,217,138,0) 40%,rgba(255,226,160,.95) 50%,rgba(255,217,138,0) 60%) -160% 0/240% 100% no-repeat,linear-gradient(180deg,#fff 36%,var(--ac) 125%);-webkit-background-clip:text;background-clip:text;animation:gleam 7.5s ease-in-out 3s infinite}
+@keyframes gleam{0%,62%{background-position:-160% 0,0 0}100%{background-position:260% 0,0 0}}
+/* Луна сегодня */
+.luna{display:inline-flex;align-items:center;gap:10px;margin-top:10px;padding:7px 16px 7px 8px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid var(--line);font:600 13.5px/1.3 var(--text);color:var(--ink-2);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);transition:transform .3s var(--ease),background .3s}
+.luna:active{transform:scale(.96);background:rgba(255,255,255,.1)}
+.luna b{color:#fff;font-weight:800}
+.luna-i{flex:none;width:30px;height:30px;border-radius:50%;filter:drop-shadow(0 0 8px rgba(255,240,205,.55))}
+.luna-i svg,.luna-big svg{display:block;width:100%;height:100%}
+.luna-sh{text-align:center;padding-top:4px}
+.luna-big{width:172px;height:172px;margin:4px auto 16px;border-radius:50%;filter:drop-shadow(0 0 26px rgba(255,238,200,.5));animation:lunaIn 1.1s var(--ease) both}
+@keyframes lunaIn{from{opacity:0;transform:scale(.7) rotate(-12deg)}to{opacity:1;transform:none}}
+.luna-sh .eyebrow{margin-bottom:4px}
+.luna-ev{display:flex;gap:10px;margin-top:18px}
+.luna-ev div{flex:1;display:flex;flex-direction:column;gap:3px;padding:12px 8px;border-radius:16px;background:rgba(255,255,255,.05);border:1px solid var(--line)}
+.luna-ev span{font:600 12.5px/1.3 var(--text);color:var(--ink-3)}
+.luna-ev b{font:700 16px/1.25 var(--disp);color:#fff}
+.luna-tip{margin-top:16px;font:700 14.5px/1.45 var(--text);color:var(--sun)}
+.luna-f{margin:10px 0 20px;font:600 14px/1.5 var(--text);color:var(--ink-2)}
+/* слой МКС и кометы: над небом и страницей, но нажимаются только они сами */
+.fun{position:fixed;inset:0;z-index:3;pointer-events:none;overflow:hidden}
+.iss{position:absolute;left:0;top:0;width:58px;height:31px;padding:0;pointer-events:auto;filter:drop-shadow(0 0 6px rgba(190,215,255,.55))}
+.iss svg{width:100%;height:100%}
+.iss .blink{animation:blink 1.3s steps(1) infinite}
+@keyframes blink{0%,60%{opacity:1}61%,100%{opacity:.1}}
+.comet{position:absolute;left:0;top:0;width:44px;height:44px;margin:-22px 0 0 -22px;padding:0;border-radius:50%;pointer-events:auto}
+.comet i{position:absolute;left:50%;top:50%;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:radial-gradient(circle,#fff 0,#e9f6ff 35%,rgba(150,210,255,.0) 72%);box-shadow:0 0 18px 6px rgba(160,215,255,.75),0 0 46px 14px rgba(120,170,255,.35)}
+.comet::before{content:"";position:absolute;left:50%;top:50%;width:240px;height:10px;margin-top:-5px;transform-origin:0 50%;transform:rotate(calc(var(--a) + 180deg));border-radius:5px;background:linear-gradient(90deg,rgba(220,240,255,.85),rgba(150,200,255,.35) 30%,rgba(150,200,255,0));filter:blur(1.5px)}
+.comet::after{content:"";position:absolute;left:50%;top:50%;width:170px;height:4px;margin-top:-6px;transform-origin:0 50%;transform:rotate(calc(var(--a) + 172deg));border-radius:2px;background:linear-gradient(90deg,rgba(255,200,235,.7),rgba(255,160,220,0));filter:blur(1px)}
+/* звёздная пыль за пальцем */
+.pyl{position:fixed;inset:0;width:100%;height:100%;z-index:2;pointer-events:none}
+/* ракета внизу */
+.rocket{position:relative;z-index:3;display:block;width:34px;height:54px;margin:0 auto 12px;padding:0;filter:drop-shadow(0 6px 14px rgba(255,92,138,.35));animation:rkIdle 3.2s ease-in-out infinite}
+.rocket svg{width:100%;height:100%;overflow:visible}
+.rocket .rk-fl{transform-origin:50% 47px;transform:scaleY(.35);opacity:.8;transition:transform .3s}
+@keyframes rkIdle{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+.rocket.rk-go{animation:rkGo 2.6s cubic-bezier(.55,0,.75,.2) forwards}
+.rocket.rk-go .rk-fl{transform:scaleY(1.25);animation:rkFl .09s linear infinite alternate}
+@keyframes rkGo{0%{transform:translate(0,0)}4%{transform:translate(-1.5px,1px)}8%{transform:translate(1.5px,-1px)}12%{transform:translate(-1.5px,0)}16%{transform:translate(0,0)}100%{transform:translate(0,-120vh)}}
+@keyframes rkFl{from{transform:scaleY(1.1)}to{transform:scaleY(1.45)}}
+.rocket.rk-back{animation:rkBack 1.2s var(--ease) both}
+@keyframes rkBack{from{opacity:0;transform:translateY(30px) scale(.6)}to{opacity:1;transform:none}}
+.puff{position:fixed;z-index:3;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;pointer-events:none;background:radial-gradient(circle,rgba(255,255,255,.75),rgba(220,215,255,0) 70%);animation:puff 1.5s ease-out forwards}
+@keyframes puff{from{opacity:.9;transform:scale(.4)}to{opacity:0;transform:translate(calc((var(--x,0) * 1px)),30px) scale(3.2)}}
+@media (prefers-reduced-motion:reduce){.hero-age,.rocket{animation:none}}
 </style>
 </head>
 <body>
@@ -750,6 +797,7 @@ svg.i{width:1em;height:1em;display:block;flex:none;fill:none;stroke:currentColor
         <h1 class="hero-age rise" id="heroAge" style="--i:5"></h1>
         <p class="hero-sub rise" id="heroSub" style="--i:6"></p>
         <button class="fact rise" id="heroFact" type="button" style="--i:7" aria-label="Ещё один факт обо мне"></button>
+        <button class="luna rise" id="luna" type="button" style="--i:7" aria-label="Луна сегодня — нажми, расскажу"></button>
       </section>
 
       <nav class="acts rise" style="--i:8" aria-label="Что посмотреть">
@@ -785,7 +833,7 @@ svg.i{width:1em;height:1em;display:block;flex:none;fill:none;stroke:currentColor
         <div id="pathBox"></div>
       </section>
 
-      <footer class="foot"><svg viewBox="0 0 24 24"><use href="#i-spark"/></svg><div id="footT"></div></footer>
+      <footer class="foot"><button class="rocket" id="rocket" type="button" aria-label="Ракета — нажми, и она полетит"><svg viewBox="0 0 40 64" aria-hidden="true"><defs><linearGradient id="rkB" x1="0" x2="1"><stop offset="0" stop-color="#c9cde0"/><stop offset=".45" stop-color="#ffffff"/><stop offset="1" stop-color="#aeb3cc"/></linearGradient><radialGradient id="rkF" cx="50%" cy="10%" r="90%"><stop offset="0" stop-color="#fff6c8"/><stop offset=".4" stop-color="#ffc44d"/><stop offset="1" stop-color="#ff5c3a" stop-opacity="0"/></radialGradient></defs><path class="rk-fl" d="M13.5 47 Q20 70 26.5 47Z" fill="url(#rkF)"/><path d="M12.5 33 L4 49 L13.5 46.5Z M27.5 33 L36 49 L26.5 46.5Z" fill="#ff5c8a"/><path d="M20 2 C30.5 12 30 31 27.5 48 H12.5 C10 31 9.5 12 20 2Z" fill="url(#rkB)"/><path d="M20 2 C24.8 6.6 27.2 11.4 28 16.5 H12 C12.8 11.4 15.2 6.6 20 2Z" fill="#ff5c8a"/><circle cx="20" cy="26" r="5.2" fill="#24307a" stroke="#ffd27a" stroke-width="2"/><circle cx="18.3" cy="24.3" r="1.6" fill="#fff" opacity=".75"/><rect x="19" y="39" width="2" height="11" rx="1" fill="#d24a76"/></svg></button><div id="footT"></div></footer>
     </div>
   </main>
 
@@ -896,7 +944,7 @@ const frame = () => new Promise(r => requestAnimationFrame(() => r()));
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const TOUCH = matchMedia("(hover: none)").matches;
-const BUILD = "20261112-2103";
+const BUILD = "20261128-1302";
 
 /* память устройства: не падает в приватном режиме и при переполнении */
 const LS = {
@@ -1139,10 +1187,65 @@ const Sky = (() => {
     mesh.rotation.z = o.tilt || 0; g.userData = { mesh, spin: o.spin || .02, side: o.side, z: o.z, yy: o.y, edge: o.edge == null ? .86 : o.edge, zone: o.zone || 0 };
     scene.add(g); bodies.push(g); return g;
   }
+  /* спиральная галактика из тысяч звёзд: тёплое ядро, два рукава, яркие голубые и розовые сгустки; медленно вращается.
+     Лежит плашмя (в плоскости XZ), наклонена tilt — видна «блюдцем» под углом */
+  const deco = [];
+  function lightOnly(m) { m.blending = T.CustomBlending; m.blendEquation = T.AddEquation; m.blendSrc = T.OneFactor; m.blendDst = T.OneFactor; m.blendSrcAlpha = T.ZeroFactor; m.blendDstAlpha = T.OneFactor; return m; }
+  /* у спрайтов яркость = цвет материала (картинка уже умножена на свою прозрачность), прозрачность материала не работает */
+  function ptex(c) { const t = tex(c); t.premultiplyAlpha = true; return t; }
+  function soft(rgb, size) {                             // мягкое сплошное свечение (ядро галактики)
+    const c = el("canvas"); c.width = c.height = 128; const g = c.getContext("2d"), gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+    gr.addColorStop(0, `rgba(${rgb},1)`); gr.addColorStop(.18, `rgba(${rgb},.5)`); gr.addColorStop(.5, `rgba(${rgb},.12)`); gr.addColorStop(1, `rgba(${rgb},0)`);
+    g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+    const m = new T.Sprite(lightOnly(new T.SpriteMaterial({ map: ptex(c), transparent: true, depthWrite: false }))); m.material.color.setScalar(0); m.scale.set(size, size, 1); return m;
+  }
+  function galaxy(o) {
+    const r = rng(o.seed), N = o.n, P = new Float32Array(N * 3), C = new Float32Array(N * 3), A = new Float32Array(N), g2 = () => (r() + r() + r() - 1.5) / 1.5;
+    for (let i = 0; i < N; i++) {
+      let x, y, z, t, c;
+      if (i < N * .2) {                                    // ядро: плотный тёплый шар
+        const rr = o.r * .2 * Math.pow(r(), 1.6), a = r() * 6.2832, b = Math.acos(2 * r() - 1);
+        x = rr * Math.sin(b) * Math.cos(a); y = rr * Math.cos(b) * .55; z = rr * Math.sin(b) * Math.sin(a); t = rr / o.r; c = o.core;
+      } else {                                             // рукава: логарифмическая спираль с разбросом
+        const arm = i % 2; t = .08 + Math.pow(r(), .75) * .92;
+        const th = arm * Math.PI + Math.log(1 + t * 9) * 2.05 + g2() * (.42 - t * .2), rr = t * o.r + g2() * o.r * .035;
+        x = Math.cos(th) * rr; z = Math.sin(th) * rr; y = g2() * o.r * .028 * (1 - t);
+        const knot = r() < .05; c = knot ? o.arms[i % 2 ? 1 : 0] : [o.core[0] + (o.arms[0][0] - o.core[0]) * t, o.core[1] + (o.arms[0][1] - o.core[1]) * t, o.core[2] + (o.arms[0][2] - o.core[2]) * t];
+        if (knot) A[i] = 2.4 + r() * 2.2;
+      }
+      P[i * 3] = x; P[i * 3 + 1] = y; P[i * 3 + 2] = z;
+      const br = .45 + (1 - t) * .55; C[i * 3] = c[0] * br; C[i * 3 + 1] = c[1] * br; C[i * 3 + 2] = c[2] * br;
+      if (!A[i]) A[i] = (i < N * .2 ? 1.3 : .8) + r() * 1.1;
+    }
+    const geo = new T.BufferGeometry(); geo.setAttribute("position", new T.BufferAttribute(P, 3)); geo.setAttribute("aC", new T.BufferAttribute(C, 3)); geo.setAttribute("aS", new T.BufferAttribute(A, 1));
+    const mat = lightOnly(new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uPx: starMat.uniforms.uPx, uK: starMat.uniforms.uK, uO: { value: 0 } },
+      vertexShader: "attribute vec3 aC; attribute float aS; uniform float uPx, uK, uO; varying vec3 vC;\nvoid main(){ vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv; gl_PointSize = max(1.0, aS * uPx * uK * (120.0 / -mv.z)); vC = aC * uO; }",
+      fragmentShader: "varying vec3 vC;\nvoid main(){ float r = length(gl_PointCoord - 0.5); float a = pow(smoothstep(0.5, 0.0, r), 1.5) * 1.25; gl_FragColor = vec4(vC * a, 0.0); }" }));
+    const pts = new T.Points(geo, mat); pts.frustumCulled = false;
+    const tiltG = new T.Group(); tiltG.rotation.set(o.tilt, 0, o.rz); tiltG.add(pts);
+    const core = soft(o.core.map(v => Math.round(v * 255)).join(","), o.r * .7); tiltG.add(core);
+    const g = new T.Group(); g.add(tiltG); scene.add(g);
+    g.userData = { mesh: pts, spin: o.spin, side: o.side, z: o.z, yy: o.y, edge: o.edge, zone: 0, from: o.from, set: k => { mat.uniforms.uO.value = k; core.material.color.setScalar(k * .7); g.visible = k > 0; } };
+    deco.push(g);
+  }
+  /* туманность: мягкое цветное облако (нарисовано здесь же, без картинок) — сложением цвета, чтобы не темнило небо */
+  function cloud(cols, size, o) {
+    const c = el("canvas"); c.width = c.height = 256; const g = c.getContext("2d"), r = rng(o.seed);
+    g.globalCompositeOperation = "lighter";
+    for (let i = 0; i < 70; i++) {
+      const a = r() * 6.2832, d = Math.pow(r(), .8) * 70, x = 128 + Math.cos(a) * d, y = 128 + Math.sin(a) * d * .7, rad = 18 + r() * 52, col = cols[i % cols.length];
+      const gr = g.createRadialGradient(x, y, 0, x, y, rad); gr.addColorStop(0, `rgba(${col},${(.05 + r() * .08).toFixed(3)})`); gr.addColorStop(1, `rgba(${col},0)`);
+      g.fillStyle = gr; g.fillRect(0, 0, 256, 256);
+    }
+    const m = new T.Sprite(lightOnly(new T.SpriteMaterial({ map: ptex(c), transparent: true, depthWrite: false }))); m.material.color.setScalar(0);
+    m.material.rotation = r() * 6.28; m.scale.set(size, size * .8, 1); scene.add(m);
+    m.userData = { mesh: m, spin: 0, side: o.side, z: o.z, yy: o.y, edge: o.edge, zone: 0, from: o.from, set: k => { m.material.color.setScalar(k * o.o); m.visible = k > 0; } };
+    deco.push(m);
+  }
   /* свет: на узком экране сбоку (у шаров видна тень-серп), на широком — сверху спереди, иначе шары у дальних краёв уходят в тень */
   function light() { if (!sun) return; if (W > H) sun.position.set(.6, 5, 6); else sun.position.set(6, 3.5, 5); }
   function place() {                                     // шары стоят у краёв экрана: середина остаётся под текст и фото
-    for (const b of bodies) { const u = b.userData, halfH = Math.tan(cam.fov * Math.PI / 360) * -u.z, halfW = halfH * cam.aspect; b.position.set(u.side * halfW * u.edge, u.yy + u.zone, u.z); }
+    for (const b of bodies.concat(deco)) { const u = b.userData, halfH = Math.tan(cam.fov * Math.PI / 360) * -u.z, halfW = halfH * cam.aspect; b.position.set(u.side * halfW * u.edge, u.yy + u.zone, u.z); }
   }
   async function init3d() {
     try { T = await import("./assets/mir/three.module.min.js"); } catch (e) { return; }
@@ -1171,6 +1274,14 @@ const Sky = (() => {
     ball(bands(["#e8d2a2", "#d9bd86", "#f1e3c0", "#c9a86c", "#e0c896"], 11), 12, { side: -1, z: -120, y: -128, spin: .022, tilt: .12, ring: true, glow: "255,226,170", edge: 1.02 });
     ball(bands(["#7fd8ff", "#bfeaff", "#4a9df0", "#e8f8ff", "#69b8ff"], 23), 6.2, { side: 1, z: -40, y: 6, spin: .02, tilt: .3, glow: "120,200,255", zone: ZONE.album, edge: 1.02 });
     ball(bands(["#ff9ec6", "#ffc4dc", "#c86aa8", "#ffe3ef", "#e884b6"], 31), 9, { side: -1, z: -96, y: -52, spin: .018, tilt: .2, glow: "255,150,200", zone: ZONE.album, edge: 1 });
+    /* 28.11 (Андрей: «улучши сам графику… добавь прикольных деталей»): в глубине — две спиральные галактики и цветные туманности.
+       Их не видно на первом экране (там только аффирмации и Земля) — они проявляются, пока летишь вниз по пути из планет */
+    const gm = mobile();
+    galaxy({ side: 1, edge: .5, z: -140, y: -92, r: 31, n: gm ? 5200 : 8000, tilt: -1.12, rz: .42, spin: .045, seed: 41, from: -14, core: [1, .84, .6], arms: [[.56, .72, 1], [1, .6, .86]] });
+    galaxy({ side: -1, edge: .62, z: -230, y: -24, r: 21, n: gm ? 2400 : 3600, tilt: -.62, rz: -.5, spin: -.06, seed: 77, from: -6, core: [1, .9, .76], arms: [[1, .66, .9], [.76, .66, 1]] });
+    cloud([[190, 110, 255], [255, 120, 190]], 120, { side: -1, edge: .55, z: -200, y: -70, seed: 5, from: -10, o: .34 });
+    cloud([[90, 170, 255], [150, 120, 255]], 130, { side: 1, edge: .45, z: -220, y: -128, seed: 9, from: -40, o: .3 });
+    cloud([[255, 140, 120], [255, 110, 200]], 110, { side: -1, edge: .4, z: -210, y: -165, seed: 13, from: -80, o: .3 });
     place(); R.setSize(W, H, false); glOk = true; cv.classList.add("on"); flat.classList.add("off");
     const now = performance.now(); busyTill = now + 4000; tuneFrom = now + 6000;
     if (dvK && now - dvT < 6000) dv3T = now + 200;        // вход уже начался, пока слой грузился — шары и звёзды подлетают сейчас
@@ -1212,6 +1323,7 @@ const Sky = (() => {
     cam.position.set(Math.sin(t * .00007) * .8 + qx * 5.5, camY - qy * 2.8, dz * 150); cam.rotation.set(qy * .1, -qx * .13, 0);
     starMat.uniforms.uT.value = t * .001; starMat.uniforms.uY.value = camY;
     for (const b of bodies) b.userData.mesh.rotation.y += b.userData.spin * dt;
+    for (const d of deco) { const u = d.userData, k = clamp((u.from - camY) / 14, 0, 1); if (u.k !== k) { u.k = k; u.set(k); } if (k) u.mesh.rotation.y += u.spin * dt; }
     R.render(scene, cam);
   }
   function size() {
@@ -1797,7 +1909,7 @@ const Home = (() => {
   function paintMusic() { const b = $("#bMusic"); b.setAttribute("aria-pressed", Music.on()); b.setAttribute("aria-label", Music.on() ? "Музыка играет — выключить" : "Музыка выключена — включить"); }
 
   function init() {
-    hero(); affInit(); today(); fav(); path(); Polet.home();
+    hero(); affInit(); today(); fav(); path(); Polet.home(); Zhivoe.init();   // 28.11: Луна сегодня, МКС, комета, звёздная пыль, ракета
     $("#footT").innerHTML = `Мой космос · ${new Date().getFullYear()}`;
     $("#affBig").onclick = () => Calm.open();
     $("#heroDn").onclick = () => $("#home").scrollTo({ top: $("#hero").offsetHeight - 8, behavior: RM ? "auto" : "smooth" });
@@ -1822,6 +1934,183 @@ const Home = (() => {
   /* после удаления, возврата, смены главного фото */
   function refresh() { ava(); today(); fav(); path(); }
   return { init, refresh, ava, path, lines };
+})();
+
+/* ══════ 62_zhivoe.js ══════ */
+/* Живые детали (28.11, Андрей: «улучши сам графику сайта… и добавь прикольных деталей»):
+   • Луна сегодня — настоящая фаза над Москвой и в любом городе (считается здесь, без интернета), нажми — расскажет;
+   • МКС иногда пролетает по небу главной — нажми, расскажет о себе;
+   • редкая комета — нажми и загадай желание;
+   • звёздная пыль тянется за пальцем на первом экране;
+   • ракета внизу страницы взлетает от касания.
+   Всё лёгкое: рисуется только на главной, когда окна закрыты; при «меньше движения» в телефоне — только Луна. */
+
+/* ── Луна: фаза по положению Луны и Солнца (упрощённые формулы Меёса). Сверено 28.11.2026 с календарём фаз:
+      полнолуние 24.11 14:53 UTC — здесь 15:15, новолуние 9.12 00:51 — здесь 00:57, полнолуние 24.12 01:28 — здесь 01:40 ── */
+const Luna = (() => {
+  const R = Math.PI / 180, n360 = x => ((x % 360) + 360) % 360, SYN = 29.530589;
+  function elong(ms) {                                   // угол Луна—Солнце: 0 новолуние, 90 первая четверть, 180 полнолуние
+    const d = ms / 864e5 + 2440587.5 - 2451545;
+    const g = (357.529 + .98560028 * d) * R, L = 280.459 + .98564736 * d + 1.915 * Math.sin(g) + .02 * Math.sin(2 * g);
+    const Mm = (134.963 + 13.064993 * d) * R, Dm = (297.85 + 12.190749 * d) * R, F = (93.272 + 13.22935 * d) * R;
+    const lm = 218.316 + 13.176396 * d + 6.289 * Math.sin(Mm) + 1.274 * Math.sin(2 * Dm - Mm) + .658 * Math.sin(2 * Dm) + .214 * Math.sin(2 * Mm) - .186 * Math.sin(g) - .114 * Math.sin(2 * F);
+    return n360(lm - L);
+  }
+  function next(ms, target) {                            // ближайший момент, когда угол станет target (по часу, потом точнее)
+    const off = t => n360(elong(t) - target + 180) - 180;
+    let p = off(ms);
+    for (let t = ms + 36e5; t < ms + 32 * 864e5; t += 36e5) {
+      const c = off(t);
+      if (p < 0 && c >= 0) { let lo = t - 36e5, hi = t; for (let i = 0; i < 16; i++) { const m = (lo + hi) / 2; if (off(m) < 0) lo = m; else hi = m; } return new Date(hi); }
+      p = c;
+    }
+    return null;
+  }
+  function name(e) {
+    if (e < 6 || e >= 354) return ["новолуние", "новолуние"];
+    if (e < 84) return ["растущий серп", "растёт"];
+    if (e < 96) return ["первая четверть", "растёт"];
+    if (e < 174) return ["растущая Луна", "растёт"];
+    if (e < 186) return ["полнолуние", "полнолуние"];
+    if (e < 264) return ["убывающая Луна", "убывает"];
+    if (e < 276) return ["последняя четверть", "убывает"];
+    return ["убывающий серп", "убывает"];
+  }
+  const lit = e => Math.round((1 - Math.cos(e * R)) / 2 * 100);
+  function litPath(e) {                                  // освещённая часть: половина круга + линия света и тени (эллипс)
+    const r = 46, c = 50, rx = (Math.abs(Math.cos(e * R)) * r).toFixed(2), top = `${c},${c - r}`, bot = `${c},${c + r}`;
+    return e < 180 ? `M${top}A${r},${r} 0 0 1 ${bot}A${rx},${r} 0 0 ${e < 90 ? 0 : 1} ${top}Z`
+                   : `M${top}A${r},${r} 0 0 0 ${bot}A${rx},${r} 0 0 ${e > 270 ? 1 : 0} ${top}Z`;
+  }
+  let uid = 0;
+  function svg(e) {                                      // моря Луны примерно на своих местах — узнаётся «лицо» Луны
+    const u = "ln" + (++uid);
+    return `<svg viewBox="0 0 100 100" aria-hidden="true"><defs><radialGradient id="${u}g" cx="42%" cy="38%" r="68%"><stop offset="0" stop-color="#fffaf0"/><stop offset=".62" stop-color="#e2dccd"/><stop offset="1" stop-color="#a59e8f"/></radialGradient><clipPath id="${u}c"><path d="${litPath(e)}"/></clipPath><filter id="${u}b" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.2"/></filter></defs>`
+      + `<circle cx="50" cy="50" r="46" fill="#1b1f3a"/><circle cx="50" cy="50" r="46" fill="rgba(160,175,255,.07)"/>`
+      + `<g clip-path="url(#${u}c)"><circle cx="50" cy="50" r="46.5" fill="url(#${u}g)"/><g fill="#787264" opacity=".5" filter="url(#${u}b)"><ellipse cx="36" cy="33" rx="13" ry="11"/><ellipse cx="59" cy="32" rx="8" ry="7"/><ellipse cx="65" cy="46" rx="10" ry="8"/><ellipse cx="81" cy="38" rx="5" ry="6"/><ellipse cx="75" cy="58" rx="6" ry="8"/><ellipse cx="64" cy="62" rx="5" ry="4"/><ellipse cx="22" cy="52" rx="11" ry="19"/><ellipse cx="44" cy="68" rx="8" ry="6"/><ellipse cx="30" cy="68" rx="5" ry="4.5"/></g>`
+      + `<g fill="#fff" opacity=".55"><circle cx="45" cy="85" r="2.2"/><circle cx="25" cy="42" r="1.2"/><circle cx="56" cy="80" r="1"/></g></g>`
+      + `<circle cx="50" cy="50" r="46" fill="none" stroke="rgba(255,255,255,.18)" stroke-width=".8"/></svg>`;
+  }
+  const day = d => { const t = new Date(), a = new Date(t.getFullYear(), t.getMonth(), t.getDate()), b = new Date(d.getFullYear(), d.getMonth(), d.getDate()), n = Math.round((b - a) / 864e5);
+    return n === 0 ? "сегодня" : n === 1 ? "завтра" : `${d.getDate()} ${MONG[d.getMonth()]}`; };
+  const FACTS = [
+    "Луна всегда повёрнута к Земле одной и той же стороной — обратную сторону с Земли не видно никогда.",
+    "Свет от Луны летит до нас чуть больше секунды.",
+    "Каждый год Луна отодвигается от Земли примерно на 4 сантиметра.",
+    "На Луне я весила бы в шесть раз меньше — и прыгала бы в шесть раз выше.",
+    "Следы космонавтов на Луне могут остаться на миллионы лет: там нет ни ветра, ни дождя.",
+    "Луна почти в четыре раза меньше Земли — зато самая большая луна по сравнению со своей планетой."
+  ];
+  function paint() {
+    const b = $("#luna"); if (!b) return;
+    const e = elong(Date.now()), nm = name(e);
+    b.innerHTML = `<span class="luna-i">${svg(e)}</span><span class="luna-t">Луна сегодня — <b>${nm[1] === nm[0] ? nm[0] : nm[1]}, ${lit(e)}%</b></span>`;
+  }
+  function open() {
+    const now = Date.now(), e = elong(now), nm = name(e), age = Math.floor(e / 360 * SYN);
+    const ev = [[next(now, 180), "Полнолуние"], [next(now, 0), "Новолуние"]].filter(x => x[0]).sort((a, b) => a[0] - b[0]);
+    const hint = e < 180 ? "Похожа на букву «Р» без палочки — значит, Растёт" : "Похожа на букву «С» — значит, Стареет";
+    const sh = sheet(`<div class="luna-sh"><div class="luna-big">${svg(e)}</div><p class="eyebrow">Луна сегодня</p><h2 class="sh-t">${cap(nm[0])}</h2>`
+      + `<p class="sh-p">освещено <b>${lit(e)}%</b> · с новолуния ${age ? tD(age) : "меньше дня"}</p>`
+      + `<div class="luna-ev">${ev.map(x => `<div><span>${x[1]}</span><b>${day(x[0])}</b></div>`).join("")}</div>`
+      + `<p class="luna-tip">${e >= 6 && e < 354 && Math.abs(e - 180) > 6 ? hint : "Сегодня Луна почти не меняется — красивое время посмотреть на небо"}</p>`
+      + `<p class="luna-f">${FACTS[Math.floor(Math.random() * FACTS.length)]}</p>`
+      + `<button class="btn gold wide" type="button" data-close>Понятно</button></div>`);
+    return sh;
+  }
+  return { elong, next, name, lit, svg, paint, open };
+})();
+
+const Zhivoe = (() => {
+  const live = () => !D.hidden && app.dataset.screen === "home" && !Layer.depth();
+  let fun = null, tmISS = 0, tmCom = 0;
+
+  /* ── МКС ── */
+  const ISS = `<svg viewBox="0 0 64 34" aria-hidden="true"><g fill="#2557b3" stroke="#a8c8ff" stroke-width=".5"><rect x="3" y="3" width="9" height="12" rx=".6"/><rect x="3" y="19" width="9" height="12" rx=".6"/><rect x="14" y="3" width="9" height="12" rx=".6"/><rect x="14" y="19" width="9" height="12" rx=".6"/><rect x="41" y="3" width="9" height="12" rx=".6"/><rect x="41" y="19" width="9" height="12" rx=".6"/><rect x="52" y="3" width="9" height="12" rx=".6"/><rect x="52" y="19" width="9" height="12" rx=".6"/></g>`
+    + `<path d="M7.5 3v12M7.5 19v12M18.5 3v12M18.5 19v12M45.5 3v12M45.5 19v12M56.5 3v12M56.5 19v12M3 9h9M3 25h9M14 9h9M14 25h9M41 9h9M41 25h9M52 9h9M52 25h9" stroke="#a8c8ff" stroke-width=".35" opacity=".55"/>`
+    + `<rect x="2" y="16" width="60" height="2.2" rx="1" fill="#dfe3ec"/><rect x="29" y="1" width="6" height="7" fill="#f6f8fc" opacity=".9"/>`
+    + `<rect x="24" y="13.5" width="16" height="7" rx="3.5" fill="#cfd6e2"/><rect x="28.5" y="8" width="7" height="18" rx="3" fill="#f1f4f9"/><circle class="blink" cx="32" cy="29" r="1.5" fill="#ff5c6e"/></svg>`;
+  function iss() {
+    clearTimeout(tmISS); tmISS = setTimeout(iss, 60000 + Math.random() * 50000);
+    if (!live() || RM || $(".iss", fun)) return;
+    const b = el("button", "iss", ISS); b.type = "button"; b.setAttribute("aria-label", "МКС — нажми, расскажу");
+    const W = innerWidth, H = innerHeight, y0 = H * (.14 + Math.random() * .3), y1 = y0 - H * (.04 + Math.random() * .08), ltr = Math.random() < .6;
+    const a = ltr ? -80 : W + 20, z = ltr ? W + 20 : -80, rot = ltr ? -4 : 4;
+    fun.append(b);
+    const an = b.animate([{ transform: `translate(${a}px,${y0}px) rotate(${rot}deg)` }, { transform: `translate(${z}px,${y1}px) rotate(${-rot}deg)` }], { duration: 22000 + Math.random() * 6000, easing: "linear" });
+    an.onfinish = () => b.remove();
+    b.onclick = () => { buzz(8); toast("Это МКС — космическая станция. Она облетает Землю за полтора часа, и космонавты видят около 16 рассветов в сутки"); };
+  }
+
+  /* ── комета ── */
+  function comet() {
+    clearTimeout(tmCom); tmCom = setTimeout(comet, 200000 + Math.random() * 160000);
+    if (!live() || RM || $(".comet", fun)) return;
+    const c = el("button", "comet", "<i></i>"); c.type = "button"; c.setAttribute("aria-label", "Комета — нажми и загадай желание");
+    const W = innerWidth, H = innerHeight, x0 = W * (.7 + Math.random() * .4), y0 = -40, ang = 118 + Math.random() * 16, len = Math.hypot(W, H) * .95;
+    const x1 = x0 + Math.cos(ang * R) * len, y1 = y0 + Math.sin(ang * R) * len;
+    c.style.setProperty("--a", ang + "deg"); fun.append(c);
+    const an = c.animate([{ transform: `translate(${x0}px,${y0}px)`, opacity: 0 }, { opacity: 1, offset: .08 }, { opacity: 1, offset: .85 }, { transform: `translate(${x1}px,${y1}px)`, opacity: 0 }], { duration: 9000, easing: "cubic-bezier(.35,.1,.65,.95)" });
+    an.onfinish = () => c.remove();
+    c.onclick = () => { const r = c.getBoundingClientRect(); starBurst(r.left + r.width / 2, r.top + r.height / 2, 40); buzz(15); toast("Загадала желание? Кометы прилетают редко — значит, сбудется"); an.finish(); };
+  }
+  const R = Math.PI / 180;
+
+  /* ── звёздная пыль за пальцем на первом экране ── */
+  function dust() {
+    const cv = el("canvas", "pyl"); D.body.append(cv); const g = cv.getContext("2d"), P = [], cols = ["#ffffff", "#ffd27a", "#ff9ec6", "#b9a8ff", "#9fd8ff"];
+    let on = false, lx = null, ly = 0;
+    const fit = () => { const dpr = Math.min(2, devicePixelRatio || 1); cv.width = innerWidth * dpr; cv.height = innerHeight * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0); };
+    fit(); addEventListener("resize", fit);
+    const spark = (x, y, r, a) => { g.beginPath(); for (let k = 0; k < 8; k++) { const rr = k % 2 ? r * .28 : r, q = a + k * Math.PI / 4; g.lineTo(x + Math.cos(q) * rr, y + Math.sin(q) * rr); } g.closePath(); g.fill(); };
+    let last = 0;
+    function tick(t) {
+      const k = Math.min(3, (t - last) / 16.7 || 1); last = t; g.clearRect(0, 0, cv.width, cv.height);
+      for (let i = P.length - 1; i >= 0; i--) {
+        const p = P[i]; p.x += p.vx * k; p.y += p.vy * k; p.vy += .03 * k; p.l -= .022 * k; p.s += .1 * k;
+        if (p.l <= 0) { P.splice(i, 1); continue; }
+        g.globalAlpha = Math.min(1, p.l * 1.4); g.fillStyle = p.c; g.shadowColor = p.c; g.shadowBlur = 6; spark(p.x, p.y, p.r * (.5 + p.l * .5), p.s);
+      }
+      g.globalAlpha = 1; g.shadowBlur = 0;
+      if (P.length) requestAnimationFrame(tick); else on = false;
+    }
+    const hero = $("#hero");
+    function add(x, y) {
+      if (lx !== null && Math.hypot(x - lx, y - ly) < 6) return; lx = x; ly = y;
+      for (let i = 0; i < 3 && P.length < 200; i++) { const a = Math.random() * 6.28, v = .3 + Math.random() * 1.2; P.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - .4, r: 2.5 + Math.random() * 4.5, c: cols[Math.floor(Math.random() * cols.length)], s: Math.random() * 6, l: 1 }); }
+      if (!on) { on = true; last = performance.now(); requestAnimationFrame(tick); }
+    }
+    /* палец: события касания идут и тогда, когда телефон уже листает страницу (pointermove при прокрутке обрывается) */
+    hero.addEventListener("touchmove", e => { for (const t of e.touches) add(t.clientX, t.clientY); }, { passive: true });
+    hero.addEventListener("touchend", () => { lx = null; }, { passive: true });
+    hero.addEventListener("pointermove", e => { if (e.pointerType !== "touch" && (e.buttons || Math.random() < .4)) add(e.clientX, e.clientY); }, { passive: true });
+  }
+
+  /* ── ракета в самом низу: взлетает и возвращается ── */
+  function rocket() {
+    const b = $("#rocket"); if (!b) return;
+    b.onclick = () => {
+      if (b.classList.contains("rk-go")) return; buzz(20);
+      if (RM) { toast("«Поехали!» — сказал Юрий Гагарин 12 апреля 1961 года, когда первым из людей полетел в космос"); return; }
+      b.classList.add("rk-go");
+      const r = b.getBoundingClientRect();
+      for (let i = 0; i < 9; i++) setTimeout(() => { const s = el("i", "puff"); s.style.left = (r.left + r.width / 2 + (Math.random() - .5) * 26) + "px"; s.style.top = (r.bottom - 8) + "px"; D.body.append(s); setTimeout(() => s.remove(), 1600); }, 380 + i * 60);
+      setTimeout(() => toast("«Поехали!» — сказал Юрий Гагарин 12 апреля 1961 года, когда первым из людей полетел в космос"), 900);
+      setTimeout(() => { b.classList.remove("rk-go"); b.classList.add("rk-back"); setTimeout(() => b.classList.remove("rk-back"), 1300); }, 3200);
+    };
+  }
+
+  function init() {
+    Luna.paint(); setInterval(Luna.paint, 30 * 60000);
+    $("#luna").onclick = () => Luna.open();
+    rocket();
+    if (RM) return;
+    fun = el("div", "fun"); fun.id = "fun"; D.body.append(fun);
+    dust();
+    const FX = /[?&]fx=1/.test(location.search);           // для проверки: МКС и комета сразу
+    tmISS = setTimeout(iss, FX ? 1500 : 14000); tmCom = setTimeout(comet, FX ? 2500 : 38000);
+  }
+  return { init, iss, comet };
 })();
 
 /* ══════ 70_album.js ══════ */
