@@ -14,7 +14,7 @@
 <meta name="format-detection" content="telephone=no,date=no,address=no">
 <link rel="icon" href="assets/ic192.webp" type="image/webp">
 <link rel="modulepreload" href="assets/mir/three.module.min.js">
-<!-- «Моя планета» — кубический 3D-мир сайта «Мой космос». Сборка 20261128-1347. Вход — тот же, что на основной странице:
+<!-- «Моя планета» — кубический 3D-мир сайта «Мой космос». Сборка 20261128-1403. Вход — тот же, что на основной странице:
      ключ лежит в памяти устройства; нет ключа — сразу на основную страницу, там вводится кодовое слово. -->
 <script>try{if(!localStorage.getItem("doch.k"))location.replace("./")}catch(e){location.replace("./")}</script>
 <style>
@@ -714,7 +714,7 @@ const damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));      // п�
 const smooth = t => t * t * (3 - 2 * t);
 const TAU = Math.PI * 2;
 const angDiff = (a, b) => { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; };
-const BUILD = "20261128-1347";
+const BUILD = "20261128-1403";
 const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
 
 /* память устройства: не падает в приватном режиме и при переполнении */
@@ -5666,7 +5666,7 @@ const Build = (() => {
 const Zhivoe = (() => {
   const rnd = (a, b) => a + Math.random() * (b - a);
   const v3 = new THREE.Vector3(), v4 = new THREE.Vector3(), m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), e3 = new THREE.Euler(), s3 = new THREE.Vector3(), tc = new THREE.Color();
-  const UP = new THREE.Vector3(0, 1, 0);
+  const UP = new THREE.Vector3(0, 1, 0), ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
   let built = false, idle = 0, nightS = 0;
   const night = () => { const k = +Day.k; return 1 - clamp(isFinite(k) ? k : 0, 0, 1); };
   const indoor = () => typeof Home !== "undefined" && Home.inside;
@@ -5720,35 +5720,45 @@ const Zhivoe = (() => {
     FF.gp.flush();
   }
 
-  /* ── бабочки: днём порхают у цветов; постоишь — одна сядет на голову ── */
-  const BF = { n: LOW ? 4 : 8, body: null, wing: null, a: [], COL: [0xff8fc7, 0xc9a6ff, 0x8fe9ff, 0xfff2a8, 0xffb36b, 0xa6ffcf] };
+  /* ── бабочки: днём порхают рядом, их немного; прилетают и улетают плавно, без мигания; постоишь — одна сядет на голову
+     (28.11 Андрей: «очень много птиц, появляются и исчезают» — было 8 и прыжки с места на место, стало 3 и плавное появление) ── */
+  const BF = { n: LOW ? 2 : 3, body: null, wing: null, a: [], COL: [0xff8fc7, 0xc9a6ff, 0x8fe9ff, 0xfff2a8, 0xffb36b, 0xa6ffcf] };
   function bfTarget(b) {
-    const a = Math.random() * TAU, r = rnd(1.8, 8);
+    const a = Math.random() * TAU, r = rnd(2.5, 7);
     b.tx = PL.x + Math.cos(a) * r; b.tz = PL.z + Math.sin(a) * r;
-    const g = gTop(b.tx, b.tz, PL.y + 4); b.ty = (g == null ? PL.y : g) + rnd(.35, 1.9);
+    const g = gTop(b.tx, b.tz, PL.y + 4); b.ty = (g == null ? PL.y : g) + rnd(.5, 1.8);
   }
   function bfBuild() {
     const n = BF.n;
-    BF.body = new THREE.InstancedMesh(new THREE.BoxGeometry(.07, .07, .28), new THREE.MeshLambertMaterial({ color: 0x3a2a55 }), n);
+    BF.body = new THREE.InstancedMesh(new THREE.BoxGeometry(.06, .06, .24), new THREE.MeshLambertMaterial({ color: 0x3a2a55 }), n);
     BF.wing = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1).translate(.5, 0, 0), new THREE.MeshLambertMaterial({ emissive: 0x1c1030 }), n * 2);
     for (let i = 0; i < n; i++) {
-      const b = { ph: Math.random() * TAU, x: 0, y: 0, z: 0, yaw: 0, sit: 0 };
+      const b = { ph: Math.random() * TAU, x: 0, y: 0, z: 0, yaw: 0, sit: 0, vis: 0, gone: 0, wait: i * 2.5 };
       bfTarget(b); b.x = b.tx; b.y = b.ty; b.z = b.tz; bfTarget(b); BF.a.push(b);
       BF.wing.setColorAt(i * 2, tc.set(BF.COL[i % BF.COL.length])); BF.wing.setColorAt(i * 2 + 1, tc);
+      BF.body.setMatrixAt(i, ZERO); BF.wing.setMatrixAt(i * 2, ZERO); BF.wing.setMatrixAt(i * 2 + 1, ZERO);
     }
     BF.wing.instanceColor.needsUpdate = true;
     for (const m of [BF.body, BF.wing]) { m.frustumCulled = false; scene.add(m); }
   }
-  const ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
   function bfVis(dt, nk) {
     const day = nk < .6 && !indoor(), t = Loop.t;
     let headX = 0, headY = 0, headZ = 0, canSit = false;
     if (day && idle > 3.5 && AV.head && !PL.swim) { AV.head.getWorldPosition(v3); headX = v3.x; headY = v3.y + .55; headZ = v3.z; canSit = true; }
     for (let i = 0; i < BF.n; i++) {
       const b = BF.a[i];
-      if (!day) { BF.body.setMatrixAt(i, ZERO); BF.wing.setMatrixAt(i * 2, ZERO); BF.wing.setMatrixAt(i * 2 + 1, ZERO); b.sit = 0; continue; }
-      if (Math.hypot(b.x - PL.x, b.z - PL.z) > 20 || Math.abs(b.y - PL.y) > 10) { bfTarget(b); b.x = b.tx; b.y = b.ty + 3; b.z = b.tz; bfTarget(b); }
-      const toHead = canSit && i === 0;
+      // отстала далеко или настала ночь — улетает (тает за секунду), потом тихо прилетает уже рядом
+      if (!day || Math.hypot(b.x - PL.x, b.z - PL.z) > 16 || Math.abs(b.y - PL.y) > 8) b.gone = 1;
+      if (b.gone) {
+        b.vis = Math.max(0, b.vis - dt * 1.2);
+        if (b.vis <= 0) {
+          b.sit = 0;
+          if (day) { b.wait -= dt; if (b.wait <= 0) { bfTarget(b); b.x = b.tx; b.y = b.ty + 1.5; b.z = b.tz; bfTarget(b); b.gone = 0; b.wait = rnd(1.5, 4); } }
+        }
+      } else if (b.wait > 0) b.wait -= dt;
+      else b.vis = Math.min(1, b.vis + dt * .8);
+      if (b.vis <= 0) { BF.body.setMatrixAt(i, ZERO); BF.wing.setMatrixAt(i * 2, ZERO); BF.wing.setMatrixAt(i * 2 + 1, ZERO); continue; }
+      const toHead = canSit && i === 0 && !b.gone;
       if (!toHead && b.sit) { b.sit = 0; b.ty = b.y + 1.2; }                      // пошла — бабочка вспорхнула
       let tx = b.tx, ty = b.ty, tz = b.tz;
       if (toHead) { tx = headX; ty = headY; tz = headZ; }
@@ -5757,14 +5767,15 @@ const Zhivoe = (() => {
       let flap;
       if (b.sit) { b.x = headX; b.y = headY; b.z = headZ; b.yaw += dt * .25; flap = .95 + Math.sin(t * 2.4) * .45; }
       else {
-        if (!toHead && d < .35) bfTarget(b);
-        const sp = toHead ? Math.min(1.8, d * 2.2 + .25) : 1.7, k = d > 1e-4 ? Math.min(1, sp * dt / d) : 0;
-        b.x += dx * k; b.y += dy * k + Math.sin(t * 7 + b.ph) * dt * .55; b.z += dz * k;
-        const yw = Math.atan2(dx, dz); let dyw = yw - b.yaw; dyw = Math.atan2(Math.sin(dyw), Math.cos(dyw)); b.yaw += dyw * Math.min(1, dt * 6);
-        flap = .25 + Math.sin(t * 24 + b.ph) * .9;
+        if (!toHead && d < .4) bfTarget(b);
+        const sp = toHead ? Math.min(1.4, d * 2 + .25) : 1.05, k = d > 1e-4 ? Math.min(1, sp * dt / d) : 0;
+        b.x += dx * k; b.y += dy * k + Math.sin(t * 5 + b.ph) * dt * .5; b.z += dz * k;
+        const yw = Math.atan2(dx, dz); let dyw = yw - b.yaw; dyw = Math.atan2(Math.sin(dyw), Math.cos(dyw)); b.yaw += dyw * Math.min(1, dt * 4);
+        flap = .3 + Math.sin(t * 15 + b.ph) * .85;
       }
-      s3.set(1, 1, 1); q4.setFromEuler(e3.set(0, b.yaw, 0, "YZX")); m4.compose(v4.set(b.x, b.y, b.z), q4, s3); BF.body.setMatrixAt(i, m4);
-      s3.set(.4, .02, .34);
+      const sc = b.vis * b.vis * (3 - 2 * b.vis);
+      s3.setScalar(sc); q4.setFromEuler(e3.set(0, b.yaw, 0, "YZX")); m4.compose(v4.set(b.x, b.y, b.z), q4, s3); BF.body.setMatrixAt(i, m4);
+      s3.set(.34 * sc, .02, .3 * sc);
       q4.setFromEuler(e3.set(0, b.yaw, flap, "YZX")); m4.compose(v4, q4, s3); BF.wing.setMatrixAt(i * 2, m4);
       q4.setFromEuler(e3.set(0, b.yaw + Math.PI, flap, "YZX")); m4.compose(v4, q4, s3); BF.wing.setMatrixAt(i * 2 + 1, m4);
     }
@@ -5902,15 +5913,26 @@ const Zhivoe = (() => {
     if (AU.g.visible) AU.g.position.set(camera.position.x, camera.position.y * .5, camera.position.z);
   }
 
-  /* ── пруд: рыбки выпрыгивают, по воде бегут круги ── */
-  const PD = { fish: [], rip: [], next: rnd(2, 5), drop: 1, jump: null };
+  /* ── пруд: рыбки всё время плавают под водой (видно сквозь воду), иногда одна выпрыгивает дугой и ныряет обратно; круги на воде
+     (28.11 Андрей: «рыбы плохо» — раньше рыбка возникала из ниоткуда над водой и была грубой коробкой) ── */
+  const PD = { fish: [], rip: [], next: rnd(3, 6), drop: 1, WY: -.36 };
   function pdBuild() {
+    const D2 = 0x161236, W2 = 0xffffff;
     const make = (c1, c2, c3) => {
-      const m = new THREE.Mesh(boxesGeo([[0, 0, 0, .2, .24, .52, c1], [0, -.07, .02, .17, .1, .44, c2], [0, 0, -.33, .05, .26, .16, c3], [0, .15, 0, .03, .08, .22, c3],
-        [.1, .05, .17, .02, .06, .06, 0x161236], [-.1, .05, .17, .02, .06, .06, 0x161236]]), lam());
-      m.scale.setScalar(2.1); m.visible = false; scene.add(m); return m;
+      const g = new THREE.Group();
+      g.add(new THREE.Mesh(boxesGeo([
+        [0, 0, .04, .2, .25, .34, c1], [0, -.01, .24, .17, .2, .1, c1], [0, -.025, .32, .12, .13, .06, c1], [0, .005, -.18, .16, .2, .1, c1], [0, .01, -.27, .1, .13, .08, c1],
+        [0, -.09, .07, .182, .08, .42, c2], [.101, .05, -.02, .004, .08, .1, c3], [-.101, .04, .09, .004, .07, .08, c3],
+        [0, .165, -.02, .025, .08, .26, c3], [0, .2, -.06, .02, .05, .12, c3], [.115, -.05, .13, .06, .015, .1, c3], [-.115, -.05, .13, .06, .015, .1, c3],
+        [.086, .045, .26, .012, .07, .07, W2], [-.086, .045, .26, .012, .07, .07, W2], [.093, .045, .272, .01, .04, .04, D2], [-.093, .045, .272, .01, .04, .04, D2]
+      ]), lam()));
+      const tail = new THREE.Group(); tail.position.set(0, .01, -.3); g.add(tail);
+      tail.add(new THREE.Mesh(boxesGeo([[0, 0, -.04, .025, .1, .08, c3], [0, .085, -.12, .022, .14, .14, c3], [0, -.085, -.12, .022, .14, .14, c3]]), lam()));
+      g.scale.setScalar(1.5); g.visible = false; scene.add(g);
+      return { g, tail, a: Math.random() * TAU, r: rnd(2.1, 2.6), rp: Math.random() * TAU, w: rnd(.22, .34) * (Math.random() < .5 ? -1 : 1), dep: rnd(.3, .4), jump: null, up: false };
     };
-    PD.fish.push(make(0xff8a3d, 0xffd9b0, 0xff5d8f), make(0xffd65c, 0xffffff, 0xff8fc7), make(0xff9fd0, 0xfff2f8, 0xc9a6ff));
+    PD.fish.push(make(0xff7417, 0xffd2a3, 0xff3f7a), make(0xffc21f, 0xfff6d6, 0xff6fb0), make(0xff6fb5, 0xffe3f2, 0xa070ff));
+    if (!LOW) PD.fish.push(make(0xfffaf2, 0xffffff, 0xff4a1f));
     for (let i = 0; i < 6; i++) {
       const r = new THREE.Mesh(new THREE.RingGeometry(.86, 1, 40), new THREE.MeshBasicMaterial({ color: 0xd8fbff, transparent: true, opacity: 0, depthWrite: false }));
       r.rotation.x = -Math.PI / 2; r.visible = false; scene.add(r); PD.rip.push({ m: r, t: 0, dur: 1, s: 1 });
@@ -5921,30 +5943,40 @@ const Zhivoe = (() => {
     r.m.position.set(x, -.335, z); r.t = 0; r.dur = 1.5 + s * .3; r.s = s; r.m.visible = true;
   }
   function splash(x, z, big) {
-    FX.burst(x, -.3, z, big ? 16 : 8, { speed: big ? 2.4 : 1.4, up: big ? 2.8 : 1.6, life: .6, size: .3, grav: 9, colors: [0xbff6ff, 0xffffff, 0x8af6ff] });
-    ripple(x, z, big ? 1.2 : .7);
+    FX.burst(x, -.3, z, big ? 14 : 7, { speed: big ? 2 : 1.2, up: big ? 2.6 : 1.5, life: .6, size: .26, grav: 9, colors: [0xbff6ff, 0xffffff, 0x8af6ff] });
+    ripple(x, z, big ? 1.1 : .6);
     if (big && Math.hypot(PL.x - x, PL.z - z) < 9) Snd.play("splash");
   }
-  function fishJump() {
-    const f = PD.fish[Math.floor(Math.random() * PD.fish.length)]; if (f.visible) return;
-    const a = Math.random() * TAU, r = rnd(.4, POND.r - 1.6), d = Math.random() * TAU, L = rnd(1.2, 2.1);
-    const x0 = POND.x + Math.cos(a) * r, z0 = POND.z + Math.sin(a) * r;
-    PD.jump = { f, x0, z0, dx: Math.cos(d) * L, dz: Math.sin(d) * L, H: rnd(.9, 1.5), t: 0, dur: rnd(.8, 1) };
-    f.visible = true; splash(x0, z0, true);
+  function fishJump(f) {
+    if (!f) { const free = PD.fish.filter(o => !o.jump); f = free[Math.floor(Math.random() * free.length)]; }
+    if (!f || f.jump) return;
+    f.jump = { t: 0, dur: rnd(1, 1.25), H: rnd(1.2, 1.55) };
   }
   function pdVis(dt) {
-    const near = Math.hypot(PL.x - POND.x, PL.z - POND.z) < 45 && !indoor();
-    if (near) {
-      PD.next -= dt; if (PD.next <= 0 && !PD.jump) { PD.next = rnd(3.5, 9); fishJump(); }
-      PD.drop -= dt; if (PD.drop <= 0) { PD.drop = rnd(1.2, 3); const a = Math.random() * TAU, r = Math.random() * (POND.r - .6); ripple(POND.x + Math.cos(a) * r, POND.z + Math.sin(a) * r, rnd(.35, .6)); }
-    }
-    const j = PD.jump;
-    if (j) {
-      j.t += dt; const u = Math.min(1, j.t / j.dur);
-      const x = j.x0 + j.dx * u, z = j.z0 + j.dz * u, y = -.45 + j.H * 4 * u * (1 - u);
-      j.f.position.set(x, y, z);
-      v3.set(x + j.dx, y + j.H * 4 * (1 - 2 * u), z + j.dz); j.f.lookAt(v3);
-      if (u >= 1) { j.f.visible = false; splash(x, z, true); PD.jump = null; }
+    const show = Math.hypot(PL.x - POND.x, PL.z - POND.z) < 60 && !indoor(), t = Loop.t;
+    for (const f of PD.fish) f.g.visible = show;
+    if (!show) return;
+    PD.next -= dt; if (PD.next <= 0) { PD.next = rnd(5, 11); fishJump(); }
+    PD.drop -= dt; if (PD.drop <= 0) { PD.drop = rnd(1.5, 3.5); const a = Math.random() * TAU, r = rnd(1.4, POND.r - .6); ripple(POND.x + Math.cos(a) * r, POND.z + Math.sin(a) * r, rnd(.3, .5)); }
+    for (const f of PD.fish) {
+      const j = f.jump, base = PD.WY - f.dep;
+      let y = base + Math.sin(t * .7 + f.rp) * .04, vy = 0, sp = 1;
+      if (j) {                                                                   // прыжок: дуга над водой и нырок обратно
+        j.t += dt; const u = Math.min(1, j.t / j.dur);
+        y = base + j.H * 4 * u * (1 - u); vy = j.H * 4 * (1 - 2 * u) / j.dur; sp = 2.6;
+        if (u >= 1) f.jump = null;
+      }
+      f.a += f.w * sp * dt * (2.6 / f.r);
+      const r = Math.min(POND.r - 1.3, Math.max(1.8, f.r + Math.sin(t * .23 + f.rp) * .3));         // не заплывать в берег и в камень посередине
+      const x = POND.x + Math.cos(f.a) * r, z = POND.z + Math.sin(f.a) * r;
+      const hs = Math.abs(f.w) * sp * 2.6, sg = Math.sign(f.w);
+      v3.set(x - Math.sin(f.a) * sg * hs, y + vy, z + Math.cos(f.a) * sg * hs);
+      f.g.position.set(x, y, z); f.g.lookAt(v3);
+      f.g.rotateY(Math.sin(t * (j ? 9 : 3.2) + f.rp) * (j ? .06 : .1));                        // тело чуть изгибается
+      f.tail.rotation.y = Math.sin(t * (j ? 22 : 7) + f.rp) * (j ? .55 : .4);                 // хвост машет
+      const up = y > PD.WY;
+      if (up !== f.up) splash(x, z, true);                                       // вышла из воды и вошла обратно — всплеск и круги
+      f.up = up;
     }
     for (const r of PD.rip) {
       if (!r.m.visible) continue;
@@ -5955,13 +5987,13 @@ const Zhivoe = (() => {
   }
 
   /* ── лепестки: кружатся и падают с деревьев рядом ── */
-  const PT = { n: LOW ? 18 : 40, m: null, a: [], near: [], scan: 0, COL: [0xffb3d9, 0xff8fc7, 0xe0c4ff, 0xfff0f6, 0xa6ffe0] };
+  const PT = { n: LOW ? 10 : 20, m: null, a: [], near: [], scan: 0, COL: [0xffb3d9, 0xff8fc7, 0xe0c4ff, 0xfff0f6, 0xa6ffe0] };
   function ptSpawn(p) {
     const tr = PT.near[Math.floor(Math.random() * PT.near.length)];
     if (!tr) { p.on = false; return; }
     p.x = tr.x + rnd(-tr.r, tr.r) * .8; p.z = tr.z + rnd(-tr.r, tr.r) * .8; p.y = tr.y - tr.r * .25 + rnd(-.4, .6);
     const g = gTop(p.x, p.z, tr.y - tr.r - .6); p.g = g == null ? tr.y - 12 : g + .03;
-    p.vy = rnd(.45, .8); p.ph = Math.random() * TAU; p.rest = 0; p.on = true;
+    p.vy = rnd(.45, .8); p.ph = Math.random() * TAU; p.rest = 0; p.on = true; p.age = 0;
   }
   function ptBuild() {
     PT.m = new THREE.InstancedMesh(new THREE.BoxGeometry(.22, .025, .16), new THREE.MeshLambertMaterial({ emissive: 0x241830 }), PT.n);
@@ -5981,7 +6013,8 @@ const Zhivoe = (() => {
         if (p.y <= p.g) { p.y = p.g; p.rest = rnd(1.5, 3); }
         if (Math.hypot(p.x - PL.x, p.z - PL.z) > 26) { p.on = false; p.wait = rnd(0, 2); }
       }
-      const fl = p.rest > 0 ? 0 : 1, sc = p.rest > 0 ? Math.min(1, p.rest) : 1;
+      p.age = (p.age || 0) + dt;                                                 // новый лепесток не возникает разом, а проявляется
+      const fl = p.rest > 0 ? 0 : 1, sc = p.rest > 0 ? Math.min(1, p.rest) : Math.min(1, p.age * 2);
       q4.setFromEuler(e3.set(Math.sin(t * 2.1 + p.ph) * .9 * fl, t * 1.7 * fl + p.ph, Math.cos(t * 1.8 + p.ph) * .7 * fl));
       m4.compose(v4.set(p.x, p.y, p.z), q4, s3.set(sc, 1, sc)); PT.m.setMatrixAt(i, m4);
     }
@@ -6007,7 +6040,7 @@ const Zhivoe = (() => {
     nightS = night();
     ffBuild(); bfBuild(); whBuild(); mtBuild(); auBuild(); pdBuild(); ptBuild(); vignette();
     VIS.push(vis); built = true;
-    if (DEV && W.__mir) W.__mir.Zh = { meteor, shower() { MT.next = 0; MT.shower = 5; MT.rad = Math.random() * TAU; }, fish: fishJump, spout, WH, get idle() { return idle; }, set idle(v) { idle = v; }, BF, FF, PT, AU };
+    if (DEV && W.__mir) W.__mir.Zh = { meteor, shower() { MT.next = 0; MT.shower = 5; MT.rad = Math.random() * TAU; }, fish: () => fishJump(PD.fish[0]), PD, spout, WH, get idle() { return idle; }, set idle(v) { idle = v; }, BF, FF, PT, AU };
   }
   return { build };
 })();
