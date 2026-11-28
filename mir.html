@@ -14,7 +14,7 @@
 <meta name="format-detection" content="telephone=no,date=no,address=no">
 <link rel="icon" href="assets/ic192.webp" type="image/webp">
 <link rel="modulepreload" href="assets/mir/three.module.min.js">
-<!-- «Моя планета» — кубический 3D-мир сайта «Мой космос». Сборка 20261112-2311. Вход — тот же, что на основной странице:
+<!-- «Моя планета» — кубический 3D-мир сайта «Мой космос». Сборка 20261128-1347. Вход — тот же, что на основной странице:
      ключ лежит в памяти устройства; нет ключа — сразу на основную страницу, там вводится кодовое слово. -->
 <script>try{if(!localStorage.getItem("doch.k"))location.replace("./")}catch(e){location.replace("./")}</script>
 <style>
@@ -714,7 +714,7 @@ const damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));      // п�
 const smooth = t => t * t * (3 - 2 * t);
 const TAU = Math.PI * 2;
 const angDiff = (a, b) => { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; };
-const BUILD = "20261112-2311";
+const BUILD = "20261128-1347";
 const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
 
 /* память устройства: не падает в приватном режиме и при переполнении */
@@ -5656,6 +5656,362 @@ const Build = (() => {
   return { build, after, open, close, vis, tap, ray, PACKS, get on() { return on; }, get n() { return E.build.length; }, mesh };
 })();
 
+/* ══════ 89_zhivoe.js ══════ */
+/* Живые детали (28.11.2026, Андрей: «улучши графику и добавь прикольные детали»).
+   Светлячки ночью и бабочки днём рядом с героиней (постоишь спокойно — светлячки слетятся, а бабочка сядет на голову),
+   космический кит плывёт вокруг острова и пускает фонтан из звёздной пыли, падающие звёзды и редкий звездопад,
+   рыбки выпрыгивают из пруда, круги на воде, лепестки летят с деревьев, северное сияние ночью, мягкая тень по краям экрана.
+   Всего около 15 вызовов отрисовки, на слабом телефоне всего меньше. Свой модуль: другие части мира не меняет,
+   подключается из boot (Zhivoe.build). */
+const Zhivoe = (() => {
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  const v3 = new THREE.Vector3(), v4 = new THREE.Vector3(), m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), e3 = new THREE.Euler(), s3 = new THREE.Vector3(), tc = new THREE.Color();
+  const UP = new THREE.Vector3(0, 1, 0);
+  let built = false, idle = 0, nightS = 0;
+  const night = () => { const k = +Day.k; return 1 - clamp(isFinite(k) ? k : 0, 0, 1); };
+  const indoor = () => typeof Home !== "undefined" && Home.inside;
+  const gTop = (x, z, from) => { const g = groundTop(x, z, from); return g == null ? null : g; };
+
+  /* несколько кубиков одной геометрией (один вызов отрисовки): [x, y, z, ширина, высота, глубина, цвет] */
+  function boxesGeo(list) {
+    const pos = [], nor = [], cl = [];
+    for (const b of list) {
+      const g = new THREE.BoxGeometry(b[3], b[4], b[5]).toNonIndexed(); g.translate(b[0], b[1], b[2]);
+      const p = g.attributes.position.array, n = g.attributes.normal.array; tc.set(b[6]);
+      for (let i = 0; i < p.length; i++) { pos.push(p[i]); nor.push(n[i]); }
+      for (let i = 0; i < p.length / 3; i++) cl.push(tc.r, tc.g, tc.b);
+      g.dispose();
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3));
+    geo.setAttribute("color", new THREE.Float32BufferAttribute(cl, 3)); geo.computeBoundingSphere();
+    return geo;
+  }
+  const lam = () => new THREE.MeshLambertMaterial({ vertexColors: true });
+  const glow = () => new THREE.MeshBasicMaterial({ vertexColors: true });
+
+  /* ── светлячки: ночью кружат рядом, постоишь — слетаются к тебе ── */
+  const FF = { n: LOW ? 16 : 34, gp: null, a: [] };
+  function ffPlace(f, near) {
+    const a = Math.random() * TAU, r = near ? rnd(1.5, 12) : rnd(8, 13);
+    f.ax = PL.x + Math.cos(a) * r; f.az = PL.z + Math.sin(a) * r;
+    const g = gTop(f.ax, f.az, PL.y + 5); f.ay = (g == null ? PL.y : g) + rnd(.5, 2.2);
+  }
+  function ffBuild() {
+    FF.gp = glowPoints(FF.n, glowMatP); FF.gp.pts.renderOrder = 4;
+    for (let i = 0; i < FF.n; i++) { const f = { ph: Math.random() * TAU, sp: rnd(.5, 1.1), c: i % 3 ? 0xd9ff7a : 0xfff0a0 }; ffPlace(f, true); FF.a.push(f); }
+  }
+  function ffVis(dt, nk) {
+    const k = clamp((nk - .45) / .3, 0, 1), t = Loop.t, calm = idle > 3 && !indoor();
+    for (let i = 0; i < FF.n; i++) {
+      const f = FF.a[i];
+      if (k <= 0 || indoor()) { FF.gp.set(i, f.ax, f.ay, f.az, 0, 0, 0); continue; }
+      if (Math.hypot(f.ax - PL.x, f.az - PL.z) > 15 || Math.abs(f.ay - PL.y) > 9) ffPlace(f, false);
+      if (calm && i % 2 === 0) {                                     // половина слетается и кружит вокруг
+        const a = f.ph + t * .35 * (i % 4 ? 1 : -1), r = 1.1 + (i % 5) * .32;
+        const w = Math.min(1, dt * .9);
+        f.ax += (PL.x + Math.cos(a) * r - f.ax) * w; f.az += (PL.z + Math.sin(a) * r - f.az) * w; f.ay += (PL.y + .7 + (i % 3) * .45 - f.ay) * w;
+      } else { f.ax += Math.sin(t * .37 * f.sp + f.ph) * dt * .5; f.az += Math.cos(t * .29 * f.sp + f.ph * 1.7) * dt * .5; }
+      const px = f.ax + Math.sin(t * 1.3 + f.ph) * .35, py = f.ay + Math.sin(t * 1.7 + f.ph * 2) * .25, pz = f.az + Math.cos(t * 1.1 + f.ph) * .35;
+      const near = clamp((Math.hypot(px - camera.position.x, py - camera.position.y, pz - camera.position.z) - 1.2) / 2.5, 0, 1);      // у самой камеры не расплываться пятном
+      const blink = Math.pow(Math.max(0, Math.sin(t * (1.1 + f.sp) + f.ph * 3)), 2) * .8 + .2;
+      FF.gp.set(i, px, py, pz, (.32 + blink * .12) * (.4 + .6 * near), f.c, k * blink * 1.25 * near);
+    }
+    FF.gp.flush();
+  }
+
+  /* ── бабочки: днём порхают у цветов; постоишь — одна сядет на голову ── */
+  const BF = { n: LOW ? 4 : 8, body: null, wing: null, a: [], COL: [0xff8fc7, 0xc9a6ff, 0x8fe9ff, 0xfff2a8, 0xffb36b, 0xa6ffcf] };
+  function bfTarget(b) {
+    const a = Math.random() * TAU, r = rnd(1.8, 8);
+    b.tx = PL.x + Math.cos(a) * r; b.tz = PL.z + Math.sin(a) * r;
+    const g = gTop(b.tx, b.tz, PL.y + 4); b.ty = (g == null ? PL.y : g) + rnd(.35, 1.9);
+  }
+  function bfBuild() {
+    const n = BF.n;
+    BF.body = new THREE.InstancedMesh(new THREE.BoxGeometry(.07, .07, .28), new THREE.MeshLambertMaterial({ color: 0x3a2a55 }), n);
+    BF.wing = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1).translate(.5, 0, 0), new THREE.MeshLambertMaterial({ emissive: 0x1c1030 }), n * 2);
+    for (let i = 0; i < n; i++) {
+      const b = { ph: Math.random() * TAU, x: 0, y: 0, z: 0, yaw: 0, sit: 0 };
+      bfTarget(b); b.x = b.tx; b.y = b.ty; b.z = b.tz; bfTarget(b); BF.a.push(b);
+      BF.wing.setColorAt(i * 2, tc.set(BF.COL[i % BF.COL.length])); BF.wing.setColorAt(i * 2 + 1, tc);
+    }
+    BF.wing.instanceColor.needsUpdate = true;
+    for (const m of [BF.body, BF.wing]) { m.frustumCulled = false; scene.add(m); }
+  }
+  const ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
+  function bfVis(dt, nk) {
+    const day = nk < .6 && !indoor(), t = Loop.t;
+    let headX = 0, headY = 0, headZ = 0, canSit = false;
+    if (day && idle > 3.5 && AV.head && !PL.swim) { AV.head.getWorldPosition(v3); headX = v3.x; headY = v3.y + .55; headZ = v3.z; canSit = true; }
+    for (let i = 0; i < BF.n; i++) {
+      const b = BF.a[i];
+      if (!day) { BF.body.setMatrixAt(i, ZERO); BF.wing.setMatrixAt(i * 2, ZERO); BF.wing.setMatrixAt(i * 2 + 1, ZERO); b.sit = 0; continue; }
+      if (Math.hypot(b.x - PL.x, b.z - PL.z) > 20 || Math.abs(b.y - PL.y) > 10) { bfTarget(b); b.x = b.tx; b.y = b.ty + 3; b.z = b.tz; bfTarget(b); }
+      const toHead = canSit && i === 0;
+      if (!toHead && b.sit) { b.sit = 0; b.ty = b.y + 1.2; }                      // пошла — бабочка вспорхнула
+      let tx = b.tx, ty = b.ty, tz = b.tz;
+      if (toHead) { tx = headX; ty = headY; tz = headZ; }
+      const dx = tx - b.x, dy = ty - b.y, dz = tz - b.z, d = Math.hypot(dx, dy, dz);
+      if (toHead && d < .12) b.sit = 1;
+      let flap;
+      if (b.sit) { b.x = headX; b.y = headY; b.z = headZ; b.yaw += dt * .25; flap = .95 + Math.sin(t * 2.4) * .45; }
+      else {
+        if (!toHead && d < .35) bfTarget(b);
+        const sp = toHead ? Math.min(1.8, d * 2.2 + .25) : 1.7, k = d > 1e-4 ? Math.min(1, sp * dt / d) : 0;
+        b.x += dx * k; b.y += dy * k + Math.sin(t * 7 + b.ph) * dt * .55; b.z += dz * k;
+        const yw = Math.atan2(dx, dz); let dyw = yw - b.yaw; dyw = Math.atan2(Math.sin(dyw), Math.cos(dyw)); b.yaw += dyw * Math.min(1, dt * 6);
+        flap = .25 + Math.sin(t * 24 + b.ph) * .9;
+      }
+      s3.set(1, 1, 1); q4.setFromEuler(e3.set(0, b.yaw, 0, "YZX")); m4.compose(v4.set(b.x, b.y, b.z), q4, s3); BF.body.setMatrixAt(i, m4);
+      s3.set(.4, .02, .34);
+      q4.setFromEuler(e3.set(0, b.yaw, flap, "YZX")); m4.compose(v4, q4, s3); BF.wing.setMatrixAt(i * 2, m4);
+      q4.setFromEuler(e3.set(0, b.yaw + Math.PI, flap, "YZX")); m4.compose(v4, q4, s3); BF.wing.setMatrixAt(i * 2 + 1, m4);
+    }
+    BF.body.instanceMatrix.needsUpdate = true; BF.wing.instanceMatrix.needsUpdate = true;
+  }
+
+  /* ── космический кит: плывёт вокруг острова, хвост машет, за ним звёздная пыль, иногда фонтан ── */
+  const WH = { g: null, tail: null, fluke: null, a: Math.random() * TAU, spout: rnd(8, 14), dust: 0, C: { x: 4, z: 36 }, RX: 98, RZ: 128 };
+  function whBuild() {
+    const N = 0x2d3384, N2 = 0x3a42a6, BEL = 0xb8c4ff;
+    const g = new THREE.Group(), body = new THREE.Group();
+    body.add(new THREE.Mesh(boxesGeo([
+      [0, 0, 0, 9, 3.4, 3.6, N], [4.9, -.15, 0, 1.8, 3.1, 3.3, N], [6.1, -.35, 0, .9, 2.5, 2.9, N2], [0, 1.95, 0, 6.4, .6, 2.6, N2],
+      [.8, -1.95, 0, 8, .6, 3.1, BEL], [5.1, -1.6, 0, 2.4, .5, 2.7, BEL], [-1, 2.45, 0, .9, .55, .3, N2],
+      [5.35, .15, 1.68, .55, .6, .1, 0xffffff], [5.35, .15, -1.68, .55, .6, .1, 0xffffff],
+      [5.45, .1, 1.74, .28, .36, .08, 0x161236], [5.45, .1, -1.74, .28, .36, .08, 0x161236],
+      [5.75, -.65, 1.66, .5, .28, .08, 0xff9fd0], [5.75, -.65, -1.66, .5, .28, .08, 0xff9fd0],
+      [1.4, -1.5, 2.3, 2.2, .25, 1.4, N2], [1.4, -1.5, -2.3, 2.2, .25, 1.4, N2]
+    ]), lam()));
+    body.add(new THREE.Mesh(boxesGeo([                                         // светящиеся пятнышки, как звёзды на спине
+      [-2.4, .9, 1.82, .5, .5, .06, 0x8af6ff], [-2.4, .9, -1.82, .5, .5, .06, 0x8af6ff], [-.3, .3, 1.82, .38, .38, .06, 0xff9fd0], [-.3, .3, -1.82, .38, .38, .06, 0xff9fd0],
+      [2, 1, 1.82, .42, .42, .06, 0xfff2a8], [2, 1, -1.82, .42, .42, .06, 0xfff2a8], [-3.6, -.2, 1.82, .3, .3, .06, 0xc9a6ff], [-3.6, -.2, -1.82, .3, .3, .06, 0xc9a6ff],
+      [1, 2.28, .7, .36, .08, .36, 0x8af6ff], [-1.8, 2.28, -.6, .3, .08, .3, 0xff9fd0], [3, 2.28, .2, .3, .08, .3, 0xfff2a8]
+    ]), glow()));
+    const tail = new THREE.Group(); tail.position.set(-4.5, .1, 0); body.add(tail);
+    tail.add(new THREE.Mesh(boxesGeo([[-1.4, 0, 0, 2.8, 2.5, 2.7, N], [-3.6, .2, 0, 1.8, 1.6, 1.8, N], [-2, -1.25, 0, 3.4, .3, 2.2, BEL]]), lam()));
+    const fluke = new THREE.Group(); fluke.position.set(-4.4, .2, 0); tail.add(fluke);
+    fluke.add(new THREE.Mesh(boxesGeo([[-.6, 0, 0, 1.3, .32, 3.2, N2], [-1.2, 0, 1.9, 1.5, .3, 1.6, N2], [-1.2, 0, -1.9, 1.5, .3, 1.6, N2]]), lam()));
+    fluke.add(new THREE.Mesh(boxesGeo([[-1.95, 0, 2.2, .1, .34, 1.1, 0x8af6ff], [-1.95, 0, -2.2, .1, .34, 1.1, 0x8af6ff]]), glow()));
+    g.add(body); g.scale.setScalar(2); scene.add(g);
+    WH.g = g; WH.body = body; WH.tail = tail; WH.fluke = fluke;
+  }
+  function whVis(dt) {
+    const t = Loop.t; WH.a += dt * TAU / 150;
+    const x = WH.C.x + Math.cos(WH.a) * WH.RX, z = WH.C.z + Math.sin(WH.a) * WH.RZ, y = 36 + Math.sin(t * .3) * 5;
+    const dx = -Math.sin(WH.a) * WH.RX, dz = Math.cos(WH.a) * WH.RZ, dy = Math.cos(t * .3) * 1.5 * 150 / TAU / Math.hypot(WH.RX, WH.RZ) * 1.4;
+    WH.g.position.set(x, y, z); WH.g.rotation.set(0, Math.atan2(-dz, dx), 0);
+    WH.body.rotation.z = Math.atan(dy * .5) * .6 + Math.sin(t * 1.1) * .04;
+    WH.tail.rotation.z = Math.sin(t * 1.1) * .22; WH.fluke.rotation.z = Math.sin(t * 1.1 - .9) * .38;
+    const far = camera.position.distanceTo(WH.g.position);
+    if (far > 230) return;
+    WH.dust -= dt;
+    if (WH.dust <= 0) {                                                          // звёздная пыль за хвостом
+      WH.dust = LOW ? .16 : .08; WH.fluke.getWorldPosition(v3);
+      FX.one(v3.x + rnd(-1.5, 1.5), v3.y + rnd(-1, 1), v3.z + rnd(-1.5, 1.5), rnd(-.4, .4), rnd(-.2, .4), rnd(-.4, .4), 2.4, rnd(.7, 1.2), [0x8af6ff, 0xff9fd0, 0xfff2a8, 0xc9a6ff][Math.floor(Math.random() * 4)], 0);
+    }
+    WH.spout -= dt;
+    if (WH.spout <= 0) { WH.spout = rnd(16, 28); spout(); }
+  }
+  function spout() {
+    WH.body.localToWorld(v3.set(2.6, 2.5, 0));
+    FX.burst(v3.x, v3.y, v3.z, LOW ? 26 : 46, { speed: 2.6, up: 10, grav: 6, life: 1.9, size: 1.5, colors: [0x8af6ff, 0xffffff, 0xc9a6ff, 0xff9fd0] });
+  }
+
+  /* ── падающие звёзды: голова с лучиками и тающий хвост; иногда звездопад ── */
+  const MT = { M: 26, K: 3, gp: null, mat: null, list: [], next: rnd(5, 10), toast: false, shower: 0 };
+  function mtBuild() {
+    MT.mat = starMaterial(); MT.gp = glowPoints(MT.M * MT.K, MT.mat); MT.gp.pts.renderOrder = 2;
+    for (let i = 0; i < MT.K; i++) MT.list.push({ on: false, t: 0, dur: 1, p: new THREE.Vector3(), v: new THREE.Vector3() });
+  }
+  function meteor(radiant) {
+    const m = MT.list.find(o => !o.on); if (!m) return false;
+    const az = radiant != null ? radiant + rnd(-.35, .35) : Math.random() * TAU, el = rnd(.32, .95), R = rnd(480, 700);
+    const dir = v3.set(Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el));
+    const t1 = v4.crossVectors(dir, UP).normalize(), t2 = s3.crossVectors(t1, dir).normalize();
+    const side = Math.random() < .5 ? -1 : 1, b = rnd(.45, 1.1);
+    m.p.copy(camera.position).addScaledVector(dir, R);
+    m.v.copy(t1).multiplyScalar(Math.cos(b) * side).addScaledVector(t2, -Math.sin(b)).normalize().multiplyScalar(rnd(230, 330));
+    m.t = 0; m.dur = rnd(.75, 1.3); m.on = true; return true;
+  }
+  function mtVis(dt, nk) {
+    const dim = clamp((nk - .35) / .4, 0, 1);
+    MT.mat.uniforms.uTime.value = Loop.t; MT.mat.uniforms.uPr.value = View.pr; MT.mat.uniforms.uDim.value = 1;
+    if (dim > .3 && !indoor()) {
+      MT.next -= dt;
+      if (MT.next <= 0) {
+        if (MT.shower > 0) { MT.shower--; meteor(MT.rad); MT.next = rnd(.25, .7); }
+        else if (Math.random() < .16) { MT.shower = LOW ? 3 : 5; MT.rad = Math.random() * TAU; MT.next = .1; if (!MT.toast && Cam.mode === "orbit" && !PL.frozen) { MT.toast = true; UI.toast("Звездопад! Загадай желание ✨", 3600); } }
+        else { meteor(); MT.next = rnd(7, 16); }
+      }
+    }
+    const raw = MT.gp.raw;
+    for (let k = 0; k < MT.K; k++) {
+      const m = MT.list[k], o = k * MT.M;
+      if (!m.on) { for (let i = 0; i < MT.M; i++) raw.s[o + i] = 0; continue; }
+      m.t += dt; if (m.t >= m.dur) { m.on = false; continue; }
+      const u = m.t / m.dur, fade = Math.sqrt(Math.sin(Math.PI * u)) * dim, spd = m.v.length(), len = Math.min(spd * m.t, 70);
+      for (let i = 0; i < MT.M; i++) {
+        const f = i / (MT.M - 1), back = len * f, w = Math.pow(1 - f, 1.6) * fade;
+        const x = m.p.x + m.v.x / spd * (spd * m.t - back), y = m.p.y + m.v.y / spd * (spd * m.t - back), z = m.p.z + m.v.z / spd * (spd * m.t - back);
+        MT.gp.set(o + i, x, y, z, i === 0 ? 2.9 : 1 + 1.5 * (1 - f), i < 3 ? 0xffffff : f < .4 ? 0xcfe0ff : 0xb497ff, w);
+      }
+    }
+    MT.gp.flush();
+  }
+
+  /* ── северное сияние: две мягкие занавеси далеко в небе, только ночью ── */
+  const AU = { g: null, mat: null };
+  function auBuild() {
+    AU.mat = new THREE.ShaderMaterial({
+      uniforms: { uTime: { value: 0 }, uK: { value: 0 } },
+      vertexShader: `varying vec2 vU; void main() { vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+      fragmentShader: `uniform float uTime, uK; varying vec2 vU;
+        float h(float x) { return fract(sin(x * 127.1) * 43758.5453); }
+        float n1(float x) { float i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(h(i), h(i + 1.0), f); }
+        void main() {
+          float x = vU.x, wave = n1(x * 6.0 + uTime * .12) * .3 + n1(x * 15.0 - uTime * .2) * .12, y = vU.y - wave * .45;
+          float body = smoothstep(0.0, .07, y) * (1.0 - smoothstep(.07, .95, y));
+          float rays = .45 + .55 * n1(x * 85.0 + uTime * .5) * (.6 + .4 * n1(x * 29.0 - uTime * .3 + 5.0));
+          float edge = smoothstep(0.0, .14, x) * smoothstep(1.0, .86, x), pulse = .7 + .3 * sin(uTime * .35 + x * 5.0);
+          vec3 c = mix(vec3(.2, 1.0, .66), vec3(.62, .36, 1.0), smoothstep(.12, .7, y));
+          c = mix(c, vec3(1.0, .42, .78), smoothstep(.55, 1.0, x) * .45);
+          float a = body * rays * edge * pulse * uK * .7;
+          gl_FragColor = vec4(c * a, 1.0);
+          #include <colorspace_fragment>
+        }`,
+      blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, side: THREE.DoubleSide
+    });
+    AU.g = new THREE.Group();
+    for (const [a0, span, y0, H, R] of [[-1.05, 1.15, 105, 250, 760], [1.0, 1.0, 125, 210, 820]]) {
+      const geo = new THREE.PlaneGeometry(1, 1, 72, 1), p = geo.attributes.position, uv = geo.attributes.uv;
+      for (let i = 0; i < p.count; i++) {
+        const u = uv.getX(i), v = uv.getY(i), a = a0 + (u - .5) * span, r = R + Math.sin(u * 9 + a0) * 45;
+        p.setXYZ(i, Math.sin(a) * r, y0 + v * H, -Math.cos(a) * r);
+      }
+      geo.computeBoundingSphere();
+      const m = new THREE.Mesh(geo, AU.mat); m.frustumCulled = false; m.renderOrder = -1; AU.g.add(m);
+    }
+    AU.g.visible = false; scene.add(AU.g);
+  }
+  function auVis(nk) {
+    const k = clamp((nk - .5) / .35, 0, 1);
+    AU.mat.uniforms.uK.value = k; AU.mat.uniforms.uTime.value = Loop.t;
+    AU.g.visible = k > .01 && !indoor();
+    if (AU.g.visible) AU.g.position.set(camera.position.x, camera.position.y * .5, camera.position.z);
+  }
+
+  /* ── пруд: рыбки выпрыгивают, по воде бегут круги ── */
+  const PD = { fish: [], rip: [], next: rnd(2, 5), drop: 1, jump: null };
+  function pdBuild() {
+    const make = (c1, c2, c3) => {
+      const m = new THREE.Mesh(boxesGeo([[0, 0, 0, .2, .24, .52, c1], [0, -.07, .02, .17, .1, .44, c2], [0, 0, -.33, .05, .26, .16, c3], [0, .15, 0, .03, .08, .22, c3],
+        [.1, .05, .17, .02, .06, .06, 0x161236], [-.1, .05, .17, .02, .06, .06, 0x161236]]), lam());
+      m.scale.setScalar(2.1); m.visible = false; scene.add(m); return m;
+    };
+    PD.fish.push(make(0xff8a3d, 0xffd9b0, 0xff5d8f), make(0xffd65c, 0xffffff, 0xff8fc7), make(0xff9fd0, 0xfff2f8, 0xc9a6ff));
+    for (let i = 0; i < 6; i++) {
+      const r = new THREE.Mesh(new THREE.RingGeometry(.86, 1, 40), new THREE.MeshBasicMaterial({ color: 0xd8fbff, transparent: true, opacity: 0, depthWrite: false }));
+      r.rotation.x = -Math.PI / 2; r.visible = false; scene.add(r); PD.rip.push({ m: r, t: 0, dur: 1, s: 1 });
+    }
+  }
+  function ripple(x, z, s = 1) {
+    const r = PD.rip.find(o => !o.m.visible) || PD.rip[0];
+    r.m.position.set(x, -.335, z); r.t = 0; r.dur = 1.5 + s * .3; r.s = s; r.m.visible = true;
+  }
+  function splash(x, z, big) {
+    FX.burst(x, -.3, z, big ? 16 : 8, { speed: big ? 2.4 : 1.4, up: big ? 2.8 : 1.6, life: .6, size: .3, grav: 9, colors: [0xbff6ff, 0xffffff, 0x8af6ff] });
+    ripple(x, z, big ? 1.2 : .7);
+    if (big && Math.hypot(PL.x - x, PL.z - z) < 9) Snd.play("splash");
+  }
+  function fishJump() {
+    const f = PD.fish[Math.floor(Math.random() * PD.fish.length)]; if (f.visible) return;
+    const a = Math.random() * TAU, r = rnd(.4, POND.r - 1.6), d = Math.random() * TAU, L = rnd(1.2, 2.1);
+    const x0 = POND.x + Math.cos(a) * r, z0 = POND.z + Math.sin(a) * r;
+    PD.jump = { f, x0, z0, dx: Math.cos(d) * L, dz: Math.sin(d) * L, H: rnd(.9, 1.5), t: 0, dur: rnd(.8, 1) };
+    f.visible = true; splash(x0, z0, true);
+  }
+  function pdVis(dt) {
+    const near = Math.hypot(PL.x - POND.x, PL.z - POND.z) < 45 && !indoor();
+    if (near) {
+      PD.next -= dt; if (PD.next <= 0 && !PD.jump) { PD.next = rnd(3.5, 9); fishJump(); }
+      PD.drop -= dt; if (PD.drop <= 0) { PD.drop = rnd(1.2, 3); const a = Math.random() * TAU, r = Math.random() * (POND.r - .6); ripple(POND.x + Math.cos(a) * r, POND.z + Math.sin(a) * r, rnd(.35, .6)); }
+    }
+    const j = PD.jump;
+    if (j) {
+      j.t += dt; const u = Math.min(1, j.t / j.dur);
+      const x = j.x0 + j.dx * u, z = j.z0 + j.dz * u, y = -.45 + j.H * 4 * u * (1 - u);
+      j.f.position.set(x, y, z);
+      v3.set(x + j.dx, y + j.H * 4 * (1 - 2 * u), z + j.dz); j.f.lookAt(v3);
+      if (u >= 1) { j.f.visible = false; splash(x, z, true); PD.jump = null; }
+    }
+    for (const r of PD.rip) {
+      if (!r.m.visible) continue;
+      r.t += dt; const u = r.t / r.dur;
+      if (u >= 1) { r.m.visible = false; continue; }
+      r.m.scale.setScalar(r.s * (.25 + u * 1.6)); r.m.material.opacity = .55 * (1 - u) * (1 - u);
+    }
+  }
+
+  /* ── лепестки: кружатся и падают с деревьев рядом ── */
+  const PT = { n: LOW ? 18 : 40, m: null, a: [], near: [], scan: 0, COL: [0xffb3d9, 0xff8fc7, 0xe0c4ff, 0xfff0f6, 0xa6ffe0] };
+  function ptSpawn(p) {
+    const tr = PT.near[Math.floor(Math.random() * PT.near.length)];
+    if (!tr) { p.on = false; return; }
+    p.x = tr.x + rnd(-tr.r, tr.r) * .8; p.z = tr.z + rnd(-tr.r, tr.r) * .8; p.y = tr.y - tr.r * .25 + rnd(-.4, .6);
+    const g = gTop(p.x, p.z, tr.y - tr.r - .6); p.g = g == null ? tr.y - 12 : g + .03;
+    p.vy = rnd(.45, .8); p.ph = Math.random() * TAU; p.rest = 0; p.on = true;
+  }
+  function ptBuild() {
+    PT.m = new THREE.InstancedMesh(new THREE.BoxGeometry(.22, .025, .16), new THREE.MeshLambertMaterial({ emissive: 0x241830 }), PT.n);
+    for (let i = 0; i < PT.n; i++) { PT.a.push({ on: false, x: 0, y: 0, z: 0, g: 0, vy: 0, ph: 0, rest: 0, wait: rnd(0, 4) }); PT.m.setColorAt(i, tc.set(PT.COL[i % PT.COL.length])); PT.m.setMatrixAt(i, ZERO); }
+    PT.m.instanceColor.needsUpdate = true; PT.m.frustumCulled = false; scene.add(PT.m);
+  }
+  function ptVis(dt) {
+    PT.scan -= dt;
+    if (PT.scan <= 0) { PT.scan = 1; PT.near = indoor() ? [] : WORLD.trees.filter(tr => Math.hypot(tr.x - PL.x, tr.z - PL.z) < 22 && Math.abs(tr.y - PL.y) < 14); }
+    const t = Loop.t;
+    for (let i = 0; i < PT.n; i++) {
+      const p = PT.a[i];
+      if (!p.on) { p.wait -= dt; if (p.wait <= 0 && PT.near.length) ptSpawn(p); if (!p.on) { PT.m.setMatrixAt(i, ZERO); continue; } }
+      if (p.rest > 0) { p.rest -= dt; if (p.rest <= 0) { p.on = false; p.wait = rnd(.5, 3); } }
+      else {
+        p.y -= p.vy * dt; p.x += Math.sin(t * 1.3 + p.ph) * dt * .55 + dt * .15; p.z += Math.cos(t * 1.1 + p.ph * 1.3) * dt * .45;
+        if (p.y <= p.g) { p.y = p.g; p.rest = rnd(1.5, 3); }
+        if (Math.hypot(p.x - PL.x, p.z - PL.z) > 26) { p.on = false; p.wait = rnd(0, 2); }
+      }
+      const fl = p.rest > 0 ? 0 : 1, sc = p.rest > 0 ? Math.min(1, p.rest) : 1;
+      q4.setFromEuler(e3.set(Math.sin(t * 2.1 + p.ph) * .9 * fl, t * 1.7 * fl + p.ph, Math.cos(t * 1.8 + p.ph) * .7 * fl));
+      m4.compose(v4.set(p.x, p.y, p.z), q4, s3.set(sc, 1, sc)); PT.m.setMatrixAt(i, m4);
+    }
+    PT.m.instanceMatrix.needsUpdate = true;
+  }
+
+  /* ── мягкая тень по краям экрана: картинка глубже, как в кино ── */
+  function vignette() {
+    const d = D.createElement("div"); d.id = "vin";
+    d.style.cssText = "position:fixed;inset:0;pointer-events:none;background:radial-gradient(130% 95% at 50% 46%,rgba(0,0,0,0) 56%,rgba(12,6,40,.34) 100%)";
+    canvas.insertAdjacentElement("afterend", d);
+  }
+
+  function vis(dt) {
+    if (!built) return;
+    const sp = Math.hypot(PL.vx, PL.vz);
+    idle = sp < .25 && PL.grounded && !PL.frozen && Cam.mode === "orbit" ? idle + dt : 0;
+    nightS += (night() - nightS) * Math.min(1, dt * 2);
+    const nk = nightS;
+    ffVis(dt, nk); bfVis(dt, nk); whVis(dt); mtVis(dt, nk); auVis(nk); pdVis(dt); ptVis(dt);
+  }
+  function build() {
+    nightS = night();
+    ffBuild(); bfBuild(); whBuild(); mtBuild(); auBuild(); pdBuild(); ptBuild(); vignette();
+    VIS.push(vis); built = true;
+    if (DEV && W.__mir) W.__mir.Zh = { meteor, shower() { MT.next = 0; MT.shower = 5; MT.rad = Math.random() * TAU; }, fish: fishJump, spout, WH, get idle() { return idle; }, set idle(v) { idle = v; }, BF, FF, PT, AU };
+  }
+  return { build };
+})();
+
 /* ══════ 90_boot.js ══════ */
 /* Запуск: вход, сборка мира, прилёт. */
 let READY = false;
@@ -5678,7 +6034,7 @@ async function boot() {
   buildSky(); buildWorldMesh();
   Alley.build(); Stars.build(); Chest.build(); Game.build();
   if (typeof Town !== "undefined") Town.after();
-  Quest.after(); Home.after(); Car.build(); Build.after(); Eco.build(); Rings.build();
+  Quest.after(); Home.after(); Car.build(); Build.after(); Eco.build(); Rings.build(); if (typeof Zhivoe !== "undefined") Zhivoe.build();
   buildDecor(); buildLampGlows(); FX.init(); initAvatar();
   loadMsg(92, "Почти прилетели…"); await nextFrame();
   SIM.push(dynStep, playerStep, Game.step);
