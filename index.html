@@ -814,6 +814,13 @@ svg.i{width:1em;height:1em;display:block;flex:none;fill:none;stroke:currentColor
         <span class="mir-t"><i class="eyebrow">мир из кубиков</i><b>Моя<br>планета</b><em>остров, башня до Луны и мои фото</em></span>
         <span class="mir-go" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><use href="#i-fwd"/></svg></span>
       </a>
+      <!-- «Звёздный остров» (30.11.2026) — второй мир: горы, водопад, погода, галактики ночью и задание «Звёздные осколки».
+           Открытка assets/ostrov/card.webp снята так же: слева небо (сияние), остров справа — подпись в левой половине. -->
+      <a class="mir rise" id="ostrovCard" href="ostrov.html" style="--i:9" aria-label="Звёздный остров — мир с погодой и галактиками. Войти">
+        <img src="assets/ostrov/card.webp" alt="" width="1200" height="675" decoding="async" loading="lazy">
+        <span class="mir-t"><i class="eyebrow">новый мир</i><b>Звёздный<br>остров</b><em>горы, водопад, погода и галактики ночью</em></span>
+        <span class="mir-go" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><use href="#i-fwd"/></svg></span>
+      </a>
 
       <section class="sec" id="flySec">
         <header class="sec-h"><div><p class="eyebrow">настоящий космос</p><h2>Мои полёты</h2><p class="sec-s">снимки телескопа «Хаббл» — туда можно слетать и всё рассмотреть</p></div></header>
@@ -944,7 +951,7 @@ const frame = () => new Promise(r => requestAnimationFrame(() => r()));
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const TOUCH = matchMedia("(hover: none)").matches;
-const BUILD = "20261128-1302";
+const BUILD = "20261130-1700";
 
 /* память устройства: не падает в приватном режиме и при переполнении */
 const LS = {
@@ -1921,7 +1928,7 @@ const Home = (() => {
     $("#favMore").onclick = () => Album.open("fav");
     $("#bMusic").onclick = () => { Music.toggle(); };
     $("#bMenu").onclick = () => Settings.open();
-    $$(".acts button, #mirCard, #heroAva").forEach(b => b.classList.add("tilt"));
+    $$(".acts button, #mirCard, #ostrovCard, #heroAva").forEach(b => b.classList.add("tilt"));
     $("#pathBox").addEventListener("click", e => { const b = e.target.closest("[data-al]"); if (b) openAlbum(b.dataset.al); });
     Music.sub(paintMusic); paintMusic();
     Fav.sub(() => fav());
