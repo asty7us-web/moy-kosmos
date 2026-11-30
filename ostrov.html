@@ -14,7 +14,7 @@
 <meta name="format-detection" content="telephone=no,date=no,address=no">
 <link rel="icon" href="assets/ic192.webp" type="image/webp">
 <link rel="modulepreload" href="assets/mir/three.module.min.js">
-<!-- «Звёздный остров» — мир из кубиков сайта «Мой космос». Сборка 20261130-1700. Вход — тот же, что на основной странице:
+<!-- «Звёздный остров» — мир из кубиков сайта «Мой космос». Сборка 20261130-1845. Вход — тот же, что на основной странице:
      ключ лежит в памяти устройства; нет ключа — сразу на основную страницу. -->
 <script>try{if(!localStorage.getItem("doch.k"))location.replace("./")}catch(e){location.replace("./")}</script>
 <style>
@@ -196,7 +196,7 @@ const damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));      // п�
 const smooth = t => t * t * (3 - 2 * t);
 const TAU = Math.PI * 2;
 const angDiff = (a, b) => { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; };
-const BUILD = "20261130-1700";
+const BUILD = "20261130-1845";
 const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
 
 /* память устройства: не падает в приватном режиме и при переполнении */
@@ -956,12 +956,15 @@ D.addEventListener("visibilitychange", () => { if (D.hidden) Loop.paused.add("hi
    Ночью над островом — одна из галактик или туманностей; сменилась погода ночью — сменился и вид неба. */
 const SKIES = [
   { id: "milky", name: "Млечный Путь", fact: "Это наша галактика, видимая изнутри: светлая полоса — миллиарды звёзд, таких же, как Солнце." },
-  { id: "andromeda", name: "Галактика Андромеды", img: "assets/mir/galaxy.webp", s: 1.05, fact: "Ближайшая к нам большая галактика. Её свет летит до нас два с половиной миллиона лет.", credit: "Рисунок для сайта" },
-  { id: "spiral", name: "Спиральная галактика", fact: "Наша галактика тоже спиральная. Солнце — в одном из её рукавов, его зовут рукавом Ориона." },
+  { id: "andromeda", name: "Галактика Андромеды", g: { tilt: .34, rot: .62, arms: 2, tw: 3.4, arm: "#8fb0ff", arm2: "#ffd9a8", core: "#ffcf8a", knot: "#ff8fc8", dust: 1, knots: .5, seed: 3 }, s: 1.15, fact: "Ближайшая к нам большая галактика. Её свет летит до нас два с половиной миллиона лет." },
+  { id: "spiral", name: "Спиральная галактика", g: { tilt: .82, rot: .3, arms: 2, tw: 2.3, arm: "#6f9bff", arm2: "#c9b8ff", core: "#ffe6b8", knot: "#ff6fb4", dust: .8, knots: 1, seed: 11 }, fact: "Наша галактика тоже спиральная. Солнце — в одном из её рукавов, его зовут рукавом Ориона." },
   { id: "ori", name: "Туманность Ориона", img: "assets/ostrov/sky-ori.webp", s: 1.1, fact: "Ближайшая к нам большая «звёздная колыбель»: свет от неё идёт до нас больше тысячи трёхсот лет.", credit: "Снимок: NASA, ESA, M. Robberto (STScI/ESA) и команда проекта «Хаббл»." },
-  { id: "nebula", name: "Розовая туманность", img: "assets/mir/nebula.webp", s: 1.25, w: 1.79, fact: "В таких облаках газа и пыли рождаются новые звёзды.", credit: "Рисунок для сайта" },
+  { id: "vodovorot", name: "Галактика Водоворот", g: { tilt: .9, rot: -.4, arms: 2, tw: 1.9, arm: "#7fa6ff", arm2: "#e8c8ff", core: "#ffe2a6", knot: "#ff5fa8", dust: 1, knots: 1.2, seed: 21, comp: 1 }, fact: "Большая спиральная галактика держит «за руку» маленькую соседку: их притяжение и закрутило рукава так красиво." },
+  { id: "vual", name: "Туманность Вуаль", img: "assets/ostrov/sky-vual.webp", s: 1.15, w: 1.12, fact: "Светящиеся нити — оболочка звезды, которая взорвалась много тысяч лет назад и до сих пор разлетается.", credit: "Рисунок для сайта" },
   { id: "krab", name: "Крабовидная туманность", img: "assets/ostrov/sky-krab.webp", s: .95, fact: "Вспышку 1054 года записали китайские астрономы: «звезда-гостья» 23 дня была видна даже днём.", credit: "Снимок: NASA, ESA and Allison Loll/Jeff Hester (Arizona State University). Acknowledgement: Davide De Martin (ESA/Hubble)." },
+  { id: "sombrero", name: "Галактика Сомбреро", g: { type: 1, rot: -.12, arm: "#ffd7a0", core: "#fff0d8", knot: "#ff9a6a", seed: 5 }, s: 1.05, w: 1.6, fact: "Похожа на мексиканскую шляпу: яркая середина, а по краю диска — тёмная полоса пыли. Мы видим её почти точно с ребра." },
   { id: "kolco", name: "Туманность Кольцо", img: "assets/ostrov/sky-kolco.webp", s: .8, fact: "Такие туманности зовут планетарными, хотя к планетам они отношения не имеют: в старые телескопы они казались круглыми, как планеты.", credit: "Снимок: NASA, ESA, and C. Robert O'Dell (Vanderbilt University)." },
+  { id: "vertushka", name: "Галактика Вертушка", g: { tilt: .95, rot: 1.1, arms: 4, tw: 1.6, arm: "#8ab4ff", arm2: "#f3e2ff", core: "#fff1c8", knot: "#ff7ac0", dust: .6, knots: 1.5, seed: 37 }, fact: "Её рукава усыпаны розовыми «звёздными колыбелями», а мы смотрим на неё прямо «сверху» — как на бумажную вертушку." },
   { id: "puzyr", name: "Туманность Пузырь", img: "assets/ostrov/sky-puzyr.webp", s: .95, fact: "Снимок сделан к двадцать шестому дню рождения «Хаббла» на орбите — в 2016 году.", credit: "Снимок: NASA, ESA, Hubble Heritage Team." },
   { id: "glub", name: "Глубокое поле «Хаббла»", img: "assets/ostrov/sky-glub.webp", s: 1.1, fact: "Почти каждое пятнышко здесь — целая галактика. «Хаббл» смотрел в эту точку десять дней подряд в декабре 1995 года.", credit: "Снимок: R. Williams (STScI), the Hubble Deep Field Team and NASA/ESA." }
 ];
@@ -1069,32 +1072,86 @@ const Env = (() => {
   /* ───── галактика ночью: картинка (с мягкими краями, чёрное становится прозрачным) или спираль из точек ───── */
   galGroup = null;
   const galPos = new THREE.Vector3();
-  function spiral() {
-    const r = rng(404), n = LOW ? 7000 : 14000, P = [], Cc = [], S = [];
-    for (let i = 0; i < n; i++) {
-      let x, y, z, c, t;
-      if (i < n * .18) { const rr = 60 * Math.pow(r(), 1.7), a = r() * TAU; x = Math.cos(a) * rr; z = Math.sin(a) * rr; y = (r() - .5) * 18 * (1 - rr / 60); c = [1, .86, .62]; t = rr / 300; }
-      else { const arm = i % 2; t = .06 + Math.pow(r(), .8) * .94; const th = arm * Math.PI + Math.log(1 + t * 9) * 2.1 + (r() + r() - 1) * (.45 - t * .2), rr = t * 300 + (r() - .5) * 14; x = Math.cos(th) * rr; z = Math.sin(th) * rr; y = (r() - .5) * 8 * (1 - t); c = r() < .06 ? [1, .55, .8] : r() < .5 ? [.62, .72, 1] : [.85, .82, 1]; }
-      P.push(x, y, z); const br = .5 + (1 - t) * .6; Cc.push(c[0] * br, c[1] * br, c[2] * br); S.push((i < n * .18 ? 2 : 1.2) + r() * 1.6);
-    }
-    const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(P, 3)); g.setAttribute("aC", new THREE.Float32BufferAttribute(Cc, 3)); g.setAttribute("aS", new THREE.Float32BufferAttribute(S, 1));
-    const m = add(new THREE.ShaderMaterial({ uniforms: { uK: { value: 0 }, uPx: { value: 1 } }, fog: false,
-      vertexShader: "attribute vec3 aC; attribute float aS; uniform float uK,uPx; varying vec3 vC; void main(){ vec4 mv = modelViewMatrix*vec4(position,1.0); gl_Position = projectionMatrix*mv; gl_Position.z = gl_Position.w*0.9997; gl_PointSize = aS*uPx*1.5; vC = aC*uK; }",
-      fragmentShader: "varying vec3 vC; void main(){ float d = length(gl_PointCoord-0.5); float a = smoothstep(0.5,0.0,d); gl_FragColor = vec4(vC*a*a*1.3, 1.0); }" }));
-    const pts = new THREE.Points(g, m); pts.frustumCulled = false; pts.rotation.set(1.05, 0, .35);
-    const core = new THREE.Sprite(add(new THREE.SpriteMaterial({ map: dotTex(128), color: 0xffe2b0, fog: false }))); core.scale.setScalar(210);
-    const grp = new THREE.Group(); grp.add(pts); grp.add(core);
-    grp.userData.set = k => { m.uniforms.uK.value = k; m.uniforms.uPx.value = View.pr; core.material.opacity = k * .55; };
-    grp.userData.spin = pts;
+  /* Галактика, нарисованная видеокартой: считается для каждой точки экрана, поэтому чёткая на любом телефоне
+     и не «пиксельная». Рукава — логарифмическая спираль, звёздные облака и пыль — шум, розовые узлы — «звёздные колыбели»;
+     медленно вращается, звёзды мерцают. type 1 — галактика с ребра (Сомбреро). */
+  const GAL_FS = `uniform float uK,uT,uTilt,uRot,uArms,uTw,uDust,uKnots,uSeed,uType,uComp; uniform vec3 uArm,uArm2,uCore,uKnot; varying vec2 vU;
+    float h21(vec2 p){ p = fract(p*vec2(123.34,456.21)); p += dot(p, p+45.32); return fract(p.x*p.y); }
+    float n2(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return mix(mix(h21(i),h21(i+vec2(1.0,0.0)),f.x), mix(h21(i+vec2(0.0,1.0)),h21(i+vec2(1.0,1.0)),f.x), f.y); }
+    float fbm(vec2 p){ float s = 0.0, a = 0.5; for (int i = 0; i < 5; i++){ s += a*n2(p); p = p*2.03 + vec2(17.1,9.2); a *= 0.5; } return s; }
+    vec2 rot(vec2 p, float a){ float c = cos(a), s = sin(a); return vec2(c*p.x - s*p.y, s*p.x + c*p.y); }
+    float star(vec2 p, float cell, float dens, float seed){ vec2 g = p*cell, i = floor(g), f = fract(g) - 0.5; float r = h21(i + seed); if (r > dens) return 0.0;
+      vec2 o = vec2(h21(i+3.1+seed), h21(i+7.7+seed)) - 0.5; float d = length(f - o*0.7); float big = pow(h21(i+5.3+seed), 5.0); float sz = 0.07 + 0.2*big;
+      float tw = 0.7 + 0.3*sin(uT*(1.5+3.0*h21(i+9.1)) + r*40.0); return smoothstep(sz, 0.0, d)*(0.6+1.6*big)*tw; }
+    void main(){
+      vec2 p = rot((vU - 0.5)*2.0, uRot); vec3 col = vec3(0.0);
+      if (uType < 0.5) {
+        vec2 q = vec2(p.x, p.y/uTilt); float r = length(q), a = atan(q.y, q.x), lr = log(r + 0.03), spin = uT*0.012;
+        float ph = a - uTw*lr - spin;
+        vec2 sq = rot(q, uTw*lr + spin);
+        float nz = fbm(sq*3.5 + uSeed), nz2 = fbm(sq*10.0 + uSeed*1.7), nz3 = fbm(q*22.0 + uSeed);
+        float arm = 0.5 + 0.5*cos(uArms*ph + (nz - 0.5)*2.4);
+        float armD = pow(arm, 2.6)*(0.35 + 1.25*nz);
+        float fade = smoothstep(1.0, 0.5, r);
+        float body = exp(-r*2.2)*(0.12 + 2.1*armD)*fade;
+        vec3 armC = mix(uArm2, uArm, smoothstep(0.06, 0.45, r));
+        col = armC*body*1.25;
+        float cl = fbm(q*16.0 + uSeed*3.0);
+        col += uArm*smoothstep(0.52, 0.78, cl)*armD*fade*0.55*smoothstep(0.1, 0.35, r);
+        vec2 kq = q*26.0 + uSeed; vec2 ki = floor(kq), kf = fract(kq) - 0.5; float kr = h21(ki + 1.3);
+        vec2 ko = vec2(h21(ki + 2.1), h21(ki + 4.7)) - 0.5; float kd = length(kf - ko*0.6);
+        float krad = 0.16 + 0.26*h21(ki + 6.6), kg = smoothstep(krad, 0.0, kd);
+        float kn = step(0.74, kr)*(kg*kg*0.75 + smoothstep(krad*0.3, 0.0, kd)*0.5)*smoothstep(0.3, 0.75, armD)*smoothstep(0.12, 0.3, r)*smoothstep(0.95, 0.5, r);
+        col += uKnot*kn*(1.1 + 0.8*h21(ki + 8.8))*uKnots;
+        col += vec3(0.85, 0.9, 1.0)*pow(arm, 9.0)*(0.4 + nz)*fade*exp(-r*1.6)*0.55;
+        col += armC*exp(-r*3.0)*0.1*fade;
+        float lane = pow(0.5 + 0.5*cos(uArms*ph + 0.85 + (nz - 0.5)*2.4), 7.0)*smoothstep(0.04, 0.16, r)*smoothstep(0.9, 0.3, r)*(0.5 + 0.9*nz2)*uDust;
+        col = mix(col, col*vec3(0.25, 0.17, 0.12), clamp(lane*1.3, 0.0, 0.92));
+        float b = exp(-r*r*90.0)*2.2 + exp(-r*r*16.0)*0.4;
+        col += uCore*b;
+        col += vec3(0.88,0.92,1.0)*star(p, 120.0, 0.45, uSeed)*(armD*1.4 + 0.06)*fade;
+        if (uComp > 0.5) {
+          vec2 c = vec2(0.58, -0.5); float dc = length(p - c);
+          col += uCore*(exp(-dc*dc*160.0)*1.5 + exp(-dc*dc*30.0)*0.35);
+          vec2 m = p - c*0.55; float br = exp(-pow(dot(m, normalize(vec2(-c.y, c.x)))/0.06, 2.0))*smoothstep(0.62, 0.15, length(m));
+          col += uArm*br*0.35*(0.5 + nz);
+        }
+      } else {
+        float x = p.x, y = p.y*1.6, r = length(vec2(x, y*1.35));
+        float nz = fbm(vec2(x*7.0, y*26.0) + uSeed), nz2 = fbm(vec2(x*22.0, y*50.0) + uSeed*2.0);
+        float halo = exp(-r*r*5.0)*0.5 + exp(-length(vec2(x*1.05, y*0.95))*6.2)*1.45;
+        float bow = -0.022 - 0.05*sqrt(max(0.0, 1.0 - pow(x/0.82, 2.0)));
+        float disk = exp(-pow((y - bow*0.6)/0.07, 2.0))*smoothstep(0.86, 0.45, abs(x));
+        col = uCore*halo + uArm*disk*(0.55 + 0.8*nz)*0.8;
+        float lane = exp(-pow((y - bow)/0.026, 2.0))*smoothstep(0.88, 0.6, abs(x))*(0.7 + 0.45*nz2);
+        col = mix(col, col*vec3(0.18, 0.12, 0.09), clamp(lane*1.15, 0.0, 0.95));
+        col += uKnot*exp(-pow((y - bow + 0.034)/0.012, 2.0))*smoothstep(0.85, 0.45, abs(x))*(0.4 + 0.6*nz2)*0.5;
+        col += vec3(0.95,0.93,1.0)*star(p, 95.0, 0.3, uSeed)*exp(-r*r*2.5)*0.9;
+        col *= smoothstep(1.0, 0.72, abs(p.x))*smoothstep(1.0, 0.7, abs(p.y));
+      }
+      col = 1.0 - exp(-col*1.25);
+      vec2 e = vU - 0.5; col *= smoothstep(0.5, 0.42, max(abs(e.x), abs(e.y)));
+      gl_FragColor = vec4(col*uK, 1.0); }`;
+  function shaderGal(s) {
+    const g = s.g, u = { uK: { value: 0 }, uT: { value: 0 }, uTilt: { value: g.tilt || 1 }, uRot: { value: g.rot || 0 }, uArms: { value: g.arms || 2 }, uTw: { value: g.tw || 2 },
+      uDust: { value: g.dust != null ? g.dust : 1 }, uKnots: { value: g.knots != null ? g.knots : 1 }, uSeed: { value: g.seed || 1 }, uType: { value: g.type || 0 }, uComp: { value: g.comp || 0 },
+      uArm: { value: C(g.arm) }, uArm2: { value: C(g.arm2 || g.arm) }, uCore: { value: C(g.core) }, uKnot: { value: C(g.knot) } };
+    const m = add(new THREE.ShaderMaterial({ uniforms: u, fog: false, side: THREE.DoubleSide,
+      vertexShader: "varying vec2 vU; void main(){ vU = uv; vec4 p = projectionMatrix*modelViewMatrix*vec4(position,1.0); gl_Position = p; gl_Position.z = p.w*0.9997; }",
+      fragmentShader: GAL_FS }));
+    const size = 640 * (s.s || 1), mesh = new THREE.Mesh(new THREE.PlaneGeometry(size * (s.w || 1), size), m);
+    const grp = new THREE.Group(); grp.add(mesh);
+    grp.userData.set = k => { u.uK.value = k; };
+    grp.userData.tick = t => { u.uT.value = t; };
     return grp;
   }
   const texCache = {};
   function imgGal(s) {
     const t = texCache[s.img] || (texCache[s.img] = new THREE.TextureLoader().load(s.img));
-    t.colorSpace = THREE.SRGBColorSpace;
+    t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); t.minFilter = THREE.LinearMipmapLinearFilter;
     const m = add(new THREE.ShaderMaterial({ uniforms: { uMap: { value: t }, uK: { value: 0 } }, fog: false, side: THREE.DoubleSide,
       vertexShader: "varying vec2 vU; void main(){ vU = uv; vec4 p = projectionMatrix*modelViewMatrix*vec4(position,1.0); gl_Position = p; gl_Position.z = p.w*0.9997; }",
-      fragmentShader: "uniform sampler2D uMap; uniform float uK; varying vec2 vU; void main(){ vec3 c = texture2D(uMap, vU).rgb; vec2 q = vU-0.5; float e = smoothstep(0.5, 0.36, max(abs(q.x),abs(q.y))) * smoothstep(0.72,0.45,length(q)); c = max(c - 0.025, 0.0) * 1.15; gl_FragColor = vec4(c*e*uK, 1.0); }" }));
+      fragmentShader: "uniform sampler2D uMap; uniform float uK; varying vec2 vU; void main(){ vec3 c = texture2D(uMap, vU).rgb; vec2 q = vU-0.5; float e = smoothstep(0.5, 0.36, max(abs(q.x),abs(q.y))) * smoothstep(0.72,0.45,length(q)); c = max(c - 0.012, 0.0) * 1.1; gl_FragColor = vec4(c*e*uK, 1.0); }" }));
     const size = 620 * (s.s || 1), mesh = new THREE.Mesh(new THREE.PlaneGeometry(size * (s.w || 1), size), m);
     const grp = new THREE.Group(); grp.add(mesh); grp.userData.set = k => { m.uniforms.uK.value = k; };
     return grp;
@@ -1103,7 +1160,7 @@ const Env = (() => {
     st.sky = (i + SKIES.length) % SKIES.length; Save.d.sky = st.sky; Save.put();
     if (galGroup) { const old = galGroup, f0 = old.userData.k || 0; let k = f0; const fade = dt => { k -= dt * .8; old.userData.set(Math.max(0, k) * st.galK); if (k <= 0) { scene.remove(old); VIS.splice(VIS.indexOf(fade), 1); } }; VIS.push(fade); }
     const s = SKIES[st.sky];
-    galGroup = s.id === "milky" ? null : s.id === "spiral" ? spiral() : imgGal(s);
+    galGroup = s.id === "milky" ? null : s.g ? shaderGal(s) : imgGal(s);
     if (galGroup) { galGroup.userData.k = 0; galGroup.renderOrder = -7; scene.add(galGroup); }
     if (announce) Caption.show(s.name, s.fact, s.credit);
   }
@@ -1398,7 +1455,7 @@ const Env = (() => {
       tmp.set(-moonDir.x, 0, -moonDir.z).normalize();
       galPos.set(tmp.x * .62, .66, tmp.z * .62).normalize().multiplyScalar(1250);
       galGroup.position.copy(cp).add(galPos); galGroup.lookAt(cp);
-      if (galGroup.userData.spin) galGroup.userData.spin.rotation.y += dt * .01;
+      if (galGroup.userData.tick) galGroup.userData.tick(t);
       galGroup.visible = clearK > .01;
     }
     // свет
@@ -1448,7 +1505,7 @@ const Env = (() => {
     Ui.weatherIcon();
   }
   function setTime(i) { st.time = (i + TIMES.length) % TIMES.length; Save.d.time = st.time; Save.put(); lastSun = -1; Caption.show(TIMES[st.time].ico + " " + TIMES[st.time].name, TIMES[st.time].id === "msk" ? "Солнце и луна — как сейчас над Москвой." : ""); }
-  return { init, st, setWeather, setTime, setSky, sunDir, moonDir, galPos, get night() { return st.nightK > .5; } };
+  return { init, st, setWeather, setTime, setSky, skies: SKIES, sunDir, moonDir, galPos, get night() { return st.nightK > .5; } };
 })();
 
 /* подпись сверху экрана: название, рассказ, автор снимка */
