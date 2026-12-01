@@ -14,8 +14,8 @@
 <meta name="format-detection" content="telephone=no,date=no,address=no">
 <link rel="icon" href="assets/ic192.webp" type="image/webp">
 <link rel="modulepreload" href="assets/mir/three.module.min.js">
-<link rel="preload" href="assets/zemlya/map.bin?v=20261130-2250" as="fetch" crossorigin>
-<!-- «Большая земля» — отдельный мир из кубиков сайта «Мой космос». Сборка 20261130-2250.
+<link rel="preload" href="assets/zemlya/map.bin?v=20261130-2313" as="fetch" crossorigin>
+<!-- «Большая земля» — отдельный мир из кубиков сайта «Мой космос». Сборка 20261130-2313.
      Мир построен генератором zemlya_gen.py так же, как в ролике: зерно → материк → плиты и хребты → вода моет горы →
      реки, озёра, водопады → пояса климата → деревни. Вход — тот же ключ, что на основной странице. -->
 <script>try{if(!localStorage.getItem("doch.k"))location.replace("./")}catch(e){location.replace("./")}</script>
@@ -233,7 +233,7 @@ const BI = { OCEAN: 0, BEACH: 1, SNOW: 2, TAIGA: 3, FOREST: 4, AUTUMN: 5, CHERRY
 
 async function loadMap() {
   loadStage("Читаю зерно мира…", .04);
-  const r = await fetch("assets/zemlya/map.bin?v=20261130-2250");
+  const r = await fetch("assets/zemlya/map.bin?v=20261130-2313");
   if (!r.ok) throw new Error("карта мира не загрузилась (" + r.status + ")");
   const buf = await r.arrayBuffer();
   loadStage("Рисую карту…", .12);
@@ -397,11 +397,14 @@ function treeOf(gx, gz) {
     case BI.TAIGA: t = q < .85 ? "spruce" : "tallspruce"; break;
     case BI.SNOW: t = "snowspruce"; break;
     case BI.CHERRY: t = q < .85 ? "cherry" : "birch"; break;
-    case BI.MEADOW: t = q < .45 ? "oak" : q < .7 ? "bush" : q < .85 ? "birch" : "bigoak"; break;
+    case BI.MEADOW: t = q < .4 ? "oak" : q < .62 ? "bush" : q < .78 ? "birch" : q < .88 ? "willow" : "bigoak"; break;
     case BI.STEPPE: t = q < .7 ? "acacia" : "bush"; break;
     case BI.DESERT: t = q < .55 ? "cactus" : "deadbush"; break;
     default: return null;
   }
+  // у воды на лугу и в лесу — плакучие ивы (как на снимке из ролика)
+  if ((b === BI.MEADOW || b === BI.FOREST) && t !== "willow" && hash2(gx, gz, 17) < .55 &&
+      (wAt(x + 6, z) > 0 || wAt(x - 6, z) > 0 || wAt(x, z + 6) > 0 || wAt(x, z - 6) > 0)) t = "willow";
   return { x, y: h, z, t, s: Math.floor(hash2(gx, gz, 16) * 1e6) };
 }
 /* построить дерево: put(x, y, z, id) */
@@ -421,7 +424,15 @@ function buildTree(T, put) {
   };
   const trunk = (h, log) => { for (let i = 0; i < h; i++) put(x, y + i, z, log); };
   switch (T.t) {
-    case "oak": { const h = 4 + Math.floor(rnd() * 3); trunk(h, ID.oak_log); blob(x, y + h, z, 2.6, 2, 2.6, ID.leaf_oak); break; }
+    case "oak": {   // крона из нескольких шапок, а не один шар — как живое дерево
+      const h = 4 + Math.floor(rnd() * 3); trunk(h, ID.oak_log);
+      blob(x, y + h, z, 2.3, 1.8, 2.3, ID.leaf_oak);
+      for (let k = 0; k < 3; k++) {
+        const a = rnd() * TAU + k * 2.1, rr = 1.7 + rnd();
+        blob(x + Math.round(Math.cos(a) * rr), y + h - 1 + Math.floor(rnd() * 2), z + Math.round(Math.sin(a) * rr), 1.5, 1.2, 1.5, ID.leaf_oak, .4);
+      }
+      break;
+    }
     case "bigoak": {
       const h = 7 + Math.floor(rnd() * 3); trunk(h, ID.oak_log);
       for (let k = 0; k < 3; k++) {
@@ -431,7 +442,29 @@ function buildTree(T, put) {
       }
       blob(x, y + h + 1, z, 3.6, 2.4, 3.6, ID.leaf_oak); break;
     }
-    case "birch": { const h = 6 + Math.floor(rnd() * 3); trunk(h, ID.birch_log); blob(x, y + h - 1, z, 2, 2.8, 2, ID.leaf_birch); break; }
+    case "birch": {   // высокая, ветки вкось вверх, на концах — шапки листвы
+      const h = 7 + Math.floor(rnd() * 4); trunk(h, ID.birch_log);
+      const nb = 2 + Math.floor(rnd() * 2);
+      for (let k = 0; k < nb; k++) {
+        const a = rnd() * TAU + k * 2.3, by = y + Math.floor(h * (.45 + .14 * k)), L2 = 2 + Math.floor(rnd() * 2);
+        let bx = x, bz = z, yy = by;
+        for (let i = 1; i <= L2; i++) { bx = x + Math.round(Math.cos(a) * i); bz = z + Math.round(Math.sin(a) * i); yy = by + i; put(bx, yy, bz, ID.birch_log); }
+        blob(bx, yy + 1, bz, 1.7, 1.3, 1.7, ID.leaf_birch, .3);
+      }
+      blob(x, y + h, z, 1.9, 2.2, 1.9, ID.leaf_birch, .3); break;
+    }
+    case "willow": {   // плакучая ива: широкая шапка и свисающие до земли ветви
+      const h = 5 + Math.floor(rnd() * 2); trunk(h, ID.oak_log);
+      for (let k = 0; k < 2; k++) { const a = rnd() * TAU; put(x + Math.round(Math.cos(a)), y + h - 1, z + Math.round(Math.sin(a)), ID.oak_log); }
+      blob(x, y + h + 1, z, 3.4, 1.6, 3.4, ID.leaf_birch, .25);
+      for (let dx = -4; dx <= 4; dx++) for (let dz = -4; dz <= 4; dz++) {
+        const d2 = dx * dx + dz * dz;
+        if (d2 < 5 || d2 > 17 || hash3(x + dx, y, z + dz, 37) < .4) continue;
+        const len = 2 + Math.floor(hash3(x + dx, y + 1, z + dz, 38) * 4);
+        for (let i = 0; i < len; i++) put(x + dx, y + h + 1 - i, z + dz, ID.leaf_birch, 1);
+      }
+      break;
+    }
     case "maple_r": case "maple_o": {
       const h = 5 + Math.floor(rnd() * 3), leaf = T.t === "maple_r" ? ID.leaf_red : ID.leaf_orange;
       trunk(h, ID.oak_log); blob(x, y + h, z, 3, 2.4, 3, leaf, .25); break;
@@ -1556,11 +1589,11 @@ function skyInit(scene, lowQ) {
     uniforms: Object.assign({}, U, {
       uNoise: { value: SKY.noise }, uDay: { value: 1 }, uNight: { value: 0 }, uCov: { value: .3 }, uDark: { value: 0 }, uOver: { value: 0 },
       uCir: { value: 0 }, uAur: { value: 0 }, uMet: { value: 0 }, uRb: { value: 0 }, uFlash: { value: 0 }, uMoonDir: { value: new THREE.Vector3(0, -1, 0) },
-      uStarRot: { value: 0 }, uFogSky: { value: 0 }, uPxA: { value: .0017 },
+      uStarRot: { value: 0 }, uFogSky: { value: 0 }, uPxA: { value: .0017 }, uSkyA: { value: 1 },
     }),
     vertexShader: `varying vec3 vDir; void main(){ vDir = position; vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_Position = p.xyww; }`,
     fragmentShader: `
-      uniform sampler2D uNoise; uniform float uDay, uNight, uCov, uDark, uOver, uCir, uAur, uMet, uRb, uFlash, uStarRot, uFogSky, uTime, uPxA;
+      uniform sampler2D uNoise; uniform float uDay, uNight, uCov, uDark, uOver, uCir, uAur, uMet, uRb, uFlash, uStarRot, uFogSky, uTime, uPxA, uSkyA;
       uniform vec3 uZen, uHor, uMoonDir;
       varying vec3 vDir;
       ${FOG_GLSL}
@@ -1772,7 +1805,7 @@ function skyInit(scene, lowQ) {
         vec3 fogc = uFogCol + uSunCol * pow(max(sd, 0.), 7.) * uHaze;
         col = mix(col, fogc, clamp(smoothstep(.16, -.03, y) + uFogSky, 0., 1.));
         col += vec3(.7, .75, 1.) * uFlash;
-        gl_FragColor = vec4(col, 1.);
+        gl_FragColor = vec4(col, uSkyA);   // при свете 88_post прозрачность 0 — метка «небо» для лучей и бликов; без него 1 (иначе холст просвечивает)
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`,
@@ -1952,6 +1985,8 @@ GDENS[BI.MEADOW] = .62; GDENS[BI.FOREST] = .38; GDENS[BI.AUTUMN] = .42; GDENS[BI
 GDENS[BI.TAIGA] = .22; GDENS[BI.BEACH] = .03; GDENS[BI.FIELD] = 0; GDENS[BI.PATH] = .02;
 function grassPatch(px, pz) {
   const vb = new VB(2048), L = TEX.L;
+  const NK = R.q >= 2 ? 3 : 2;                              // на высоком качестве — третий пучок на кубик, ковёр гуще
+  const dm = R.q >= 2 ? 1.25 : 1;
   for (let z = pz * 16; z < pz * 16 + 16; z++) for (let x = px * 16; x < px * 16 + 16; x++) {
     const b = bAt(x, z); let d = GDENS[b];
     if (!d) continue;
@@ -1964,8 +1999,8 @@ function grassPatch(px, pz) {
     if (c) { top = blockAt(x, h - 1, z); if (blockAt(x, h, z)) continue; }
     else top = columnTop(x, z, h, w, b, slopeAt(x, z, h));
     if (top !== ID.grass && top !== ID.drygrass && top !== ID.podzol) continue;
-    d *= .55 + vnoise(x * .07, z * .07, 41) * .9;
-    for (let k = 0; k < 2; k++) {
+    d *= (.55 + vnoise(x * .07, z * .07, 41) * .9) * dm;
+    for (let k = 0; k < NK; k++) {
       const r = hash2(x, z, 50 + k);
       if (r > d) continue;
       let lay = top === ID.drygrass ? L.g_dry : top === ID.podzol ? L.g_fern : L.g_blade;
@@ -1978,8 +2013,9 @@ function grassPatch(px, pz) {
       if (b === BI.STEPPE && top === ID.grass) lay = L.g_blade;
       const ox = x + .2 + hash2(x, z, 80 + k) * .6, oz = z + .2 + hash2(x, z, 90 + k) * .6, a = hash2(x, z, 100 + k) * Math.PI;
       const ca = Math.cos(a) * .5, sa = Math.sin(a) * .5;
+      const root = Math.round(tint * .55);                 // у корней пучок темнее — трава «сидит» в земле, а не наклеена
       for (const [dx, dz] of [[ca, sa], [-sa, ca]]) {
-        const i0 = vb.v(ox - dx, h, oz - dz, 0, 1, 0, 0, 0, lay, tint), i1 = vb.v(ox + dx, h, oz + dz, 0, 1, 0, 1, 0, lay, tint);
+        const i0 = vb.v(ox - dx, h, oz - dz, 0, 1, 0, 0, 0, lay, root), i1 = vb.v(ox + dx, h, oz + dz, 0, 1, 0, 1, 0, lay, root);
         const i2 = vb.v(ox + dx, h + tall, oz + dz, 0, 1, 0, 1, 1, lay, tint), i3 = vb.v(ox - dx, h + tall, oz - dz, 0, 1, 0, 0, 1, lay, tint);
         vb.i.push(i0, i1, i2, i0, i2, i3);
       }
@@ -3973,15 +4009,171 @@ function mapGo(x, z, name) {
   PL.lastPlace = name || ""; if (name) caption((PLACE_ICO[(MAP.meta.places.find((p) => p.n === name) || {}).k] || "📍") + " " + name);
 }
 
+/* ══════ 88_post.js ══════ */
+/* Свет как в шейдерах из ролика (Андрей 01.12, снимок «до правок»): сияние вокруг солнца и ярких мест, лучи сквозь листву,
+   блики объектива шестиугольниками, лёгкое затемнение по краям. Мир рисуется в «сырую» яркость, тон AgX и sRGB — в последнем проходе.
+   Небо помечает себя прозрачностью 0 (в 40_sky): лучи и блики идут только от неба — листва и дома их заслоняют.
+   Лёгкое качество — без этого; среднее (телефон) — проще; высокое — всё. */
+const PP = { lvl: 0, ok: false, rt: [], fs: null, cam: null, mesh: null, M: {}, sp: new THREE.Vector3(), w: 0, h: 0, vis: 0 };
+
+const PP_VS = `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }`;
+function ppMat(fs, uni, final) {
+  return new THREE.ShaderMaterial({ vertexShader: PP_VS, fragmentShader: fs, uniforms: uni, depthTest: false, depthWrite: false, toneMapped: !!final });
+}
+function postInit(r) {
+  PP.ok = r.capabilities.isWebGL2 && (r.extensions.has("EXT_color_buffer_float") || r.extensions.has("EXT_color_buffer_half_float"));
+  if (!PP.ok) return;
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
+  g.setAttribute("uv", new THREE.Float32BufferAttribute([0, 0, 2, 0, 0, 2], 2));
+  PP.mesh = new THREE.Mesh(g); PP.mesh.frustumCulled = false;
+  PP.fs = new THREE.Scene(); PP.fs.add(PP.mesh); PP.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  const T = () => ({ value: null });
+  // 1) яркое: уменьшить в 4 раза (4 выборки) и оставить только то, что ярче белого
+  PP.M.bright = ppMat(`uniform sampler2D tS; uniform vec2 uPx; varying vec2 vUv;
+    void main(){ vec3 c = (texture2D(tS, vUv + uPx * vec2(-1., -1.)).rgb + texture2D(tS, vUv + uPx * vec2(1., -1.)).rgb
+      + texture2D(tS, vUv + uPx * vec2(-1., 1.)).rgb + texture2D(tS, vUv + uPx * vec2(1., 1.)).rgb) * .25;
+      c = min(c, vec3(60.));
+      float l = dot(c, vec3(.2126, .7152, .0722)), k = clamp(l - 1.1, 0., .6); k = k * k / .6 + max(l - 1.7, 0.);
+      gl_FragColor = vec4(c * k / max(l, 1e-4), 1.); }`, { tS: T(), uPx: { value: new THREE.Vector2() } });
+  // 2) размытие по Гауссу (9 точек за 5 выборок), отдельно по x и по y
+  PP.M.blur = ppMat(`uniform sampler2D tS; uniform vec2 uD; varying vec2 vUv;
+    void main(){ vec3 c = texture2D(tS, vUv).rgb * .2270270;
+      c += (texture2D(tS, vUv + uD * 1.3846154).rgb + texture2D(tS, vUv - uD * 1.3846154).rgb) * .3162162;
+      c += (texture2D(tS, vUv + uD * 3.2307692).rgb + texture2D(tS, vUv - uD * 3.2307692).rgb) * .0702703;
+      gl_FragColor = vec4(c, 1.); }`, { tS: T(), uD: { value: new THREE.Vector2() } });
+  PP.M.copy = ppMat(`uniform sampler2D tS; uniform vec2 uPx; varying vec2 vUv;
+    void main(){ gl_FragColor = vec4((texture2D(tS, vUv + uPx * vec2(-1., -1.)).rgb + texture2D(tS, vUv + uPx * vec2(1., -1.)).rgb
+      + texture2D(tS, vUv + uPx * vec2(-1., 1.)).rgb + texture2D(tS, vUv + uPx * vec2(1., 1.)).rgb) * .25, 1.); }`,
+    { tS: T(), uPx: { value: new THREE.Vector2() } });
+  // 3) лучи: от каждой точки идём к солнцу и копим свет неба (небо — прозрачность 0); листва и дома свет не пропускают
+  const rays = (N) => ppMat(`uniform sampler2D tS; uniform vec2 uSun; uniform float uAsp; varying vec2 vUv;
+    void main(){ vec2 st = (vUv - uSun) * (.92 / ${N}.); vec2 uv = vUv; vec3 acc = vec3(0.); float w = 1.;
+      float j = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);
+      uv -= st * j;
+      for (int i = 0; i < ${N}; i++) { uv -= st; vec4 s = texture2D(tS, uv);
+        vec2 dd = (uv - uSun) * vec2(uAsp, 1.) / min(uAsp, 1.); float near = exp(-dot(dd, dd) * 11.);
+        acc += max(min(s.rgb, vec3(3.)) - .6, 0.) * (1. - s.a) * near * w; w *= .965; }
+      gl_FragColor = vec4(acc / ${N}., 1.); }`, { tS: T(), uSun: { value: new THREE.Vector2() }, uAsp: { value: 1 } });
+  PP.M.rays1 = rays(28); PP.M.rays2 = rays(52);
+  // 4) итог: картинка + сияние + лучи + блики объектива + края, потом тон AgX и sRGB
+  PP.M.fin = ppMat(`uniform sampler2D tS; uniform sampler2D tB1; uniform sampler2D tB2; uniform sampler2D tB3; uniform sampler2D tR;
+    uniform vec2 uSun; uniform float uAsp; uniform float uBloom; uniform float uRay; uniform float uFlare; uniform vec3 uSunC; uniform float uB3;
+    varying vec2 vUv;
+    float hexd(vec2 p){ p = abs(p); return max(p.x * .866025 + p.y * .5, p.y); }
+    void main(){
+      vec3 c = texture2D(tS, vUv).rgb;
+      vec3 b = texture2D(tB1, vUv).rgb * .55 + texture2D(tB2, vUv).rgb * .45 + texture2D(tB3, vUv).rgb * .4 * uB3;
+      c += b * uBloom;
+      { vec2 rq = (vUv - uSun) * vec2(uAsp, 1.) / min(uAsp, 1.);   // вдали от солнца лучи слабее — дома и лес не в дымке
+        c += texture2D(tR, vUv).rgb * uSunC * uRay * exp(-length(rq) * 1.3); }
+      if (uFlare > .002) {
+        /* солнце заслонено листвой? — смотрим на небо в 5 точках вокруг него */
+        vec2 px = vec2(.006 / uAsp, .006);
+        float vis = 0.;
+        vis += 1. - texture2D(tS, uSun).a; vis += 1. - texture2D(tS, uSun + px).a; vis += 1. - texture2D(tS, uSun - px).a;
+        vis += 1. - texture2D(tS, uSun + vec2(px.x, -px.y)).a; vis += 1. - texture2D(tS, uSun - vec2(px.x, -px.y)).a;
+        vis *= .2 * uFlare;
+        vec2 ax = vec2(.5) - uSun; vec3 fl = vec3(0.);
+        const vec4 G0 = vec4(.42, .70, 1.05, 1.40), S0 = vec4(.035, .055, .022, .08);
+        for (int i = 0; i < 4; i++) {
+          float t = G0[i], s = S0[i];
+          vec2 p = (vUv - (uSun + ax * 2. * t)) * vec2(uAsp, 1.);
+          float d = hexd(p) / s;
+          float body = (1. - smoothstep(.82, 1., d)) * .55 + smoothstep(.7, .97, d) * (1. - smoothstep(.97, 1.05, d)) * .9;
+          vec3 tint = i == 0 ? vec3(1., .62, .25) : i == 1 ? vec3(.5, .85, .45) : i == 2 ? vec3(1., .8, .45) : vec3(.4, .6, 1.);
+          fl += tint * body * (.09 + .05 * float(i == 2));
+        }
+        /* мягкий ореол и лучики-звёздочка у самого солнца */
+        vec2 q = (vUv - uSun) * vec2(uAsp, 1.); float r = length(q), an = atan(q.y, q.x);
+        fl += vec3(1., .9, .75) * exp(-r * 9.) * .35;
+        fl += vec3(1., .92, .8) * pow(abs(cos(an * 3.)), 60.) * exp(-r * 14.) * .45;
+        c += fl * uSunC * vis;
+      }
+      vec2 v = vUv - .5; c *= 1. - dot(v, v) * .42;
+      gl_FragColor = vec4(c, 1.);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+      /* чуть сочнее и контрастнее, как в шейдерах из ролика: небо глубже, тени плотнее */
+      { vec3 o = gl_FragColor.rgb; float l = dot(o, vec3(.2126, .7152, .0722));
+        o = mix(vec3(l), o, 1.12); o = clamp((o - .5) * 1.07 + .5, 0., 1.); gl_FragColor.rgb = o; }
+    }`, { tS: T(), tB1: T(), tB2: T(), tB3: T(), tR: T(), uSun: { value: new THREE.Vector2(-9, -9) }, uAsp: { value: 1 }, uBloom: { value: .22 },
+    uRay: { value: 0 }, uFlare: { value: 0 }, uSunC: { value: new THREE.Color(1, .9, .75) }, uB3: { value: 1 } }, true);
+}
+function ppRT(w, h, samples, depth) {
+  return new THREE.WebGLRenderTarget(Math.max(1, w), Math.max(1, h), { type: THREE.HalfFloatType, depthBuffer: !!depth, samples: samples || 0,
+    minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false });
+}
+/* уровень: 0 — выкл, 1 — проще (телефон), 2 — всё. Пересоздаёт полотна под размер экрана. */
+function postSize(lvl) {
+  const r = R.r;
+  if (lvl != null) PP.lvl = PP.ok ? lvl : 0;
+  PP.rt.forEach((t) => t.dispose()); PP.rt = [];
+  if (!PP.lvl) return;
+  const v = r.getDrawingBufferSize(new THREE.Vector2()), w = v.x, h = v.y;
+  PP.w = w; PP.h = h;
+  const main = ppRT(w, h, IS_TOUCH ? 0 : 4, true);
+  const q = (d) => [ppRT(Math.ceil(w / d), Math.ceil(h / d)), ppRT(Math.ceil(w / d), Math.ceil(h / d))];
+  PP.main = main; [PP.a1, PP.b1] = q(4); [PP.a2, PP.b2] = q(8); [PP.a3, PP.b3] = q(16); PP.ray = ppRT(Math.ceil(w / 4), Math.ceil(h / 4));
+  PP.rt = [main, PP.a1, PP.b1, PP.a2, PP.b2, PP.a3, PP.b3, PP.ray];
+}
+function ppPass(m, out) { PP.mesh.material = m; R.r.setRenderTarget(out); R.r.render(PP.fs, PP.cam); }
+function ppBlur(a, b) {
+  const M = PP.M.blur;
+  M.uniforms.tS.value = a.texture; M.uniforms.uD.value.set(1 / a.width, 0); ppPass(M, b);
+  M.uniforms.tS.value = b.texture; M.uniforms.uD.value.set(0, 1 / a.height); ppPass(M, a);
+}
+const _pv = new THREE.Vector3(), _pv2 = new THREE.Vector2();
+function postRender(r, scene, cam) {
+  r.info.reset();
+  SKY.mat.uniforms.uSkyA.value = PP.lvl && PP.main ? 0 : 1;
+  if (!PP.lvl || !PP.main) { r.setRenderTarget(null); r.render(scene, cam); return; }
+  const dbs = r.getDrawingBufferSize(_pv2);
+  if (dbs.x !== PP.w || dbs.y !== PP.h) postSize();
+  r.setRenderTarget(PP.main); r.render(scene, cam);
+  const M = PP.M, full = PP.lvl >= 2;
+  // где солнце на экране и видно ли его вообще
+  const sd = U.uSunDir.value, sunUp = smooth(-.02, .08, sd.y);
+  _pv.copy(cam.position).addScaledVector(sd, 1000).applyMatrix4(cam.matrixWorldInverse);
+  let sx = -9, sy = -9, on = 0;
+  if (_pv.z < 0) {
+    _pv.applyMatrix4(cam.projectionMatrix); sx = _pv.x * .5 + .5; sy = _pv.y * .5 + .5;
+    const out = Math.max(0, Math.abs(sx - .5) - .5, Math.abs(sy - .5) - .5);
+    on = 1 - smooth(0, .45, out);
+  }
+  const sc = U.uSunCol.value, sl = (sc.r * .3 + sc.g * .55 + sc.b * .15) / 2.6;   // 1 — ясный день, 0 — ночь или пасмурно
+  const sunK = clamp(sl, 0, 1.2) * sunUp * on * (1 - (SKY.wv ? SKY.wv.fog || 0 : 0) / 20);
+  const asp = PP.w / PP.h;
+  // сияние
+  M.bright.uniforms.tS.value = PP.main.texture; M.bright.uniforms.uPx.value.set(1 / PP.w, 1 / PP.h); ppPass(M.bright, PP.a1);
+  ppBlur(PP.a1, PP.b1);
+  M.copy.uniforms.tS.value = PP.a1.texture; M.copy.uniforms.uPx.value.set(.5 / PP.a1.width, .5 / PP.a1.height); ppPass(M.copy, PP.a2);
+  ppBlur(PP.a2, PP.b2);
+  if (full) { M.copy.uniforms.tS.value = PP.a2.texture; M.copy.uniforms.uPx.value.set(.5 / PP.a2.width, .5 / PP.a2.height); ppPass(M.copy, PP.a3); ppBlur(PP.a3, PP.b3); }
+  // лучи — только когда солнце на экране или рядом
+  const F = M.fin.uniforms;
+  if (sunK > .01) {
+    const Rm = full ? M.rays2 : M.rays1;
+    Rm.uniforms.tS.value = PP.main.texture; Rm.uniforms.uSun.value.set(sx, sy); Rm.uniforms.uAsp.value = asp; ppPass(Rm, PP.ray);
+  }
+  F.tS.value = PP.main.texture; F.tB1.value = PP.a1.texture; F.tB2.value = PP.a2.texture; F.tB3.value = PP.a3.texture; F.tR.value = PP.ray.texture;
+  F.uB3.value = full ? 1 : 0; F.uSun.value.set(sx, sy); F.uAsp.value = asp;
+  F.uRay.value = sunK > .01 ? sunK * (full ? .85 : .7) : 0;
+  F.uFlare.value = sunK > .01 ? sunK * on : 0;
+  F.uSunC.value.copy(sc).multiplyScalar(1 / Math.max(.3, sc.r * .3 + sc.g * .55 + sc.b * .15));
+  F.uBloom.value = .16;
+  ppPass(M.fin, null);
+}
+
 /* ══════ 90_boot.js ══════ */
 /* Запуск: рисовальщик (тон AgX, sRGB), загрузка по шагам, появление, цикл кадра, подстройка качества под телефон,
    проверочный вход window.__zem (tp, look, info, build, sun, weather). */
 const R = { r: null, scene: null, cam: null, dpr: 1, q: 1, qMax: 2, ft: [], qT: 0, last: 0, frame: 0, saveT: 0, placeT: 0, noShadow: false, fps: 0, ut: [], shT: 9, shN: 0 };
 /* уровни качества: куски вокруг, чёткость, тени, трава */
 const QL = [
-  { R: 3, dpr: .75, sh: 0, gr: 22, n: "лёгкое" },
-  { R: 4, dpr: 1, sh: 1024, gr: 34, n: "среднее" },
-  { R: 5, dpr: 1.5, sh: 2048, gr: 44, n: "высокое" },
+  { R: 3, dpr: .75, sh: 0, gr: 22, pp: 0, n: "лёгкое" },
+  { R: 4, dpr: 1, sh: 1024, gr: 34, pp: 1, n: "среднее" },
+  { R: 5, dpr: 1.5, sh: 2048, gr: 44, pp: 2, n: "высокое" },
 ];
 function applyQ(q) {
   R.q = q; const L = QL[q];
@@ -3989,6 +4181,7 @@ function applyQ(q) {
   CH.R = L.R; GR.R = L.gr;
   R.dpr = Math.min(devicePixelRatio || 1, L.dpr);
   R.r.setPixelRatio(R.dpr); R.r.setSize(innerWidth, innerHeight, false);
+  postSize(Z.noPost ? 0 : L.pp);                          // сияние, лучи, блики (88_post)
   R.noShadow = !L.sh;
   if (L.sh && SKY.sun.shadow.mapSize.x !== L.sh) {
     SKY.sun.shadow.mapSize.set(L.sh, L.sh);
@@ -4037,6 +4230,7 @@ async function boot() {
     r.outputColorSpace = THREE.SRGBColorSpace;
     r.toneMapping = THREE.AgXToneMapping; r.toneMappingExposure = 1.05;
     r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.shadowMap.autoUpdate = false;
+    r.info.autoReset = false; postInit(r);
     const scene = R.scene = new THREE.Scene();
     const cam = R.cam = new THREE.PerspectiveCamera(IS_TOUCH ? 72 : 70, innerWidth / innerHeight, .12, 7000);
     const sv = Save.load();
@@ -4075,7 +4269,7 @@ async function boot() {
     skyUpdate(0, PL.pos); shadowPlace(); SKY.shDirty = false; cameraUpdate(cam, 0);
     r.shadowMap.needsUpdate = true;
     try { r.compile(scene, cam); } catch (e) {}
-    addEventListener("resize", () => { cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); r.setSize(innerWidth, innerHeight, false); });
+    addEventListener("resize", () => { cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); r.setSize(innerWidth, innerHeight, false); postSize(); });
     if (DEV) $("fps").hidden = false;
     R.last = performance.now();
     requestAnimationFrame(frame);
@@ -4119,7 +4313,7 @@ function frame(now) {
     shadowPlace(); SKY.shDirty = false; CH.dirtyShadow = false; R.shT = 0;
     if (SKY.sun.castShadow) { r.shadowMap.needsUpdate = true; R.shN++; }
   }
-  r.render(R.scene, cam);
+  postRender(r, R.scene, cam);
   // качество: долго медленно — проще; долго быстро — обратно, но не выше начального
   if (!busy && rawDt < .5) R.ft.push(rawDt * 1000);
   R.qT += rawDt;
@@ -4138,7 +4332,7 @@ function frame(now) {
 
 /* проверочный вход: для снимков и отладки */
 Object.assign(Z, {
-  PL, IN, MAP, SKY, CH, R, U,
+  PL, IN, MAP, SKY, CH, R, U, PP,
   fam: { FAM, HOME, PZ, PLOTS, talk(id) { const n = HOME.npcs.find((q) => q.id === id); n.talk = false; talkTo(n); return dlgState(); },
     pick(i) { const b = document.querySelectorAll("#dlg .dopt")[i]; if (!b) return null; b.click(); return dlgState(); }, dlg: () => dlgState(),
     acts: () => HOME.npcs.map((n) => n.id + ":" + n.act + ":" + n.mode + ":" + n.x.toFixed(1) + "," + n.z.toFixed(1)), dog: () => HOME.dog.mode,
@@ -4157,6 +4351,7 @@ Object.assign(Z, {
   sun(t) { SKY.auto = false; SKY.t = t; uiSync(); },
   weather(id, now) { setWeather(id); if (now) SKY.wv = Object.assign({}, WBY[id]); uiSync(); },
   quality(q) { applyQ(clamp(q, 0, 2)); return QL[R.q].n; },
+  post(on) { Z.noPost = !on; postSize(on ? QL[R.q].pp : 0); return PP.lvl; },   // снимки «было — стало»
   info() {
     return { p: [+PL.pos.x.toFixed(1), +PL.pos.y.toFixed(1), +PL.pos.z.toFixed(1)], yaw: +PL.yaw.toFixed(2), fly: PL.fly, swim: PL.swim,
       chunks: CH.map.size, built: CH.built, msPerChunk: CH.built ? +(CH.ms / CH.built).toFixed(1) : 0, calls: R.r.info.render.calls,
