@@ -14,8 +14,8 @@
 <meta name="format-detection" content="telephone=no,date=no,address=no">
 <link rel="icon" href="assets/ic192.webp" type="image/webp">
 <link rel="modulepreload" href="assets/mir/three.module.min.js">
-<link rel="preload" href="assets/zemlya/map.bin?v=20261130-2034" as="fetch" crossorigin>
-<!-- «Большая земля» — отдельный мир из кубиков сайта «Мой космос». Сборка 20261130-2034.
+<link rel="preload" href="assets/zemlya/map.bin?v=20261130-2054" as="fetch" crossorigin>
+<!-- «Большая земля» — отдельный мир из кубиков сайта «Мой космос». Сборка 20261130-2054.
      Мир построен генератором zemlya_gen.py так же, как в ролике: зерно → материк → плиты и хребты → вода моет горы →
      реки, озёра, водопады → пояса климата → деревни. Вход — тот же ключ, что на основной странице. -->
 <script>try{if(!localStorage.getItem("doch.k"))location.replace("./")}catch(e){location.replace("./")}</script>
@@ -200,7 +200,7 @@ const BI = { OCEAN: 0, BEACH: 1, SNOW: 2, TAIGA: 3, FOREST: 4, AUTUMN: 5, CHERRY
 
 async function loadMap() {
   loadStage("Читаю зерно мира…", .04);
-  const r = await fetch("assets/zemlya/map.bin?v=20261130-2034");
+  const r = await fetch("assets/zemlya/map.bin?v=20261130-2054");
   if (!r.ok) throw new Error("карта мира не загрузилась (" + r.status + ")");
   const buf = await r.arrayBuffer();
   loadStage("Рисую карту…", .12);
@@ -1530,15 +1530,6 @@ function skyInit(scene, lowQ) {
             col += mix(vec3(.1, 1., .45), vec3(.65, .25, 1.), smoothstep(.3, .7, y)) * a * uAur * uNight * .5;
           }
         }
-        // радуга — против солнца, 42°
-        if (uRb > .01) {
-          float ang = degrees(acos(clamp(dot(d, -uSunDir), -1., 1.)));
-          float k = (ang - 40.3) / 2.4;
-          if (k > 0. && k < 1. && y > -.02) {
-            vec3 rb = clamp(abs(fract(vec3(1. - k) * .85 + vec3(0., .66, .33)) * 6. - 3.) - 1., 0., 1.);
-            col += rb * sin(k * 3.1416) * .35 * uRb * uDay * smoothstep(-.02, .12, y);
-          }
-        }
         // перистые — тонкие пряди высоко
         if (y > .01 && uCir > .01) {
           vec2 p = cameraPosition.xz + d.xz / y * 1400.;
@@ -1574,6 +1565,23 @@ function skyInit(scene, lowQ) {
             col = mix(col, c, a);
           }
         }
+        // радуга — против солнца (ночью бледная лунная — против луны). Центр дуги держим чуть ниже горизонта,
+        // поэтому дуга видна при любой высоте солнца; рисуется поверх облаков (она ближе их — в дожде)
+        if (uRb > .01) {
+          vec3 src = uNight > .5 ? uMoonDir : uSunDir;
+          vec2 ah = normalize(-src.xz + vec2(1e-5, 0.));
+          float dn = clamp(src.y, .3, .38);              // центр под горизонтом на ~17–21°: дуга низкая, на телефоне видна целиком по высоте
+          vec3 c0 = normalize(vec3(ah.x, -dn, ah.y));
+          float ang = degrees(acos(clamp(dot(d, c0), -1., 1.)));
+          float vis = uRb * max(uDay, uNight * .5) * smoothstep(-.03, .1, y);
+          float k = (ang - 40.4) / 2.8, k2 = (ang - 50.6) / 3.6;
+          vec3 rb = vec3(0.), rb2 = vec3(0.);
+          if (k > 0. && k < 1.) rb = clamp(abs(fract(vec3(1. - k) * .85 + vec3(0., .66, .33)) * 6. - 3.) - 1., 0., 1.) * sin(k * 3.1416);
+          if (k2 > 0. && k2 < 1.) rb2 = clamp(abs(fract(vec3(k2) * .85 + vec3(0., .66, .33)) * 6. - 3.) - 1., 0., 1.) * sin(k2 * 3.1416);
+          vec3 bow = rb * .85 + rb2 * .28 + vec3(.05, .055, .06) * smoothstep(40.5, 28., ang);   // внутри дуги небо светлее
+          bow = mix(bow, vec3(dot(bow, vec3(.33))) * vec3(.85, .9, 1.1), uNight * .65);
+          col += bow * vis;
+        }
         // низ неба уходит в туман — как даль земли
         vec3 fogc = uFogCol + uSunCol * pow(max(sd, 0.), 7.) * uHaze;
         col = mix(col, fogc, clamp(smoothstep(.16, -.03, y) + uFogSky, 0., 1.));
@@ -1599,7 +1607,7 @@ function skyInit(scene, lowQ) {
 }
 const _c = new THREE.Color(), _c2 = new THREE.Color();
 const _sr = new THREE.Vector3(), _su = new THREE.Vector3(), _sp = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0);
-function setWeather(id) { if (WBY[id]) { SKY.w = id; Save.put({ w: id }); } }
+function setWeather(id) { if (WBY[id]) { SKY.w = id; Save.put({ w: id }); if (WBY[id].rb) SKY.lookBow = 1.2; } }
 function setTime(id) {
   const t = TIMES.find((q) => q.id === id); if (!t) return;
   if (t.t < 0) SKY.auto = true; else { SKY.auto = false; SKY.t = t.t; }
@@ -1624,6 +1632,15 @@ function skyUpdate(dt, ppos) {
   const a = (SKY.t - .25) * TAU;
   const sun = new THREE.Vector3(Math.cos(a), Math.sin(a) * .93, .36).normalize();
   const e = sun.y;
+  // выбрали радугу — плавно поворачиваем взгляд к ней (против солнца, ночью — против луны)
+  if (SKY.lookBow > 0 && typeof PL !== "undefined") {
+    SKY.lookBow -= dt;
+    const s2 = e > -.095 ? sun : new THREE.Vector3(-sun.x, -sun.y, -sun.z * .6 + .3);   // как луна ниже
+    const want = Math.atan2(s2.x, s2.z);
+    let dy = ((want - PL.yaw) % TAU + TAU * 1.5) % TAU - Math.PI;
+    PL.yaw += dy * Math.min(1, dt * 4);
+    PL.pitch += (.1 - PL.pitch) * Math.min(1, dt * 4);   // чуть вверх — к дуге
+  }
   const day = smooth(-.14, .2, e), night = 1 - smooth(-.22, .03, e), set = smooth(-.14, .04, e) * (1 - smooth(.06, .32, e));
   // небо
   const zen = _c.setRGB(lerp(.005, .16, day), lerp(.008, .34, day), lerp(.022, .78, day));
@@ -1669,7 +1686,7 @@ function skyUpdate(dt, ppos) {
   // небо
   const m = SKY.mat.uniforms;
   m.uDay.value = day; m.uNight.value = night; m.uCov.value = v.cov; m.uDark.value = v.dark; m.uOver.value = ov;
-  m.uCir.value = v.cir || 0; m.uAur.value = v.aur || 0; m.uMet.value = v.met || 0; m.uRb.value = (v.rb || 0) * smooth(.02, .15, e);
+  m.uCir.value = v.cir || 0; m.uAur.value = v.aur || 0; m.uMet.value = v.met || 0; m.uRb.value = v.rb || 0;
   m.uMoonDir.value.copy(moon); m.uStarRot.value = SKY.t * TAU * .5; m.uFogSky.value = clamp((v.fog - 4) / 12, 0, .9);
   m.uFlash.value = SKY.flash;
   if (R.cam && R.r) m.uPxA.value = 2 * Math.tan(R.cam.fov * Math.PI / 360) / Math.max(200, R.r.domElement.height);   // одна точка экрана на небе
