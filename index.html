@@ -821,6 +821,13 @@ svg.i{width:1em;height:1em;display:block;flex:none;fill:none;stroke:currentColor
         <span class="mir-t"><i class="eyebrow">новый мир</i><b>Звёздный<br>остров</b><em>горы, водопад, погода и галактики ночью</em></span>
         <span class="mir-go" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><use href="#i-fwd"/></svg></span>
       </a>
+      <!-- «Большая земля» (30.11.2026) — мир, который вырос сам: генератор zemlya_gen.py по способу из ролика (плиты, размыв водой,
+           реки и водопады, пояса климата, деревни). Части site/zemlya_src → site/zemlya_make.py; открытка assets/zemlya/card.webp. -->
+      <a class="mir rise" id="zemlyaCard" href="zemlya.html" style="--i:9" aria-label="Большая земля — огромный мир, который вырос сам. Войти">
+        <img src="assets/zemlya/card.webp" alt="" width="1200" height="675" decoding="async" loading="lazy">
+        <span class="mir-t"><i class="eyebrow">новый мир</i><b>Большая<br>земля</b><em>горы, реки, леса, пустыня и три деревни</em></span>
+        <span class="mir-go" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><use href="#i-fwd"/></svg></span>
+      </a>
 
       <section class="sec" id="flySec">
         <header class="sec-h"><div><p class="eyebrow">настоящий космос</p><h2>Мои полёты</h2><p class="sec-s">снимки телескопа «Хаббл» — туда можно слетать и всё рассмотреть</p></div></header>
@@ -951,7 +958,7 @@ const frame = () => new Promise(r => requestAnimationFrame(() => r()));
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const TOUCH = matchMedia("(hover: none)").matches;
-const BUILD = "20261130-1700";
+const BUILD = "20261130-1941";
 
 /* память устройства: не падает в приватном режиме и при переполнении */
 const LS = {
@@ -1928,7 +1935,7 @@ const Home = (() => {
     $("#favMore").onclick = () => Album.open("fav");
     $("#bMusic").onclick = () => { Music.toggle(); };
     $("#bMenu").onclick = () => Settings.open();
-    $$(".acts button, #mirCard, #ostrovCard, #heroAva").forEach(b => b.classList.add("tilt"));
+    $$(".acts button, #mirCard, #ostrovCard, #zemlyaCard, #heroAva").forEach(b => b.classList.add("tilt"));
     $("#pathBox").addEventListener("click", e => { const b = e.target.closest("[data-al]"); if (b) openAlbum(b.dataset.al); });
     Music.sub(paintMusic); paintMusic();
     Fav.sub(() => fav());
