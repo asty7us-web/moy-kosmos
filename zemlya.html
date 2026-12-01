@@ -14,8 +14,8 @@
 <meta name="format-detection" content="telephone=no,date=no,address=no">
 <link rel="icon" href="assets/ic192.webp" type="image/webp">
 <link rel="modulepreload" href="assets/mir/three.module.min.js">
-<link rel="preload" href="assets/zemlya/map.bin?v=20261130-2232" as="fetch" crossorigin>
-<!-- «Большая земля» — отдельный мир из кубиков сайта «Мой космос». Сборка 20261130-2232.
+<link rel="preload" href="assets/zemlya/map.bin?v=20261130-2250" as="fetch" crossorigin>
+<!-- «Большая земля» — отдельный мир из кубиков сайта «Мой космос». Сборка 20261130-2250.
      Мир построен генератором zemlya_gen.py так же, как в ролике: зерно → материк → плиты и хребты → вода моет горы →
      реки, озёра, водопады → пояса климата → деревни. Вход — тот же ключ, что на основной странице. -->
 <script>try{if(!localStorage.getItem("doch.k"))location.replace("./")}catch(e){location.replace("./")}</script>
@@ -233,7 +233,7 @@ const BI = { OCEAN: 0, BEACH: 1, SNOW: 2, TAIGA: 3, FOREST: 4, AUTUMN: 5, CHERRY
 
 async function loadMap() {
   loadStage("Читаю зерно мира…", .04);
-  const r = await fetch("assets/zemlya/map.bin?v=20261130-2232");
+  const r = await fetch("assets/zemlya/map.bin?v=20261130-2250");
   if (!r.ok) throw new Error("карта мира не загрузилась (" + r.status + ")");
   const buf = await r.arrayBuffer();
   loadStage("Рисую карту…", .12);
@@ -742,16 +742,31 @@ const PAINT = {
   pumpkin_side: (x, y) => mul([222, 122, 30], (x % 8 === 0 ? .7 : .92) + rn(x, y, 78) * .08),
   pumpkin_top: (x, y) => (Math.hypot(x - 15.5, y - 15.5) < 3 ? [90, 110, 40, 255] : mul([212, 116, 28], .9 + rn(x, y, 79) * .1)),
 };
-/* листья — с дырками (прозрачные места) */
-function leafP(base, s) {
+/* листья — россыпь отдельных листочков с прожилкой и просветами между ними (Андрей 01.12: «не Лего, а живая картинка»);
+   плитка бесшовная: листок у края продолжается с другой стороны */
+function leafP(base, s, needle) {
+  const LV = [];
+  for (let i = 0; i < (needle ? 64 : 34); i++) LV.push({ x: rn(i, 0, s) * TS, y: rn(i, 1, s) * TS, a: rn(i, 2, s) * Math.PI, l: (needle ? 4.5 : 4.2) + rn(i, 3, s) * 3.2,
+    w: needle ? .8 + rn(i, 4, s) * .5 : 1.9 + rn(i, 4, s) * 1.2, k: .66 + rn(i, 5, s) * .42, h: (rn(i, 6, s) - .5) * .16 });
   return (x, y) => {
-    const cl = tn(x, y, 8, s), r = rn(x, y, s + 1);
-    if (r < .16 && cl < .55) return [0, 0, 0, 0];
-    return mul(base, .62 + cl * .45 + r * .15);
+    let best = null, bd = 9;
+    for (const L of LV) for (let ox = -TS; ox <= TS; ox += TS) for (let oy = -TS; oy <= TS; oy += TS) {
+      const dx = x + .5 - L.x - ox, dy = y + .5 - L.y - oy, ca = Math.cos(L.a), sa = Math.sin(L.a);
+      const u = (dx * ca + dy * sa) / L.l, v = (-dx * sa + dy * ca) / L.w;
+      const d = u * u + v * v;
+      if (d < 1 && d < bd) { bd = d; best = [L, u, v]; }
+    }
+    if (!best) return tn(x, y, 8, s) > .62 ? mul(base, .5) : [0, 0, 0, 0];   // в глубине кроны — тень, иначе просвет
+    const [L, u, v] = best;
+    let k = L.k * (1 - Math.abs(v) * .25) * (.92 + u * .1);
+    if (Math.abs(v) < .18) k *= .82;                                          // прожилка
+    const c = mul(base, k + tn(x, y, 8, s) * .12);
+    c[0] *= 1 + L.h; c[2] *= 1 - L.h;                                         // листья чуть разного оттенка
+    return c;
   };
 }
 PAINT.leaf_oak = leafP([62, 124, 42], 80);
-PAINT.leaf_spruce = leafP([40, 82, 52], 82);
+PAINT.leaf_spruce = leafP([40, 82, 52], 82, 1);
 PAINT.leaf_birch = leafP([104, 150, 58], 84);
 PAINT.leaf_red = leafP([196, 46, 30], 86);
 PAINT.leaf_orange = leafP([232, 128, 30], 88);
@@ -832,9 +847,11 @@ const U = {
   uGlow: { value: 0 }, uWind: { value: 1 }, uNearR: { value: 100 }, uFarR: { value: 450 }, uPlayer: { value: new THREE.Vector3() },
   uZen: { value: new THREE.Color(.2, .4, .8) }, uHor: { value: new THREE.Color(.6, .7, .9) }, uAmb: { value: 1 }, uRain: { value: 0 },
   uHTex: { value: null }, uSize: { value: 2048 },
+  uSat: { value: 1.14 }, uBump: { value: 1 },        // сочнее цвет поверх AgX; рельеф кубиков (на лёгком качестве выкл)
 };
 const FOG_GLSL = `
-uniform vec3 uFogCol; uniform vec3 uSunCol; uniform vec3 uSunDir; uniform float uFogDen; uniform float uFogH; uniform float uHaze;
+uniform vec3 uFogCol; uniform vec3 uSunCol; uniform vec3 uSunDir; uniform float uFogDen; uniform float uFogH; uniform float uHaze; uniform float uSat;
+vec3 zSat(vec3 c){ float l = dot(c, vec3(.2126, .7152, .0722)); return max(mix(vec3(l), c, uSat), 0.0); }
 vec3 zFog(vec3 c, vec3 wp){
   vec3 d = wp - cameraPosition; float dist = length(d); vec3 dir = d / max(dist, .001);
   float hgt = max(min(wp.y, cameraPosition.y) - 40.0, 0.0);
@@ -867,7 +884,7 @@ function zMat(kind) {
       .replace("#include <project_vertex>", `#include <project_vertex>
       vWP = (modelMatrix * vec4(transformed, 1.0)).xyz;`);
     fs = fs.replace("#include <common>", `#include <common>
-      uniform highp sampler2DArray uTex; uniform float uGlow; uniform float uNearR; uniform float uFarR; uniform vec3 uPlayer;
+      uniform highp sampler2DArray uTex; uniform float uGlow; uniform float uNearR; uniform float uFarR; uniform vec3 uPlayer; uniform float uBump; uniform float uTime;
       varying float vL; varying vec2 vT; varying vec3 vWP;${kind === "far" || kind === "far2" ? " varying float vCan;" : ""}` + FOG_GLSL)
       .replace("#include <map_fragment>", kind === "far" || kind === "far2" ? `
       { float dd = length(vWP.xz - uPlayer.xz); if (dd < ${kind === "far" ? "uNearR" : "uFarR"}) discard;
@@ -887,14 +904,33 @@ function zMat(kind) {
       vec4 tx = texture(uTex, vec3(vT, floor(vL + .5)));
       ${cut ? "if (tx.a < .5) discard;" : ""}
       diffuseColor.rgb *= tx.rgb;`)
+      .replace("#include <normal_fragment_maps>", kind === "solid" || kind === "cut" ? `#include <normal_fragment_maps>
+      /* рельеф рисунка: светлые места кубика чуть выпуклые — камень, кора, доски и листья получают объём от солнца */
+      { float dist = length(vWP - cameraPosition), bs = uBump * (1.0 - smoothstep(14.0, 46.0, dist));
+        if (bs > .01) {
+          float Lr = floor(vL + .5); vec2 dx = dFdx(vT), dy = dFdy(vT);
+          float h0 = dot(tx.rgb, vec3(.3, .55, .15));
+          float hx = dot(texture(uTex, vec3(vT + dx, Lr)).rgb, vec3(.3, .55, .15)) - h0;
+          float hy = dot(texture(uTex, vec3(vT + dy, Lr)).rgb, vec3(.3, .55, .15)) - h0;
+          vec3 sp = -vViewPosition, sx = dFdx(sp), sy = dFdy(sp), r1 = cross(sy, normal), r2 = cross(normal, sx);
+          float det = dot(sx, r1) * faceDirection;
+          vec3 grad = sign(det) * (hx * 1.6 * bs * r1 + hy * 1.6 * bs * r2);
+          normal = normalize(abs(det) * normal - grad);
+        } }` : "#include <normal_fragment_maps>")
       .replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
       ${kind === "solid" || kind === "cut" ? `
       { float em = 0.0;
         if (abs(vL - ${L.lantern}.0) < .5) em = (.9 + uGlow * 3.5) * step(.5, tx.r);
         if (abs(vL - ${L.glass}.0) < .5 && tx.b > tx.r + .05) em = uGlow * 1.6;
         if (abs(vL - ${L.furnace}.0) < .5 && tx.r > .6 && tx.b < .3) em = .6 + uGlow * 2.0;
-        totalEmissiveRadiance += tx.rgb * vec3(1.0, .82, .55) * em; }` : ""}`)
-      .replace("#include <tonemapping_fragment>", `gl_FragColor.rgb = zFog(gl_FragColor.rgb, vWP);
+        totalEmissiveRadiance += tx.rgb * vec3(1.0, .82, .55) * em; }` : ""}
+      ${kind === "cut" || kind === "grass" ? `
+      { /* листья и травинки светятся на просвет, когда смотришь в сторону солнца */
+        float lf = ${kind === "grass" ? "1.0" : `step(${L.leaf_oak - .5}, vL) * step(vL, ${L.leaf_snowside + .5})`};
+        vec3 vd = normalize(vWP - cameraPosition);
+        float back = pow(max(dot(vd, uSunDir), 0.0), 5.0) * smoothstep(-.05, .2, uSunDir.y);
+        totalEmissiveRadiance += diffuseColor.rgb * uSunCol * back * .55 * lf; }` : ""}`)
+      .replace("#include <tonemapping_fragment>", `gl_FragColor.rgb = zSat(zFog(gl_FragColor.rgb, vWP));
       #include <tonemapping_fragment>`)
       .replace("#include <fog_fragment>", "");
     sh.vertexShader = vs; sh.fragmentShader = fs;
@@ -943,19 +979,19 @@ function waterMat(ocean) {
         vec3 sky = mix(uHor, uZen, clamp(r.y * 1.6, 0., 1.));
         float spec = pow(max(dot(r, uSunDir), 0.), 220.) * 12.;
         float dk = clamp(depth / 7., 0., 1.);
-        vec3 body = mix(vec3(.10, .40, .40), vec3(.02, .09, .17), dk) * uAmb;
-        vec3 col = mix(body, sky, fres) + uSunCol * spec;
-        float a = mix(.42, .92, dk); a = max(a, fres * .95);
+        vec3 body = mix(vec3(.07, .36, .38), vec3(.01, .08, .16), dk) * uAmb;
+        vec3 col = mix(body, sky * .9, fres) + uSunCol * spec;
+        float a = mix(.24, .9, smoothstep(0., 5., depth)); a = max(a, fres * .9);   // мелко — прозрачно, видно дно
         if (vFall > .5) {
           float st = fract(vWP.y * .3 + uTime * 1.9 + sin(vWP.x * 2.7 + vWP.z * 1.9) * .4);
           float streak = smoothstep(.45, .95, st);
           col = mix(body * 1.8 + vec3(.03, .05, .06) * uAmb, vec3(.86, .93, 1.) * uAmb * 1.3, streak * .55 + .25); a = .9;
         }
-        float shore = 1. - smoothstep(0., .8, depth);
+        float shore = (1. - smoothstep(0., .3, depth)) * .5;                              // пена — только у самой кромки
         float fp = smoothstep(.5, .85, sin(vWP.x * 2.1 + uTime * 1.7) * .5 + sin(vWP.z * 1.7 - uTime * 1.3) * .5);
         float fw = clamp((vFoam * .9 + shore * .6) * (fp * .7 + .3 * vFoam), 0., .85);
         col = mix(col, vec3(.95) * uAmb * 1.2, fw); a = max(a, fw);
-        col = zFog(col, vWP);
+        col = zSat(zFog(col, vWP));
         gl_FragColor = vec4(col, a);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -1976,6 +2012,139 @@ function grassUpdate(x, z, budget) {
   }
 }
 
+/* ══════ 55_look.js ══════ */
+/* Живая внешность людей и Чинка (Андрей 01.12: «внешность улучши, текстуру и качество… не на Лего, а на живую картинку»).
+   Вместо плоских цветных кубиков: лицо рисуется картинкой (глаза с бликом и ресницами, брови, нос, улыбка, румянец),
+   у одежды — вязка и швы, у джинсов — диагональная ткань, у волос — пряди с бликом, у Чинка — шерсть.
+   У каждого кубика края чуть темнее, а по контуру — лёгкая подсветка неба: фигуры выглядят мягкими и объёмными.
+   figSkin(группа, внешность) — переодеть готовую фигуру; faceMat(внешность) — материал лица (передняя грань головы). */
+const LOOK = { tex: new Map(), mats: new Map() };
+
+function _cv(n) { const c = document.createElement("canvas"); c.width = c.height = n; return [c, c.getContext("2d")]; }
+function _ctex(c, nearest) {
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  if (nearest) { t.magFilter = THREE.NearestFilter; }
+  return t;
+}
+/* узор ткани в оттенках серого (умножается на цвет одежды) */
+function figTex(kind) {
+  if (LOOK.tex.has(kind)) return LOOK.tex.get(kind);
+  const N = 64, [c, x] = _cv(N), im = x.createImageData(N, N), d = im.data;
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+    const n = hash2(i, j, 501), n2 = vnoise(i * .12, j * .12, 502);
+    let v = 1;
+    if (kind === "cloth") v = .9 + n2 * .06 + n * .04 - ((i % 4 === 0) ? .05 : 0) - ((j % 3 === 0 && i % 4 === 2) ? .03 : 0);
+    else if (kind === "denim") v = .84 + (((i + j) % 4 < 2) ? .07 : 0) + n * .06 + n2 * .05 + (vnoise(i * .05, j * .2, 503) > .7 ? .05 : 0);
+    else if (kind === "skin") v = .95 + n2 * .04 + n * .015;
+    else if (kind === "hair") { const s = vnoise(i * .55, j * .04, 504); v = .8 + s * .2 + n * .05 + (j > 8 && j < 16 ? .08 : 0); }
+    else if (kind === "fur") { const s = vnoise(i * .4 + j * .1, j * .25, 505); v = .78 + s * .2 + n * .06; }
+    else if (kind === "shoe") v = .9 + n * .05 + n2 * .05 - (j > 52 ? .18 : 0);
+    v = clamp(v, 0, 1) * 255;
+    const o = (j * N + i) * 4; d[o] = d[o + 1] = d[o + 2] = v; d[o + 3] = 255;
+  }
+  x.putImageData(im, 0, 0);
+  const t = _ctex(c, false); t.colorSpace = THREE.NoColorSpace;
+  LOOK.tex.set(kind, t); return t;
+}
+/* мягкие края кубика и подсветка контура */
+function _softEdges(m) {
+  m.onBeforeCompile = (sh) => {
+    sh.fragmentShader = sh.fragmentShader.replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
+      #ifdef USE_MAP
+      { vec2 q = min(vMapUv, 1.0 - vMapUv); float e = min(q.x, q.y);
+        diffuseColor.rgb *= mix(.8, 1.0, smoothstep(.0, .2, e)); }
+      #endif
+      { float rim = pow(1.0 - abs(dot(normalize(vViewPosition), normal)), 3.0);
+        totalEmissiveRadiance += diffuseColor.rgb * rim * .22; }`);
+  };
+  m.customProgramCacheKey = () => "fig-soft";
+  return m;
+}
+function figMat(color, kind) {
+  const k = color + "|" + kind;
+  if (!LOOK.mats.has(k)) LOOK.mats.set(k, _softEdges(new THREE.MeshLambertMaterial({ color, map: figTex(kind) })));
+  return LOOK.mats.get(k);
+}
+const _hex = (c) => "#" + new THREE.Color(c).getHexString();
+/* лицо 96×96: o.skin, o.eye, o.brow, o.lips, o.blush, o.stubble, o.hairC, o.bangs (чёлка) */
+function faceMat(o) {
+  const [c, x] = _cv(96), S = (v) => v * 96 / 64;
+  const sk = new THREE.Color(o.skin);
+  // кожа: светлее к середине
+  const g = x.createRadialGradient(48, 52, 6, 48, 50, 70);
+  g.addColorStop(0, _hex(sk.clone().multiplyScalar(1.04))); g.addColorStop(1, _hex(sk.clone().multiplyScalar(.9)));
+  x.fillStyle = g; x.fillRect(0, 0, 96, 96);
+  if (o.stubble) { x.fillStyle = _hex(o.stubble); x.globalAlpha = .55; x.fillRect(0, S(46), 96, 96); x.globalAlpha = 1; x.fillStyle = _hex(sk); x.fillRect(S(24), S(46), S(16), S(4)); }
+  const eye = (cx) => {
+    const ey = S(33);
+    x.fillStyle = "#fbfbf8"; x.fillRect(cx - S(6), ey - S(5), S(12), S(10));               // белок
+    x.fillStyle = _hex(o.eye); x.fillRect(cx - S(4), ey - S(5), S(8), S(10));               // радужка
+    x.fillStyle = _hex(new THREE.Color(o.eye).multiplyScalar(1.35)); x.fillRect(cx - S(4), ey + S(1.5), S(8), S(3.5));   // светлее книзу
+    x.fillStyle = _hex(new THREE.Color(o.eye).multiplyScalar(.35)); x.fillRect(cx - S(2), ey - S(3), S(4), S(6));        // зрачок
+    x.fillStyle = "#ffffff"; x.fillRect(cx - S(3.5), ey - S(4.2), S(2.6), S(2.6)); x.fillRect(cx + S(1.6), ey + S(1.8), S(1.3), S(1.3));   // блики
+    x.fillStyle = "#1c1420"; x.fillRect(cx - S(6.5), ey - S(6.8), S(13), S(1.8));          // ресницы над глазом
+    if (o.lashes) { const out = cx < S(32) ? -1 : 1; x.fillRect(cx + out * S(5.5) - (out < 0 ? S(2) : 0), ey - S(8.3), S(2.5), S(2)); }
+    x.globalAlpha = .35; x.fillRect(cx - S(5), ey + S(5), S(10), S(1)); x.globalAlpha = 1;   // нижнее веко
+    x.fillStyle = _hex(o.brow); x.fillRect(cx - S(6), ey - S(12), S(12), S(2.2));          // бровь
+  };
+  eye(S(20)); eye(S(44));
+  x.fillStyle = _hex(sk.clone().multiplyScalar(.86)); x.fillRect(S(30), S(38), S(4), S(6));   // нос — тенью
+  x.fillStyle = _hex(sk.clone().multiplyScalar(1.08)); x.fillRect(S(31), S(38), S(1.5), S(4));
+  // рот — улыбка
+  x.fillStyle = _hex(o.lips || 0xb86a5a);
+  x.fillRect(S(26), S(49), S(12), S(2.2)); x.fillRect(S(24), S(47.5), S(2.5), S(2.2)); x.fillRect(S(37.5), S(47.5), S(2.5), S(2.2));
+  if (o.blush) { x.fillStyle = _hex(o.blush); x.globalAlpha = .55; x.fillRect(S(10), S(42), S(9), S(4)); x.fillRect(S(45), S(42), S(9), S(4)); x.globalAlpha = 1; }
+  if (o.bangs) {                                                                           // чёлка прядями
+    const hc = new THREE.Color(o.hairC);
+    for (let i = 0; i < 64; i += 2) {
+      const len = 9 + Math.floor(hash2(i, 3, 507) * 7) + (i > 18 && i < 30 ? -3 : 0);
+      x.fillStyle = _hex(hc.clone().multiplyScalar(.8 + hash2(i, 4, 508) * .35)); x.fillRect(S(i), 0, S(2), S(len));
+    }
+  }
+  const t = _ctex(c, true);
+  return _softEdges(new THREE.MeshLambertMaterial({ map: t }));
+}
+/* перед кофты девочки: звезда и воротник */
+function shirtFront(top, top2) {
+  const [c, x] = _cv(64);
+  const base = new THREE.Color(top);
+  x.fillStyle = _hex(base); x.fillRect(0, 0, 64, 64);
+  const im = x.getImageData(0, 0, 64, 64), d = im.data;
+  for (let j = 0; j < 64; j++) for (let i = 0; i < 64; i++) { const o = (j * 64 + i) * 4, k = .92 + hash2(i, j, 509) * .06 - (i % 4 === 0 ? .04 : 0); d[o] *= k; d[o + 1] *= k; d[o + 2] *= k; }
+  x.putImageData(im, 0, 0);
+  x.fillStyle = _hex(base.clone().multiplyScalar(.82)); x.fillRect(20, 0, 24, 6); x.fillStyle = _hex(base.clone().multiplyScalar(1.1)); x.fillRect(22, 0, 20, 3);
+  // звёздочка
+  x.fillStyle = "#fff6c8"; x.beginPath();
+  for (let k = 0; k < 10; k++) { const r = k % 2 ? 4.5 : 11, a = -Math.PI / 2 + k * Math.PI / 5; x.lineTo(32 + Math.cos(a) * r, 30 + Math.sin(a) * r); }
+  x.closePath(); x.fill();
+  x.fillStyle = _hex(top2); x.fillRect(0, 58, 64, 6);
+  return _softEdges(new THREE.MeshLambertMaterial({ map: _ctex(c, false) }));
+}
+/* переодеть фигуру: кожа, волосы, джинсы, обувь, ткань; тёмные мелочи (глаза, нос) и спец-материалы не трогаем */
+function figSkin(g, o) {
+  const kindOf = (hex) => {
+    if (o.fur && o.fur.includes(hex)) return "fur";
+    if (hex === o.skin) return "skin";
+    if (hex === o.hairC) return "hair";
+    if (hex === o.pants) return o.pantsKind || "denim";
+    if (hex === o.shoe) return "shoe";
+    if (o.cloth && o.cloth.includes(hex)) return "cloth";
+    return null;
+  };
+  g.traverse((m) => {
+    if (!m.isMesh || Array.isArray(m.material) || !m.material.isMeshLambertMaterial || m.material.map || m.userData.keep) return;
+    const hex = m.material.color.getHex(), k = kindOf(hex);
+    if (k) m.material = figMat(hex, k);
+  });
+}
+/* голова: передняя грань — лицо */
+function headFace(mesh, o) {
+  const f = faceMat(o), s = mesh.material.isMeshLambertMaterial && !mesh.material.map ? figMat(mesh.material.color.getHex(), "skin") : mesh.material;
+  mesh.material = [s, s, s, s, f, s];
+  mesh.userData.keep = 1;
+}
+
 /* ══════ 56_things.js ══════ */
 /* Предметы поверх мира: кубики загадок и мебель (своя сетка с теми же рисунками, что у кусков), твёрдые клетки
    для ходьбы и камеры (DYN — их видит blockAt), кнопка «действие» рядом с предметом или человеком,
@@ -2062,14 +2231,10 @@ function makeHuman(o) {
   };
   P.armL = arm(-.35); P.armR = arm(.35);
   const head = new THREE.Group(); head.position.y = 1.6; body.add(head); P.head = head;
-  bx(head, .44, .44, .42, o.skin, 0, 0, 0);
-  // глаза, брови, щёки, рот
-  bx(head, .07, .07, .02, o.eye, -.1, -.01, .215); bx(head, .07, .07, .02, o.eye, .1, -.01, .215);
-  bx(head, .03, .03, .021, 0xffffff, -.085, .005, .22); bx(head, .03, .03, .021, 0xffffff, .115, .005, .22);
-  bx(head, .11, .025, .02, o.brow, -.1, .07, .215); bx(head, .11, .025, .02, o.brow, .1, .07, .215);
-  bx(head, .12, .03, .02, o.lips || 0xb86a5a, 0, -.12, .215);
-  if (o.blush) { bx(head, .06, .03, .02, o.blush, -.15, -.08, .214); bx(head, .06, .03, .02, o.blush, .15, -.08, .214); }
-  if (o.stubble) { bx(head, .44, .13, .02, o.stubble, 0, -.155, .212); bx(head, .02, .2, .4, o.stubble, -.222, -.1, 0); bx(head, .02, .2, .4, o.stubble, .222, -.1, 0); }
+  const face = bx(head, .44, .44, .42, o.skin, 0, 0, 0);
+  // глаза, брови, щёки, рот — картинкой на лице (55_look.js)
+  headFace(face, o);
+  if (o.stubble) { bx(head, .02, .2, .4, o.stubble, -.222, -.1, 0); bx(head, .02, .2, .4, o.stubble, .222, -.1, 0); }
   if (o.hair === "short") {                                // короткая стрижка, виски короче
     bx(head, .46, .09, .44, o.hairC, 0, .225, -.005); bx(head, .46, .2, .1, o.hairC, 0, .1, -.18);
     bx(head, .03, .16, .3, o.hairC, -.228, .1, -.06); bx(head, .03, .16, .3, o.hairC, .228, .1, -.06);
@@ -2082,6 +2247,7 @@ function makeHuman(o) {
     P.hairBack = bx(body, .5, .32, .1, o.hairC, 0, 1.18, -.2);
   }
   const prop = new THREE.Group(); P.armR.add(prop); prop.position.set(0, -.6, .08); P.prop = prop;
+  figSkin(g, Object.assign({ cloth: [o.top, o.top2, o.sleeve].filter(Boolean) }, o));
   g.traverse((m) => { m.castShadow = false; m.receiveShadow = false; });
   R.scene.add(g);
   return { g, P, k };
@@ -2105,6 +2271,7 @@ function makeDog() {
   const hat = new THREE.Group(); hat.position.set(0, .1, -.01); head.add(hat);           // шляпка
   bx(hat, .24, .02, .22, 0xe9d39a, 0, 0, 0); bx(hat, .13, .07, .12, 0xe9d39a, 0, .04, 0); bx(hat, .135, .02, .125, 0xc8312f, 0, .02, 0);
   P.tail = new THREE.Group(); P.tail.position.set(0, .32, -.18); body.add(P.tail); bx(P.tail, .04, .04, .16, F, 0, .05, -.06).rotation.x = .9;
+  figSkin(g, { fur: [F, L], cloth: [0xe9d39a] });                                     // шерсть и соломка шляпки
   g.traverse((m) => { m.castShadow = false; m.receiveShadow = false; });
   R.scene.add(g);
   return { g, P };
@@ -3345,17 +3512,19 @@ function avatarInit(scene) {
   const SK = 0xf2c7a5, HAIR = 0x4a2a1a, TOP = 0x9a7cff, TOP2 = 0xff7fb8, PANTS = 0x2d3a6b, SHOE = 0xffffff;
   parts.legL = new THREE.Group(); parts.legL.position.set(-.13, .78, 0); g.add(parts.legL); box(.2, .7, .22, PANTS, 0, -.35, 0, parts.legL); box(.22, .14, .3, SHOE, 0, -.72, .04, parts.legL);
   parts.legR = new THREE.Group(); parts.legR.position.set(.13, .78, 0); g.add(parts.legR); box(.2, .7, .22, PANTS, 0, -.35, 0, parts.legR); box(.22, .14, .3, SHOE, 0, -.72, .04, parts.legR);
-  box(.5, .56, .28, TOP, 0, 1.06, 0); box(.52, .1, .3, TOP2, 0, .82, 0); box(.2, .1, .02, 0xffffff, 0, 1.12, .15);
+  const torso = box(.5, .56, .28, TOP, 0, 1.06, 0); box(.52, .1, .3, TOP2, 0, .82, 0);
   parts.armL = new THREE.Group(); parts.armL.position.set(-.33, 1.3, 0); g.add(parts.armL); box(.15, .5, .17, TOP, 0, -.2, 0, parts.armL); box(.13, .13, .14, SK, 0, -.5, 0, parts.armL);
   parts.armR = new THREE.Group(); parts.armR.position.set(.33, 1.3, 0); g.add(parts.armR); box(.15, .5, .17, TOP, 0, -.2, 0, parts.armR); box(.13, .13, .14, SK, 0, -.5, 0, parts.armR);
   const head = new THREE.Group(); head.position.y = 1.56; g.add(head); parts.head = head;
-  box(.42, .42, .4, SK, 0, 0, 0, head);
+  const face = box(.42, .42, .4, SK, 0, 0, 0, head);
   box(.46, .14, .44, HAIR, 0, .2, -.01, head); box(.46, .5, .14, HAIR, 0, -.06, -.2, head); box(.08, .42, .38, HAIR, -.23, 0, -.02, head); box(.08, .42, .38, HAIR, .23, 0, -.02, head);
-  box(.3, .08, .06, HAIR, -.04, .12, .19, head);
-  box(.07, .08, .02, 0x2a1a3a, -.09, -.01, .205, head); box(.07, .08, .02, 0x2a1a3a, .09, -.01, .205, head);
-  box(.05, .03, .02, 0xffa0b0, -.15, -.09, .205, head); box(.05, .03, .02, 0xffa0b0, .15, -.09, .205, head);
   const clip = box(.12, .12, .04, 0xffd94a, .17, .16, .2, head); clip.rotation.z = .785;
   parts.tail = new THREE.Group(); parts.tail.position.set(0, .05, -.27); head.add(parts.tail); box(.16, .4, .12, HAIR, 0, -.2, 0, parts.tail);
+  // живая внешность (55_look.js): лицо картинкой, кофта со звёздочкой, ткань, джинсы, пряди
+  const look = { skin: SK, hairC: HAIR, pants: PANTS, shoe: SHOE, cloth: [TOP, TOP2], eye: 0x5a3a2e, brow: 0x3a2014, lips: 0xd9707e, blush: 0xffa0b0, bangs: 1, lashes: 1 };
+  headFace(face, look);
+  const sf = shirtFront(TOP, TOP2), sc = figMat(TOP, "cloth"); torso.material = [sc, sc, sc, sc, sf, sc]; torso.userData.keep = 1;
+  figSkin(g, look);
   g.traverse((o) => { o.castShadow = false; o.receiveShadow = false; });
   g.visible = false; scene.add(g);
   // мягкая тень под ногами (своя: большая тень солнца перерисовывается редко, чтобы не дёргалось)
@@ -3406,7 +3575,7 @@ function playerUpdate(dt, inp) {
         // ступенька — подняться самой
         if ((PL.onGround || PL.swim) && !PL.fly && !collides(p.x, p.y + 1.05, p.z)) {
           const yy = Math.floor(p.y) + 1;
-          if (!collides(p.x, yy, p.z) && yy - p.y <= 1.2) { PL.eyeLift -= yy - p.y; p.y = yy; continue; }
+          if (!collides(p.x, yy, p.z) && yy - p.y <= 1.2) { p.y = yy; continue; }
         }
         p[ax] -= d; v[ax] = 0;
       }
@@ -3424,10 +3593,37 @@ function playerUpdate(dt, inp) {
   p.x = clamp(p.x, 2, S - 2); p.z = clamp(p.z, 2, S - 2);
   if (p.y < 1) p.y = surfaceY(Math.floor(p.x), Math.floor(p.z));
   if (p.y > 420) p.y = 420;
-  PL.eyeLift = lerp(PL.eyeLift, 0, Math.min(1, dt * 12));
+  stepVisual(dt);
   const hv = Math.hypot(v.x, v.z);
   PL.walk += hv * dt * 2.2;
   PL.moved += hv * dt;
+}
+/* Шаг на ступеньку как у живой: ещё на подходе к уступу девочка начинает подниматься и заносит ногу, к краю
+   она уже наверху — ноги не проходят сквозь кубик (Андрей 01.12: «чтобы шагала по ступенькам, а не сквозь них»).
+   Камера идёт за ней так же плавно. Сам подъём в физике прежний — на 1 кубик. */
+function stepVisual(dt) {
+  const p = PL.pos, v = PL.vel;
+  let raise = 0;
+  if (PL.onGround && !PL.fly && !PL.swim && !PL.seat) {
+    const hv = Math.hypot(v.x, v.z);
+    if (hv > .4) {
+      const dx = v.x / hv, dz = v.z / hv, fy = Math.floor(p.y + .02);
+      for (let e = .02; e <= .55; e += .045) {
+        const ax = p.x + dx * (PW + e), az = p.z + dz * (PW + e);
+        if (SOLID[blockAt(ax, fy, az)]) {
+          if (!SOLID[blockAt(ax, fy + 1, az)] && !SOLID[blockAt(ax, fy + 2, az)] && !collides(p.x, fy + 1, p.z))
+            raise = Math.max(0, fy + 1 - p.y) * (1 - e / .55);
+          break;
+        }
+      }
+    }
+  }
+  const tgt = p.y + raise;
+  let vy = PL.visY;
+  if (vy == null || Math.abs(vy - tgt) > 2.2 || PL.fly || PL.swim || PL.seat) vy = tgt;
+  else if (tgt >= vy) vy = tgt - vy > .3 ? lerp(vy, tgt, Math.min(1, dt * 26)) : tgt;   // неожиданный подъём — быстро, но не рывком
+  else vy = v.y < -1.5 ? tgt : lerp(vy, tgt, Math.min(1, dt * 16));                     // вниз: падает — сразу, сошла с уступа — мягко
+  PL.visY = vy; PL.eyeLift = vy - p.y; PL.stepRaise = raise;
 }
 function setFly(on) {
   PL.fly = on; PL.vel.y = on ? 4 : PL.vel.y;
@@ -3466,6 +3662,10 @@ function cameraUpdate(cam, dt) {
     if (PL.fly) { P.armL.rotation.set(-.2, 0, -1.25); P.armR.rotation.set(-.2, 0, 1.25); P.legL.rotation.x = .3; P.legR.rotation.x = .15; }
     else if (PL.swim) { P.armL.rotation.x = -1.4 + Math.sin(t * 5) * .6; P.armR.rotation.x = -1.4 - Math.sin(t * 5) * .6; }
     else if (!PL.onGround) { P.armL.rotation.set(-2.4, 0, -.3); P.armR.rotation.set(-2.4, 0, .3); }
+    if (PL.stepRaise > .05) {                              // заносит ногу на ступеньку
+      const k = Math.min(1, PL.stepRaise * 1.6), lead = Math.sin(PL.walk) > 0 ? P.legL : P.legR;
+      lead.rotation.x = Math.min(lead.rotation.x, -1.15 * k);
+    }
     P.tail.rotation.x = .2 + Math.sin(PL.walk) * .15 * w + (PL.onGround ? 0 : .5);
     P.head.rotation.y = Math.sin(t * .4) * .08;
     if (seat) {                                           // поза сидя; за столом — кушает
@@ -3785,6 +3985,7 @@ const QL = [
 ];
 function applyQ(q) {
   R.q = q; const L = QL[q];
+  U.uBump.value = q ? 1 : 0;                              // рельеф кубиков — на среднем и высоком
   CH.R = L.R; GR.R = L.gr;
   R.dpr = Math.min(devicePixelRatio || 1, L.dpr);
   R.r.setPixelRatio(R.dpr); R.r.setSize(innerWidth, innerHeight, false);
