@@ -14,7 +14,7 @@
 <meta name="format-detection" content="telephone=no,date=no,address=no">
 <link rel="icon" href="assets/ic192.webp" type="image/webp">
 <link rel="modulepreload" href="assets/mir/three.module.min.js">
-<!-- «Звёздный остров» — мир из кубиков сайта «Мой космос». Сборка 20261130-1845. Вход — тот же, что на основной странице:
+<!-- «Звёздный остров» — мир из кубиков сайта «Мой космос». Сборка 20261130-2013. Вход — тот же, что на основной странице:
      ключ лежит в памяти устройства; нет ключа — сразу на основную страницу. -->
 <script>try{if(!localStorage.getItem("doch.k"))location.replace("./")}catch(e){location.replace("./")}</script>
 <style>
@@ -196,7 +196,7 @@ const damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));      // п�
 const smooth = t => t * t * (3 - 2 * t);
 const TAU = Math.PI * 2;
 const angDiff = (a, b) => { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; };
-const BUILD = "20261130-1845";
+const BUILD = "20261130-2013";
 const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
 
 /* память устройства: не падает в приватном режиме и при переполнении */
@@ -966,7 +966,12 @@ const SKIES = [
   { id: "kolco", name: "Туманность Кольцо", img: "assets/ostrov/sky-kolco.webp", s: .8, fact: "Такие туманности зовут планетарными, хотя к планетам они отношения не имеют: в старые телескопы они казались круглыми, как планеты.", credit: "Снимок: NASA, ESA, and C. Robert O'Dell (Vanderbilt University)." },
   { id: "vertushka", name: "Галактика Вертушка", g: { tilt: .95, rot: 1.1, arms: 4, tw: 1.6, arm: "#8ab4ff", arm2: "#f3e2ff", core: "#fff1c8", knot: "#ff7ac0", dust: .6, knots: 1.5, seed: 37 }, fact: "Её рукава усыпаны розовыми «звёздными колыбелями», а мы смотрим на неё прямо «сверху» — как на бумажную вертушку." },
   { id: "puzyr", name: "Туманность Пузырь", img: "assets/ostrov/sky-puzyr.webp", s: .95, fact: "Снимок сделан к двадцать шестому дню рождения «Хаббла» на орбите — в 2016 году.", credit: "Снимок: NASA, ESA, Hubble Heritage Team." },
-  { id: "glub", name: "Глубокое поле «Хаббла»", img: "assets/ostrov/sky-glub.webp", s: 1.1, fact: "Почти каждое пятнышко здесь — целая галактика. «Хаббл» смотрел в эту точку десять дней подряд в декабре 1995 года.", credit: "Снимок: R. Williams (STScI), the Hubble Deep Field Team and NASA/ESA." }
+  { id: "glub", name: "Глубокое поле «Хаббла»", img: "assets/ostrov/sky-glub.webp", s: 1.1, fact: "Почти каждое пятнышко здесь — целая галактика. «Хаббл» смотрел в эту точку десять дней подряд в декабре 1995 года.", credit: "Снимок: R. Williams (STScI), the Hubble Deep Field Team and NASA/ESA." },
+  { id: "sigara", name: "Галактика Сигара", img: "assets/ostrov/sky-sigara.webp", s: 1.35, fact: "Мы видим её с ребра. В её середине звёзды рождаются в десятки раз быстрее, чем у нас, и горячий газ вырывается наружу красными струями.", credit: "Рисунок для сайта" },
+  { id: "koleso", name: "Галактика Колесо Телеги", img: "assets/ostrov/sky-koleso.webp", s: 1.35, fact: "Когда-то сквозь неё пролетела маленькая галактика. Как от камня в пруду, по ней разошлась волна — кольцо из новых голубых звёзд.", credit: "Рисунок для сайта" },
+  { id: "antenny", name: "Галактики Антенны", img: "assets/ostrov/sky-antenny.webp", s: 1.35, fact: "Две галактики сталкиваются и сливаются в одну. Длинные хвосты из звёзд похожи на усики насекомого — отсюда и название.", credit: "Рисунок для сайта" },
+  { id: "golovastik", name: "Галактика Головастик", img: "assets/ostrov/sky-golovastik.webp", s: 1.35, fact: "Хвост из звёзд ей вытянула пролетевшая рядом соседка. В этом хвосте до сих пор рождаются новые звёздные скопления.", credit: "Рисунок для сайта" },
+  { id: "magellan", name: "Большое Магелланово Облако", img: "assets/ostrov/sky-magellan.webp", s: 1.35, fact: "Маленькая галактика-спутник нашего Млечного Пути. В южных странах её видно глазом — светлое облачко на ночном небе.", credit: "Рисунок для сайта" }
 ];
 const WEATHER = [
   { id: "clear", name: "Ясно", ico: "☀️", nico: "🌙", clouds: 5, dark: 0, fog: [140, 900], over: 0 },
