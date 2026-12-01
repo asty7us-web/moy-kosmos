@@ -14,8 +14,8 @@
 <meta name="format-detection" content="telephone=no,date=no,address=no">
 <link rel="icon" href="assets/ic192.webp" type="image/webp">
 <link rel="modulepreload" href="assets/mir/three.module.min.js">
-<link rel="preload" href="assets/zemlya/map.bin?v=20261130-2013" as="fetch" crossorigin>
-<!-- «Большая земля» — отдельный мир из кубиков сайта «Мой космос». Сборка 20261130-2013.
+<link rel="preload" href="assets/zemlya/map.bin?v=20261130-2034" as="fetch" crossorigin>
+<!-- «Большая земля» — отдельный мир из кубиков сайта «Мой космос». Сборка 20261130-2034.
      Мир построен генератором zemlya_gen.py так же, как в ролике: зерно → материк → плиты и хребты → вода моет горы →
      реки, озёра, водопады → пояса климата → деревни. Вход — тот же ключ, что на основной странице. -->
 <script>try{if(!localStorage.getItem("doch.k"))location.replace("./")}catch(e){location.replace("./")}</script>
@@ -200,7 +200,7 @@ const BI = { OCEAN: 0, BEACH: 1, SNOW: 2, TAIGA: 3, FOREST: 4, AUTUMN: 5, CHERRY
 
 async function loadMap() {
   loadStage("Читаю зерно мира…", .04);
-  const r = await fetch("assets/zemlya/map.bin?v=20261130-2013");
+  const r = await fetch("assets/zemlya/map.bin?v=20261130-2034");
   if (!r.ok) throw new Error("карта мира не загрузилась (" + r.status + ")");
   const buf = await r.arrayBuffer();
   loadStage("Рисую карту…", .12);
@@ -1370,18 +1370,58 @@ function skyInit(scene, lowQ) {
     uniforms: Object.assign({}, U, {
       uNoise: { value: SKY.noise }, uDay: { value: 1 }, uNight: { value: 0 }, uCov: { value: .3 }, uDark: { value: 0 }, uOver: { value: 0 },
       uCir: { value: 0 }, uAur: { value: 0 }, uMet: { value: 0 }, uRb: { value: 0 }, uFlash: { value: 0 }, uMoonDir: { value: new THREE.Vector3(0, -1, 0) },
-      uStarRot: { value: 0 }, uFogSky: { value: 0 },
+      uStarRot: { value: 0 }, uFogSky: { value: 0 }, uPxA: { value: .0017 },
     }),
     vertexShader: `varying vec3 vDir; void main(){ vDir = position; vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_Position = p.xyww; }`,
     fragmentShader: `
-      uniform sampler2D uNoise; uniform float uDay, uNight, uCov, uDark, uOver, uCir, uAur, uMet, uRb, uFlash, uStarRot, uFogSky, uTime;
+      uniform sampler2D uNoise; uniform float uDay, uNight, uCov, uDark, uOver, uCir, uAur, uMet, uRb, uFlash, uStarRot, uFogSky, uTime, uPxA;
       uniform vec3 uZen, uHor, uMoonDir;
       varying vec3 vDir;
       ${FOG_GLSL}
       float h31(vec3 p){ p = fract(p * .1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
+      // мягкая выборка шума: без «ступенек» и прямых граней, когда шум сильно растянут (облака вблизи, сияние)
+      vec4 tq(vec2 uv){ uv = uv * 256. + .5; vec2 i = floor(uv), f = fract(uv); f = f * f * f * (f * (f * 6. - 15.) + 10.); return texture2D(uNoise, (i + f - .5) / 256.); }
+      // шум по направлению на небе — с трёх сторон сразу, поэтому без шва по кругу
+      vec4 tri(vec3 p, vec3 w){ return tq(p.yz) * w.x + tq(p.zx + .37) * w.y + tq(p.xy + .71) * w.z; }
       float cden(vec2 p){
-        float n = texture2D(uNoise, p * .00042).r * .62 + texture2D(uNoise, p * .0013).g * .26 + texture2D(uNoise, p * .0041).b * .12;
+        float n = tq(p * .00042).r * .62 + tq(p * .0013).g * .26 + tq(p * .0041).b * .12;
         return n;
+      }
+      mat2 rot2(float a){ float c = cos(a), s = sin(a); return mat2(c, s, -s, c); }
+      // звёзды одного слоя: круглые, внутри своей клетки (не обрезаются краем), размер — в точках экрана
+      vec3 starL(vec3 ds, float cell, float th, float seed){
+        vec3 sp = ds * cell; vec3 id = floor(sp); vec3 f = fract(sp) - .5; float h = h31(id + seed);
+        if (h < th) return vec3(0.);
+        float m = (h - th) / (1. - th);
+        vec3 o = vec3(h31(id + seed + 11.1), h31(id + seed + 23.7), h31(id + seed + 37.3)) - .5;
+        float d = length(f - o * .36);
+        float px = uPxA * cell;
+        float rc = min(px * (.85 + 1.3 * m * m), .24);
+        float core = smoothstep(rc, rc * .2, d);
+        float hs = min(px * (1.1 + 2.6 * m * m), .13);
+        float halo = exp(-d * d / (hs * hs)) * .3 * m * m * smoothstep(.31, .2, d);   // свечение не доходит до края клетки — звезда круглая
+        float tw = .72 + .28 * sin(uTime * (1.3 + 3.5 * fract(h * 53.)) + h * 80.);
+        vec3 c = mix(vec3(.62, .74, 1.), vec3(1., .82, .62), fract(h * 37.));
+        c = mix(c, vec3(1.), .45 + .3 * fract(h * 71.));
+        return c * (core + halo) * (.18 + 1.9 * m * m) * tw;
+      }
+      // галактика: рукава-спирали, пылевые прожилки, розовые «звёздные колыбели», яркое ядро; медленно вращается
+      vec3 galaxy(vec2 q, float sd){
+        float r = length(q); if (r > 1.25) return vec3(0.);
+        float a = atan(q.y, q.x), lr = log(r + .025), spin = uTime * .006;
+        float ph = 2. * (a - spin) - 4.6 * lr;
+        vec2 sq = rot2(2.3 * lr + spin) * q;
+        float nz = tq(sq * .31 + sd).r, nz2 = tq(q * .9 + sd * 1.7).g, nz3 = tq(q * 2.1 + sd * 2.3).b;
+        float arm = pow(.5 + .5 * cos(ph + (nz - .5) * 2.6), 2.6);
+        float fade = smoothstep(1.2, .5, r);
+        vec3 armC = mix(vec3(1., .86, .66), vec3(.5, .66, 1.), smoothstep(.06, .55, r));
+        vec3 col = armC * exp(-r * 2.4) * (.18 + 1.9 * arm * (.45 + nz)) * fade;
+        col += vec3(.75, .82, 1.) * smoothstep(.62, .85, nz3) * arm * fade * .35 * smoothstep(.12, .35, r);
+        float lane = pow(.5 + .5 * cos(ph + .95 + (nz - .5) * 2.6), 8.) * smoothstep(.05, .18, r) * smoothstep(.95, .3, r);
+        col *= 1. - clamp(lane * (.55 + .9 * nz2), 0., .88);
+        col += vec3(1., .36, .62) * smoothstep(.74, .9, nz3) * pow(arm, 1.5) * smoothstep(.16, .32, r) * fade * .8;
+        col += vec3(1., .9, .74) * (exp(-r * r * 70.) * 1.8 + exp(-r * r * 11.) * .32);
+        return col;
       }
       vec3 rotY(vec3 d, float a){ float c = cos(a), s = sin(a); return vec3(c * d.x + s * d.z, d.y, -s * d.x + c * d.z); }
       void main(){
@@ -1391,29 +1431,77 @@ function skyInit(scene, lowQ) {
         float sd = dot(d, uSunDir);
         col += uSunCol * (pow(max(sd, 0.), 10.) * .18 + pow(max(sd, 0.), 90.) * .5) * (1. - uOver * .8);
         col += uSunCol * smoothstep(.99955, .99975, sd) * 28. * (1. - uOver);
-        // ночь
+        // ночь: звёзды в три слоя, Млечный Путь с пылью и цветными облаками, туманности, галактики, луна,
+        // спутник, падающие звёзды. Чем выше летишь, тем меньше воздуха: небо чернее, звёзд больше и они ярче.
+        float alt = smoothstep(90., 420., cameraPosition.y);
         if (uNight > .01) {
           vec3 ds = rotY(d, uStarRot);
-          vec3 sp = ds * 240.; vec3 id = floor(sp); vec3 f = fract(sp) - .5; float h = h31(id);
-          float st = h > .982 ? smoothstep(.32, .0, length(f)) * (h - .982) * 60. * (.75 + .25 * sin(uTime * 2.3 + h * 90.)) : 0.;
-          vec3 scol = mix(vec3(.7, .8, 1.), vec3(1., .85, .7), fract(h * 37.));
+          vec3 w3 = ds * ds; w3 *= w3; w3 /= (w3.x + w3.y + w3.z);
+          vec3 night = vec3(0.);
+          // Млечный Путь
           vec3 nmw = normalize(vec3(.35, .5, .8));
-          float b = dot(ds, nmw);
-          float mw = exp(-b * b * 22.) * (texture2D(uNoise, vec2(atan(ds.z, ds.x) * .35, ds.y * .6 + b)).a * 1.1 - .15);
-          vec3 night = scol * st + max(mw, 0.) * mix(vec3(.25, .2, .45), vec3(.55, .42, .35), texture2D(uNoise, ds.xz * .3).r) * .5;
-          // галактика — спираль в небе
-          vec3 g0 = normalize(vec3(-.4, .55, -.73)); vec3 e1 = normalize(cross(g0, vec3(0., 1., 0.))); vec3 e2 = cross(e1, g0);
-          vec2 q = vec2(dot(ds, e1), dot(ds, e2)) / .13; q.y *= 2.3; q = mat2(.8, -.6, .6, .8) * q;
-          float r = length(q), an = atan(q.y, q.x);
-          if (dot(ds, g0) > 0. && r < 1.4) {
-            float arm = pow(.5 + .5 * cos(2. * an - log(r + .04) * 4.2), 2.5);
-            float gl = exp(-r * 3.2) * 1.4 + arm * exp(-r * 1.7) * .55 * smoothstep(1.3, .2, r);
-            night += gl * mix(vec3(1., .82, .6), vec3(.55, .65, 1.), smoothstep(.05, .7, r)) * .9;
+          float b = dot(ds, nmw), band = 0.;
+          if (abs(b) < .5) {
+            vec4 n1 = tri(ds * .55, w3), n2 = tri(ds * 1.7 + .3, w3), n3 = tri(ds * 4.6 + .7, w3);
+            float wd = .1 + .06 * (n1.r - .5) + .03 * (n2.g - .5);
+            float bc = b - .05 * (n1.g - .5);
+            band = exp(-bc * bc / (wd * wd));
+            vec3 gc = normalize(cross(nmw, vec3(0., 1., 0.)) + vec3(0., .25, 0.));
+            float core = exp(-dot(ds - gc, ds - gc) * 3.2);
+            float lum = band * (.15 + 1.3 * n2.r * n1.r) * (.35 + 1.1 * n3.g * n3.g) * (.6 + core * 2.);
+            float rift = smoothstep(.4, .66, n2.g * .65 + n3.r * .35) * exp(-pow(bc / (wd * .45), 2.)) * (.7 + core * .3);
+            vec3 mwc = mix(mix(vec3(.5, .6, 1.), vec3(.85, .8, 1.), n1.b), vec3(1., .8, .58), core);
+            night += mwc * lum * (1. - clamp(rift, 0., .9)) * .2;
+            night += vec3(1., .3, .55) * smoothstep(.72, .92, n3.b) * band * .1 + vec3(.35, .55, 1.) * smoothstep(.76, .95, n2.b) * band * .06;
+          }
+          // звёзды: мелкие частые, средние, редкие яркие; в полосе Млечного Пути и высоко — гуще
+          float boost = band * .03 + alt * .012;
+          night += starL(ds, 1.0 / max(uPxA * 3.2, .0008), .965 - boost, 0.) * .55;
+          night += starL(ds, 1.0 / max(uPxA * 7., .0016), .975 - boost * .5, 17.) * .9;
+          night += starL(ds, 1.0 / max(uPxA * 16., .004), .975, 41.) * 1.3;
+          // туманности — цветные облака газа
+          {
+            vec3 c1 = normalize(vec3(.75, .42, .3)), c2 = normalize(vec3(-.55, .5, .45));
+            float m1 = exp(-(1. - dot(ds, c1)) * 38.), m2 = exp(-(1. - dot(ds, c2)) * 55.);
+            if (m1 + m2 > .01) {
+              vec4 a = tri(ds * 1.3 + 1.3, w3), bq = tri(ds * 2.9 + 2.1, w3);
+              float fil = 1. - abs(bq.r * 2. - 1.); fil = fil * fil * fil;                 // светящиеся нити газа
+              float fil2 = 1. - abs((bq.g * .6 + a.b * .4) * 2. - 1.); fil2 = fil2 * fil2;
+              float s1 = m1 * smoothstep(.3, .75, a.r) * (.35 + 1.1 * fil);
+              float s2 = m2 * smoothstep(.3, .75, a.g) * (.35 + 1.1 * fil2);
+              night += mix(vec3(.95, .25, .5), vec3(1., .6, .4), fil) * s1 * .26 + vec3(.3, .35, .95) * m1 * smoothstep(.4, .8, a.b) * .05;
+              night += mix(vec3(.15, .7, .85), vec3(.45, .5, 1.), fil2) * s2 * .17;
+            }
+          }
+          // большая галактика и маленькая подальше
+          {
+            vec3 g0 = normalize(vec3(-.4, .55, -.73)); vec3 e1 = normalize(cross(g0, vec3(0., 1., 0.))); vec3 e2 = cross(e1, g0);
+            if (dot(ds, g0) > .9) {
+              vec2 q = vec2(dot(ds, e1), dot(ds, e2)) / .165; q = rot2(.6) * q; q.y *= 2.1;
+              night += galaxy(q, .37) * 1.05;
+            }
+            vec3 g1 = normalize(vec3(.62, .62, -.3)); vec3 f1 = normalize(cross(g1, vec3(0., 1., 0.))); vec3 f2 = cross(f1, g1);
+            if (dot(ds, g1) > .98) {
+              vec2 q = vec2(dot(ds, f1), dot(ds, f2)) / .06; q = rot2(-.9) * q; q.y *= 1.4;
+              night += galaxy(q, .81) * .7;
+            }
           }
           // луна
           float md = dot(d, uMoonDir);
           float moon = smoothstep(.99925, .9995, md);
           night += vec3(.9, .92, 1.) * moon * (.75 + texture2D(uNoise, (d.xy - uMoonDir.xy) * 18.).b * .4) * 2.5 + vec3(.25, .3, .45) * pow(max(md, 0.), 60.) * .3;
+          // спутник — медленная ровная точка, раз в полторы минуты
+          {
+            float tt = uTime / 95.; float cyc = floor(tt), ph = fract(tt);
+            if (ph < .55) {
+              vec3 a0 = normalize(vec3(h31(vec3(cyc, 5., 1.)) * 2. - 1., .25 + h31(vec3(cyc, 5., 2.)) * .3, h31(vec3(cyc, 5., 3.)) * 2. - 1.));
+              vec3 ax = normalize(cross(a0, vec3(h31(vec3(cyc, 5., 4.)) - .5, 1., .2)));
+              float ang = (ph / .55 - .5) * 2.6;
+              vec3 sdir = normalize(a0 * cos(ang) + cross(ax, a0) * sin(ang));
+              float sdd = length(d - sdir);
+              night += vec3(1., .97, .9) * smoothstep(uPxA * 1.6, uPxA * .3, sdd) * .9 * smoothstep(.0, .05, ph) * smoothstep(.55, .5, ph);
+            }
+          }
           // падающие звёзды
           for (int k = 0; k < 3; k++) {
             float fk = float(k); float tt = uTime * .23 + fk * .37; float cell = floor(tt); float ph = fract(tt);
@@ -1425,18 +1513,21 @@ function skyInit(scene, lowQ) {
             float dl = length(d - (tail + ab * tp));
             night += vec3(1., .95, .85) * smoothstep(.0035, 0., dl) * tp * (1. - ph) * uMet * 3.;
           }
-          col += night * uNight * (1. - uOver * .9) * smoothstep(-.05, .1, y);
-          // северное сияние
+          // высоко — меньше воздуха: небо глубже, звёзды ярче
+          col *= 1. - alt * .45 * uNight * smoothstep(-.05, .4, y);
+          col += night * uNight * (1. + alt * .5) * (1. - uOver * .9) * smoothstep(-.05, .1, y);
+          // северное сияние — занавеси, без шва по кругу
           if (uAur > .01 && y > 0.) {
-            float az = atan(d.z, d.x);
+            vec2 hz = normalize(d.xz + 1e-5);
             float a = 0.;
             for (int k = 0; k < 3; k++) {
               float fk = float(k);
-              float n = texture2D(uNoise, vec2(az * .45 + fk * .21 + uTime * .006, uTime * .004 + fk)).r;
+              float n = tq(hz * .32 + vec2(fk * .21 + uTime * .006, uTime * .004 + fk)).r;
               float base = .16 + fk * .07 + n * .22;
-              a += smoothstep(.0, .035, y - base) * smoothstep(.22, .02, y - base) * (texture2D(uNoise, vec2(az * 3. + fk + uTime * .02, y * 2.)).g + .2);
+              float ray = tq(hz * (2.4 + fk * .4) + vec2(fk + uTime * .015, y * .35)).g;
+              a += smoothstep(.0, .05, y - base) * smoothstep(.24, .02, y - base) * (ray * ray * 1.6 + .15);
             }
-            col += mix(vec3(.1, 1., .45), vec3(.65, .25, 1.), smoothstep(.3, .7, y)) * a * uAur * uNight * .55;
+            col += mix(vec3(.1, 1., .45), vec3(.65, .25, 1.), smoothstep(.3, .7, y)) * a * uAur * uNight * .5;
           }
         }
         // радуга — против солнца, 42°
@@ -1479,7 +1570,7 @@ function skyInit(scene, lowQ) {
             float li = clamp(.5 + (n - ns) * 6. + (1. - den) * .25, 0., 1.);          // край к солнцу — светлый
             vec3 c = mix(amb * (1. - den * .25), lit, li * (1. - uDark * .85)) * (1. - uDark * .5);
             if (cameraPosition.y < ph) c *= mix(1., .78, den * (1. - fl));          // низ кучевых — темнее
-            float a = den * mix(.97, .6, fl) * smoothstep(.006, .09, dy) * exp(-t * .00012);
+            float a = den * mix(.97, .6, fl) * smoothstep(.006, .09, dy) * exp(-t * .00012) * smoothstep(8., 70., t);           // у самого слоя облако тает, а не режет экран гранью
             col = mix(col, c, a);
           }
         }
@@ -1581,6 +1672,7 @@ function skyUpdate(dt, ppos) {
   m.uCir.value = v.cir || 0; m.uAur.value = v.aur || 0; m.uMet.value = v.met || 0; m.uRb.value = (v.rb || 0) * smooth(.02, .15, e);
   m.uMoonDir.value.copy(moon); m.uStarRot.value = SKY.t * TAU * .5; m.uFogSky.value = clamp((v.fog - 4) / 12, 0, .9);
   m.uFlash.value = SKY.flash;
+  if (R.cam && R.r) m.uPxA.value = 2 * Math.tan(R.cam.fov * Math.PI / 360) / Math.max(200, R.r.domElement.height);   // одна точка экрана на небе
   SKY.mesh.position.copy(ppos);
   return { e, day, night, ov };
 }
