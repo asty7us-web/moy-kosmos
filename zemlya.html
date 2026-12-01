@@ -14,8 +14,8 @@
 <meta name="format-detection" content="telephone=no,date=no,address=no">
 <link rel="icon" href="assets/ic192.webp" type="image/webp">
 <link rel="modulepreload" href="assets/mir/three.module.min.js">
-<link rel="preload" href="assets/zemlya/map.bin?v=20261130-2313" as="fetch" crossorigin>
-<!-- «Большая земля» — отдельный мир из кубиков сайта «Мой космос». Сборка 20261130-2313.
+<link rel="preload" href="assets/zemlya/map.bin?v=20261201-0004" as="fetch" crossorigin>
+<!-- «Большая земля» — отдельный мир из кубиков сайта «Мой космос». Сборка 20261201-0004.
      Мир построен генератором zemlya_gen.py так же, как в ролике: зерно → материк → плиты и хребты → вода моет горы →
      реки, озёра, водопады → пояса климата → деревни. Вход — тот же ключ, что на основной странице. -->
 <script>try{if(!localStorage.getItem("doch.k"))location.replace("./")}catch(e){location.replace("./")}</script>
@@ -118,6 +118,22 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.6;stroke
 #fps{position:fixed;left:8px;bottom:4px;font:600 10px monospace;color:rgba(255,255,255,.7);z-index:6;pointer-events:none}
 @media (orientation:landscape) and (max-height:500px){.rb{width:66px;height:66px}#bJump{bottom:calc(var(--sab) + 20px)}#bFly{bottom:calc(var(--sab) + 96px)}#joy{bottom:calc(var(--sab) + 16px)}}
 @media (pointer:fine){#joy,.rb{display:none}}
+/* 01.12 разговоры как в Роблоксе: реплика облачком над головой, печатается по буквам; ответы — кнопки снизу */
+.bub span{position:relative}
+.bub.talk span::after{content:"";position:absolute;left:50%;bottom:-9px;margin-left:-7px;border:7px solid transparent;border-top-color:var(--ink);border-bottom:0}
+.bub.big{z-index:2}
+.bub.big span{max-width:min(74vw,330px);padding:9px 14px;border-radius:16px;font:700 15px/1.35 var(--text);text-align:left;white-space:pre-line}
+.bub.big b{font-size:12px}
+#dlg.iw{background:transparent}
+#dlg.iw .dt{display:none}
+#dlg.iw .dw{background:rgba(255,250,238,.94)}
+.dopt{animation:dpop .28s ease-out both}
+@keyframes dpop{from{opacity:0;transform:translateY(8px) scale(.96)}to{opacity:1;transform:none}}
+.da.keys{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.da.keys .dopt{justify-content:center;padding:12px 6px;font-size:13px}
+.da.keys .dopt i{display:none}
+.da.keys .dopt:nth-child(n+9){grid-column:span 2}
+.da.keys .dopt:last-child{grid-column:1/-1}
 </style>
 </head>
 <body>
@@ -233,7 +249,7 @@ const BI = { OCEAN: 0, BEACH: 1, SNOW: 2, TAIGA: 3, FOREST: 4, AUTUMN: 5, CHERRY
 
 async function loadMap() {
   loadStage("Читаю зерно мира…", .04);
-  const r = await fetch("assets/zemlya/map.bin?v=20261130-2313");
+  const r = await fetch("assets/zemlya/map.bin?v=20261201-0004");
   if (!r.ok) throw new Error("карта мира не загрузилась (" + r.status + ")");
   const buf = await r.arrayBuffer();
   loadStage("Рисую карту…", .12);
@@ -389,6 +405,7 @@ function treeOf(gx, gz) {
   if (b === BI.SNOW && h > 150) return null;
   if (nearVillage(x, z, 58) && hash2(gx, gz, 14) > .15) return null;
   if (inPlot(x, z, 4)) return null;                     // участки дома и загадок — без деревьев
+  { const hp = PLOTS.home; if (x > hp.x - 10 && x < hp.x + hp.s + 10 && z > hp.z - 10 && z < hp.z + hp.s + 10) return null; }   // у дома 10 кубиков простора: видно даль (01.12)
   const q = hash2(gx, gz, 15);
   let t;
   switch (b) {
@@ -584,19 +601,24 @@ function buildWell(v, put) {
 /* ══════ 12_plots.js ══════ */
 /* Участки: наш дом (папа, Люда, Чинк) у «Деревни у реки» и четыре площадки загадок. Земля под ними выравнивается
    при загрузке (до фоновых строителей), деревья там не растут. Дом строится кубиками в кусках (buildPlots идёт и в фоне),
-   а загадки — отдельными предметами (57_puzzles.js): задания от папы и Люды появляются только после разговора. */
+   а загадки — отдельными предметами (57_puzzles.js): задания от папы и Люды появляются только после разговора.
+   01.12 (Андрей: «улучши наш дом, увеличь, более детально продумай убранство и взаимодействие с предметами»):
+   участок 36×36, дом 18×14 с комнатами — кухня-столовая, гостиная с камином и пианино, спальня папы и Люды,
+   своя комната девочки; во дворе веранда, бассейн, огород, дуб со скамейкой, качели, батут, будка Чинка. */
 const PLOTS = {
-  home: { x: 929, z: 1131, s: 26, y: 48, n: "Наш дом", k: "home" },
+  home: { x: 919, z: 1121, s: 36, y: 48, n: "Наш дом", k: "home" },
   desert: { x: 1230, z: 1248, s: 20, y: 52, n: "Песчаный храм", k: "quest" },
   cherry: { x: 868, z: 1202, s: 18, y: 50, n: "Зеркальный сад", k: "quest" },
   fall: { x: 1174, z: 962, s: 18, y: 51, n: "Загадка водопада", k: "puzzle" },
   snow: { x: 1124, z: 404, s: 18, y: 63, n: "Ледяная загадка", k: "puzzle" },
 };
-/* план дома (клетки от угла участка: i — на восток, j — на юг) */
+/* план дома (клетки от угла участка: i — на восток, j — на юг). Стены внутри: [i0, j0, i1, j1, проёмы [[i, j], …]] */
 const HL = {
-  house: { i: 2, j: 2, w: 11, d: 10 }, door: [12, 7],
-  pool: { i: 15, j: 15, w: 7, d: 5 }, deck: { i: 14, j: 2, w: 9, d: 9 },
-  rows: [16, 18, 20], bed2: 22, rowI: [3, 10], gate: [25, 11, 3], tree: [21, 8],
+  house: { i: 3, j: 3, w: 18, d: 14, h: 5 }, door: [20, 9, 2],
+  walls: [[4, 9, 11, 9, [[6, 9], [10, 9]]], [8, 10, 8, 15, []], [12, 4, 12, 15, [[12, 6], [12, 7], [12, 11]]]],
+  rooms: { kitchen: [4, 4, 11, 8], bed: [4, 10, 7, 15], kid: [9, 10, 11, 15], living: [13, 4, 19, 15] },
+  pool: { i: 23, j: 20, w: 8, d: 6 }, deck: { i: 22, j: 3, w: 9, d: 5 },
+  rows: [20, 22, 24], bed2: 26, rowI: [4, 12], gate: [35, 9, 3], tree: [16, 21], path: [9, 10],
 };
 function inPlot(x, z, pad) {
   for (const k in PLOTS) {
@@ -615,7 +637,7 @@ function inPuzzle(x, z) {
 }
 /* выровнять землю участков, вырыть бассейн, проложить тропинку от калитки к деревне (правит карту в памяти) */
 function plotsApply() {
-  const S = MAP.size, H = MAP.H, W = MAP.W, B = MAP.B, M = 7;
+  const S = MAP.size, H = MAP.H, W = MAP.W, B = MAP.B, M = 9;
   for (const k in PLOTS) {
     const p = PLOTS[k];
     for (let z = p.z - M; z < p.z + p.s + M; z++) for (let x = p.x - M; x < p.x + p.s + M; x++) {
@@ -642,34 +664,65 @@ function plotsApply() {
     }
   }
   // места на карте и подписи
-  MAP.meta.places.push({ n: h.n, k: "home", x: h.x + 13, z: h.z + 13 });
+  MAP.meta.places.push({ n: h.n, k: "home", x: h.x + 18, z: h.z + 18 });
   for (const k of ["fall", "snow"]) { const p = PLOTS[k]; MAP.meta.places.push({ n: p.n, k: p.k, x: p.x + 9, z: p.z + 9 }); }
 }
-/* дом кубиками: забор, дом с окнами, кухня, полки, настил, дорожка для пробежки, бассейн с бортиком, грядки, дуб */
+/* дом кубиками: забор, дом с комнатами и большими окнами, веранда, дорожки, бассейн с бортиком, грядки, дуб.
+   Мебель, качели, батут, будка — предметами (58_family.js, 58b_dom.js). Идёт и в фоновых строителях — только HL и ID. */
 function buildPlots(put, x0, z0, X1, Z1) {
   const p = PLOTS.home;
   if (p.x > X1 + 6 || p.x + p.s < x0 - 6 || p.z > Z1 + 6 || p.z + p.s < z0 - 6) return;
-  const X = p.x, Z = p.z, Y = p.y;
+  const X = p.x, Z = p.z, Y = p.y, S = p.s;
   const at = (i, j, k, id, hard) => put(X + i, Y + k, Z + j, id, 0, hard ? 1 : 0);
-  const S = p.s;
-  // забор с калиткой на восток
+  // забор с калиткой на восток, фонари у калитки
   for (let t = 0; t < S; t++) for (const [i, j] of [[t, 0], [t, S - 1], [0, t], [S - 1, t]]) {
     if (i === S - 1 && j >= HL.gate[1] && j < HL.gate[1] + HL.gate[2]) continue;
     at(i, j, 0, ID.post, 1);
   }
   at(S - 1, HL.gate[1] - 1, 1, ID.lantern, 1); at(S - 1, HL.gate[1] + HL.gate[2], 1, ID.lantern, 1);
-  // дорожки: круг для пробежки и к калитке
+  // дорожки: круг для пробежки, от калитки к двери, к бассейну
   for (let t = 1; t < S - 1; t++) for (const [i, j] of [[t, 1], [t, S - 2], [1, t], [S - 2, t]]) at(i, j, -1, ID.path, 1);
-  for (let i = 13; i < S - 1; i++) for (let j = HL.gate[1]; j < HL.gate[1] + HL.gate[2]; j++) at(i, j, -1, ID.path, 1);
-  // настил
+  for (let i = HL.house.i + HL.house.w; i < S - 1; i++) for (const j of HL.path) at(i, j, -1, ID.path, 1);
+  for (let j = 11; j < HL.pool.j - 1; j++) at(26, j, -1, ID.path, 1);
+  // веранда
   const D = HL.deck;
   for (let i = D.i; i < D.i + D.w; i++) for (let j = D.j; j < D.j + D.d; j++) at(i, j, -1, ID.planks, 1);
-  // дом
-  const Hh = HL.house;
-  buildHouse({ x: X + Hh.i, z: Z + Hh.j, w: Hh.w, d: Hh.d, y: Y, dx: 1, dz: 0, st: 2, fl: 1 }, put);
-  at(3, 3, 0, 0, 1); at(4, 3, 0, 0, 1);                                    // кровать будет своя
-  at(9, 3, 0, ID.planks, 1); at(10, 3, 0, ID.planks, 1);                   // кухонный стол у печки
-  at(9, 3, 1, ID.lantern, 1);
+  // дом: пол, стены со светлой штукатуркой и тёмными балками, окна по 2 клетки в 3 ряда, двойная дверь
+  const Hh = HL.house, hi = Hh.i, hj = Hh.j, W = Hh.w, Dd = Hh.d, WH = Hh.h;
+  const dI = HL.door[0], dJ = HL.door[1], dN = HL.door[2];
+  for (let i = hi; i < hi + W; i++) for (let j = hj; j < hj + Dd; j++) {
+    const edge = i === hi || j === hj || i === hi + W - 1 || j === hj + Dd - 1;
+    const corner = (i === hi || i === hi + W - 1) && (j === hj || j === hj + Dd - 1);
+    at(i, j, -1, edge ? ID.cobble : (i > 12 && i < 20 && j > 4 && j < 15 ? ID.dark_planks : ID.planks), 1);
+    for (let k = 0; k < WH + 3; k++) at(i, j, k, 0, 1);                    // внутри — пусто до крыши
+    if (!edge) continue;
+    for (let k = 0; k < WH; k++) {
+      let b = corner ? ID.dark_planks : ID.plaster;
+      if (!corner && (k === 0 || k === WH - 1)) b = ID.dark_planks;
+      const along = (i === hi || i === hi + W - 1) ? j - hj : i - hi;
+      if (!corner && k >= 1 && k <= 3 && along % 4 !== 0 && along % 4 !== 3 && along > 1 && along < (i === hi || i === hi + W - 1 ? Dd : W) - 2) b = ID.glass;
+      if (i === dI && j >= dJ && j < dJ + dN && k < 3) b = 0;
+      at(i, j, k, b, 1);
+    }
+  }
+  // внутренние стены с проёмами
+  for (const [i0, j0, i1, j1, op] of HL.walls) for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) {
+    const open = op.some((q) => q[0] === i && q[1] === j);
+    for (let k = 0; k < WH; k++) at(i, j, k, open && k < 3 ? 0 : k === WH - 1 ? ID.dark_planks : ID.plaster, 1);
+  }
+  // потолок-балки и крыша: скат вдоль длинной стороны, с навесом
+  for (let k = 0; ; k++) {
+    const a = hj - 1 + k, b = hj + Dd - k;
+    if (a > b) break;
+    for (let i = hi - 1; i <= hi + W; i++) {
+      for (const q of a === b ? [a] : [a, b]) at(i, q, WH + k, ID.roof, 1);
+      if (i === hi || i === hi + W - 1) for (let q = a + 1; q < b; q++) at(i, q, WH + k, k === 2 && Math.abs(q - (hj + Dd / 2 - .5)) < 1 ? ID.glass : ID.plaster, 1);   // фронтоны с окошком
+    }
+  }
+  // труба камина (камин в гостиной у южной стены)
+  for (let k = 0; k < WH + 9; k++) at(15, hj + Dd - 1, k, k < WH ? ID.cobble : ID.cobble, 1);
+  // фонари у двери снаружи
+  at(dI + 1, dJ - 1, 2, ID.lantern, 1); at(dI + 1, dJ + dN, 2, ID.lantern, 1);
   // бассейн: дно плиткой, стенки и бортик
   const P = HL.pool;
   for (let i = P.i - 1; i <= P.i + P.w; i++) for (let j = P.j - 1; j <= P.j + P.d; j++) {
@@ -677,14 +730,15 @@ function buildPlots(put, x0, z0, X1, Z1) {
     if (inside) { at(i, j, -3, ID.wool_white, 1); continue; }
     at(i, j, -1, ID.cobble, 1); at(i, j, -2, ID.plaster, 1); at(i, j, -3, ID.plaster, 1);
   }
+  for (let i = P.i - 1; i <= P.i + P.w; i++) for (let j = P.j + P.d + 1; j <= P.j + P.d + 3; j++) at(i, j, -1, ID.planks, 1);   // настил у лежаков
   // грядки и клумба
   for (const r of HL.rows) for (let i = HL.rowI[0]; i <= HL.rowI[1]; i++) {
     at(i, r, -1, ID.farmland, 1);
-    if (r === HL.rows[1] && i > 7) at(i, r, 0, ID.pumpkin, 0); else at(i, r, 0, ID.crop, 0);
+    if (r === HL.rows[1] && i > 8) at(i, r, 0, ID.pumpkin, 0); else at(i, r, 0, ID.crop, 0);
   }
   for (let i = HL.rowI[0]; i <= HL.rowI[1]; i++) at(i, HL.bed2, -1, ID.podzol, 1);
   // столбы бельевой верёвки
-  at(14, 13, 0, ID.post, 1); at(14, 13, 1, ID.post, 1); at(18, 13, 0, ID.post, 1); at(18, 13, 1, ID.post, 1);
+  for (const i of [22, 27]) { at(i, 13, 0, ID.post, 1); at(i, 13, 1, ID.post, 1); }
   // дуб у скамейки
   buildTree({ x: X + HL.tree[0], y: Y, z: Z + HL.tree[1], t: "oak", s: 4242 }, put);
 }
@@ -1993,6 +2047,8 @@ function grassPatch(px, pz) {
     const h = hAt(x, z), w = wAt(x, z);
     if (w > h) continue;
     if (inPuzzle(x, z)) continue;                         // на площадках загадок трава не прячет рычаги и плиты
+    const hp = PLOTS.home, yard = x >= hp.x && x < hp.x + hp.s && z >= hp.z && z < hp.z + hp.s;   // во дворе — стриженый газон (01.12)
+    if (yard) d *= .2;
     // на что ставить: только трава/сухая трава/подзол сверху и пусто над ней
     const c = CH.map.get(ckey(Math.floor(x / CS), Math.floor(z / CS)));
     let top;
@@ -2005,15 +2061,15 @@ function grassPatch(px, pz) {
       if (r > d) continue;
       let lay = top === ID.drygrass ? L.g_dry : top === ID.podzol ? L.g_fern : L.g_blade;
       const fr = hash2(x, z, 60 + k);
-      let tall = .55 + hash2(x, z, 70 + k) * .55, tint = 255;
-      if (b === BI.MEADOW && fr < .26) { lay = [L.fl_red, L.fl_yellow, L.fl_blue, L.fl_white, L.fl_purple][Math.floor(fr / .26 * 5)]; tall = .6 + fr * .6; }   // луг в цветах, как в ролике
+      let tall = (.5 + hash2(x, z, 70 + k) * .4) * (yard ? .6 : 1), tint = 255;   // трава не выше 0,9 — не закрывает вид (Андрей 30.11)
+      if (b === BI.MEADOW && fr < .26) { lay = [L.fl_red, L.fl_yellow, L.fl_blue, L.fl_white, L.fl_purple][Math.floor(fr / .26 * 5)]; tall = (.55 + fr * .6) * (yard ? .6 : 1); }   // луг в цветах, как в ролике
       else if (b === BI.CHERRY && fr < .08) { lay = L.fl_pink; tall = .65; }
       else if ((b === BI.FOREST || b === BI.AUTUMN || b === BI.STEPPE) && fr < .06) { lay = fr < .02 ? L.fl_white : L.fl_yellow; tall = .6; }
       else if (b === BI.AUTUMN && fr > .7) tint = 235;
       if (b === BI.STEPPE && top === ID.grass) lay = L.g_blade;
       const ox = x + .2 + hash2(x, z, 80 + k) * .6, oz = z + .2 + hash2(x, z, 90 + k) * .6, a = hash2(x, z, 100 + k) * Math.PI;
       const ca = Math.cos(a) * .5, sa = Math.sin(a) * .5;
-      const root = Math.round(tint * .55);                 // у корней пучок темнее — трава «сидит» в земле, а не наклеена
+      const root = Math.round(tint * (yard ? .88 : .55));  // у корней пучок темнее — трава «сидит» в земле; во дворе низкая — почти без тени, иначе тёмные крестики (01.12)
       for (const [dx, dz] of [[ca, sa], [-sa, ca]]) {
         const i0 = vb.v(ox - dx, h, oz - dz, 0, 1, 0, 0, 0, lay, root), i1 = vb.v(ox + dx, h, oz + dz, 0, 1, 0, 1, 0, lay, root);
         const i2 = vb.v(ox + dx, h + tall, oz + dz, 0, 1, 0, 1, 1, lay, tint), i3 = vb.v(ox - dx, h + tall, oz - dz, 0, 1, 0, 0, 1, lay, tint);
@@ -2104,8 +2160,26 @@ function figMat(color, kind) {
 }
 const _hex = (c) => "#" + new THREE.Color(c).getHexString();
 /* лицо 96×96: o.skin, o.eye, o.brow, o.lips, o.blush, o.stubble, o.hairC, o.bangs (чёлка) */
+/* мимика (Андрей 01.12: «улучшить… мимику»): ex = { e: глаза open|closed|happy|wide|half, m: рот smile|open|o|grin|flat|sad|talk2,
+   b: брови 0 | 1 удивлённо | -1 хмуро | 2 грустно, lx: взгляд в сторону −1…1 }. Лицо перерисовывается только когда выражение сменилось. */
 function faceMat(o) {
-  const [c, x] = _cv(96), S = (v) => v * 96 / 64;
+  const [c, x] = _cv(96);
+  faceDraw(x, o, {});
+  const t = _ctex(c, true);
+  const m = _softEdges(new THREE.MeshLambertMaterial({ map: t }));
+  m.userData.face = { x, t, o, key: "" };
+  return m;
+}
+function faceSet(m, ex) {
+  const F = m && m.userData.face; if (!F) return;
+  const key = (ex.e || "") + (ex.m || "") + (ex.b || 0) + (ex.lx ? Math.round(ex.lx * 2) : 0);
+  if (key === F.key) return;
+  F.key = key; faceDraw(F.x, F.o, ex); F.t.needsUpdate = true;
+}
+function faceDraw(x, o, ex) {
+  const S = (v) => v * 96 / 64;
+  const E = ex.e || "open", Mo = ex.m || "smile", Br = ex.b || 0, lx = ex.lx || 0;
+  x.clearRect(0, 0, 96, 96);
   const sk = new THREE.Color(o.skin);
   // кожа: светлее к середине
   const g = x.createRadialGradient(48, 52, 6, 48, 50, 70);
@@ -2113,24 +2187,48 @@ function faceMat(o) {
   x.fillStyle = g; x.fillRect(0, 0, 96, 96);
   if (o.stubble) { x.fillStyle = _hex(o.stubble); x.globalAlpha = .55; x.fillRect(0, S(46), 96, 96); x.globalAlpha = 1; x.fillStyle = _hex(sk); x.fillRect(S(24), S(46), S(16), S(4)); }
   const eye = (cx) => {
-    const ey = S(33);
-    x.fillStyle = "#fbfbf8"; x.fillRect(cx - S(6), ey - S(5), S(12), S(10));               // белок
-    x.fillStyle = _hex(o.eye); x.fillRect(cx - S(4), ey - S(5), S(8), S(10));               // радужка
-    x.fillStyle = _hex(new THREE.Color(o.eye).multiplyScalar(1.35)); x.fillRect(cx - S(4), ey + S(1.5), S(8), S(3.5));   // светлее книзу
-    x.fillStyle = _hex(new THREE.Color(o.eye).multiplyScalar(.35)); x.fillRect(cx - S(2), ey - S(3), S(4), S(6));        // зрачок
-    x.fillStyle = "#ffffff"; x.fillRect(cx - S(3.5), ey - S(4.2), S(2.6), S(2.6)); x.fillRect(cx + S(1.6), ey + S(1.8), S(1.3), S(1.3));   // блики
-    x.fillStyle = "#1c1420"; x.fillRect(cx - S(6.5), ey - S(6.8), S(13), S(1.8));          // ресницы над глазом
-    if (o.lashes) { const out = cx < S(32) ? -1 : 1; x.fillRect(cx + out * S(5.5) - (out < 0 ? S(2) : 0), ey - S(8.3), S(2.5), S(2)); }
-    x.globalAlpha = .35; x.fillRect(cx - S(5), ey + S(5), S(10), S(1)); x.globalAlpha = 1;   // нижнее веко
-    x.fillStyle = _hex(o.brow); x.fillRect(cx - S(6), ey - S(12), S(12), S(2.2));          // бровь
+    const ey = S(33), left = cx < S(32);
+    const bw = Br === 1 ? -2.5 : 0;                                                         // удивлённо — брови выше
+    x.fillStyle = _hex(o.brow);
+    if (Br === -1) { x.save(); x.translate(cx, ey - S(11)); x.rotate(left ? .3 : -.3); x.fillRect(-S(6), -S(1.1), S(12), S(2.4)); x.restore(); }
+    else if (Br === 2) { x.save(); x.translate(cx, ey - S(11.5)); x.rotate(left ? -.32 : .32); x.fillRect(-S(6), -S(1.1), S(12), S(2.2)); x.restore(); }
+    else x.fillRect(cx - S(6), ey - S(12) + S(bw), S(12), S(2.2));                         // бровь
+    if (E === "closed" || E === "happy") {                                                  // закрытые: дуга ресниц; довольные — дуга вверх
+      x.fillStyle = "#1c1420";
+      for (let k = -6; k <= 6; k++) { const yy = E === "happy" ? -Math.cos(k / 6 * 1.4) * 2.6 + 1 : Math.cos(k / 6 * 1.3) * 1.4; x.fillRect(cx + S(k) - S(.6), ey + S(yy), S(1.4), S(1.7)); }
+      return;
+    }
+    const top = E === "half" ? -1.5 : E === "wide" ? -6.5 : -5, bot = E === "wide" ? 5.5 : 5;
+    x.fillStyle = "#fbfbf8"; x.fillRect(cx - S(6), ey + S(top), S(12), S(bot - top));       // белок
+    const px = lx * 1.6;
+    x.fillStyle = _hex(o.eye); x.fillRect(cx - S(4) + S(px), ey + S(top), S(8), S(bot - top));   // радужка
+    x.fillStyle = _hex(new THREE.Color(o.eye).multiplyScalar(1.35)); x.fillRect(cx - S(4) + S(px), ey + S(1.5), S(8), S(3.5));   // светлее книзу
+    x.fillStyle = _hex(new THREE.Color(o.eye).multiplyScalar(.35)); x.fillRect(cx - S(2) + S(px), ey + S(Math.max(top + 1.5, -3)), S(4), S(E === "wide" ? 4.5 : 6));   // зрачок
+    if (E !== "half") { x.fillStyle = "#ffffff"; x.fillRect(cx - S(3.5) + S(px), ey + S(top + .8), S(2.6), S(2.6)); x.fillRect(cx + S(1.6) + S(px), ey + S(1.8), S(1.3), S(1.3)); }   // блики
+    x.fillStyle = "#1c1420"; x.fillRect(cx - S(6.5), ey + S(top - 1.8), S(13), S(1.8));      // ресницы над глазом
+    if (o.lashes) { const out = left ? -1 : 1; x.fillRect(cx + out * S(5.5) - (out < 0 ? S(2) : 0), ey + S(top - 3.3), S(2.5), S(2)); }
+    x.globalAlpha = .35; x.fillRect(cx - S(5), ey + S(bot), S(10), S(1)); x.globalAlpha = 1;   // нижнее веко
   };
   eye(S(20)); eye(S(44));
   x.fillStyle = _hex(sk.clone().multiplyScalar(.86)); x.fillRect(S(30), S(38), S(4), S(6));   // нос — тенью
   x.fillStyle = _hex(sk.clone().multiplyScalar(1.08)); x.fillRect(S(31), S(38), S(1.5), S(4));
-  // рот — улыбка
-  x.fillStyle = _hex(o.lips || 0xb86a5a);
-  x.fillRect(S(26), S(49), S(12), S(2.2)); x.fillRect(S(24), S(47.5), S(2.5), S(2.2)); x.fillRect(S(37.5), S(47.5), S(2.5), S(2.2));
-  if (o.blush) { x.fillStyle = _hex(o.blush); x.globalAlpha = .55; x.fillRect(S(10), S(42), S(9), S(4)); x.fillRect(S(45), S(42), S(9), S(4)); x.globalAlpha = 1; }
+  // рот: улыбка, открытый (говорит), «о», широкая улыбка с зубами, ровный, грустный
+  const lip = _hex(o.lips || 0xb86a5a), inn = "#5a2028";
+  x.fillStyle = lip;
+  if (Mo === "open" || Mo === "talk2") {
+    const hgt = Mo === "open" ? 4.5 : 3;
+    x.fillRect(S(25), S(47.5), S(14), S(1.6)); x.fillStyle = inn; x.fillRect(S(26), S(49), S(12), S(hgt));
+    x.fillStyle = "#e86a7a"; x.fillRect(S(28), S(49 + hgt - 1.6), S(8), S(1.6)); x.fillStyle = lip; x.fillRect(S(26), S(49 + hgt), S(12), S(1.4));
+  } else if (Mo === "o") {
+    x.fillRect(S(29), S(46.5), S(6), S(1.5)); x.fillRect(S(29), S(52.5), S(6), S(1.5)); x.fillRect(S(27.5), S(48), S(1.6), S(4.5)); x.fillRect(S(35), S(48), S(1.6), S(4.5));
+    x.fillStyle = inn; x.fillRect(S(29), S(48), S(6), S(4.5));
+  } else if (Mo === "grin") {
+    x.fillStyle = inn; x.fillRect(S(25), S(47), S(14), S(5)); x.fillStyle = "#ffffff"; x.fillRect(S(26), S(47), S(12), S(2));
+    x.fillStyle = lip; x.fillRect(S(23), S(45.5), S(3), S(2)); x.fillRect(S(38), S(45.5), S(3), S(2)); x.fillRect(S(25), S(52), S(14), S(1.6));
+  } else if (Mo === "flat") x.fillRect(S(26), S(49), S(12), S(2));
+  else if (Mo === "sad") { x.fillRect(S(26), S(48.5), S(12), S(2.2)); x.fillRect(S(24), S(50), S(2.5), S(2.2)); x.fillRect(S(37.5), S(50), S(2.5), S(2.2)); }
+  else { x.fillRect(S(26), S(49), S(12), S(2.2)); x.fillRect(S(24), S(47.5), S(2.5), S(2.2)); x.fillRect(S(37.5), S(47.5), S(2.5), S(2.2)); }
+  if (o.blush) { x.fillStyle = _hex(o.blush); x.globalAlpha = Mo === "grin" || E === "happy" ? .75 : .55; x.fillRect(S(10), S(42), S(9), S(4)); x.fillRect(S(45), S(42), S(9), S(4)); x.globalAlpha = 1; }
   if (o.bangs) {                                                                           // чёлка прядями
     const hc = new THREE.Color(o.hairC);
     for (let i = 0; i < 64; i += 2) {
@@ -2138,8 +2236,6 @@ function faceMat(o) {
       x.fillStyle = _hex(hc.clone().multiplyScalar(.8 + hash2(i, 4, 508) * .35)); x.fillRect(S(i), 0, S(2), S(len));
     }
   }
-  const t = _ctex(c, true);
-  return _softEdges(new THREE.MeshLambertMaterial({ map: t }));
 }
 /* перед кофты девочки: звезда и воротник */
 function shirtFront(top, top2) {
@@ -2178,7 +2274,17 @@ function figSkin(g, o) {
 function headFace(mesh, o) {
   const f = faceMat(o), s = mesh.material.isMeshLambertMaterial && !mesh.material.map ? figMat(mesh.material.color.getHex(), "skin") : mesh.material;
   mesh.material = [s, s, s, s, f, s];
-  mesh.userData.keep = 1;
+  mesh.userData.keep = 1; mesh.userData.faceMat = f;
+  return f;
+}
+/* живое лицо: моргает раз в 2–6 с, во время речи рот открывается по слогам; ex — чувство (смех, удивление, грусть…) */
+function faceLive(st, faceM, dt, talking, ex) {
+  st.bl = (st.bl == null ? 2 + Math.random() * 3 : st.bl) - dt;
+  if (st.bl < -.13) st.bl = 2 + Math.random() * 4;
+  const e = Object.assign({ e: "open", m: "smile", b: 0 }, ex || {});
+  if (st.bl < 0 && e.e !== "closed" && e.e !== "happy") e.e = "closed";
+  if (talking) { st.mt = (st.mt || 0) + dt; const ph = Math.floor(st.mt * 9) % 4; e.m = ph === 0 ? "open" : ph === 1 ? "talk2" : ph === 2 ? (e.m === "grin" ? "grin" : "flat") : "talk2"; }
+  faceSet(faceM, e);
 }
 
 /* ══════ 56_things.js ══════ */
@@ -2258,7 +2364,7 @@ function makeHuman(o) {
     bx(L, .21, .7, .23, o.pants, 0, -.35, 0); bx(L, .23, .13, .31, o.shoe, 0, -.72, .04); return L;
   };
   P.legL = leg(-.13); P.legR = leg(.13);
-  bx(body, .54, .58, .3, o.top, 0, 1.07, 0);
+  P.torso = bx(body, .54, .58, .3, o.top, 0, 1.07, 0);
   if (o.top2) bx(body, .56, .08, .32, o.top2, 0, .82, 0);
   if (o.cardigan) { bx(body, .06, .5, .02, o.top2 || 0xd8cdb8, 0, 1.08, .156); }
   const arm = (sx) => {
@@ -2269,7 +2375,7 @@ function makeHuman(o) {
   const head = new THREE.Group(); head.position.y = 1.6; body.add(head); P.head = head;
   const face = bx(head, .44, .44, .42, o.skin, 0, 0, 0);
   // глаза, брови, щёки, рот — картинкой на лице (55_look.js)
-  headFace(face, o);
+  P.faceM = headFace(face, o);
   if (o.stubble) { bx(head, .02, .2, .4, o.stubble, -.222, -.1, 0); bx(head, .02, .2, .4, o.stubble, .222, -.1, 0); }
   if (o.hair === "short") {                                // короткая стрижка, виски короче
     bx(head, .46, .09, .44, o.hairC, 0, .225, -.005); bx(head, .46, .2, .1, o.hairC, 0, .1, -.18);
@@ -2330,7 +2436,7 @@ function bubblesUpdate(dt, cam) {
     const d = b.pos.distanceTo(cam.position);
     _bv.copy(b.pos).project(cam);
     const vis = b.on && d < (b.txt ? 30 : 14) && _bv.z < 1 && Math.abs(_bv.x) < 1.1 && Math.abs(_bv.y) < 1.1 && !UI.mapOn;
-    b.e.style.display = vis ? "" : "none";
+    b.vis = vis; b.e.style.display = vis ? "" : "none";
     if (!vis) continue;
     b.e.style.transform = `translate(${((_bv.x + 1) / 2 * innerWidth).toFixed(1)}px,${((1 - _bv.y) / 2 * innerHeight).toFixed(1)}px) translate(-50%,-100%) scale(${clamp(9 / d, .7, 1.05).toFixed(2)})`;
   }
@@ -2754,68 +2860,83 @@ function puzzlesUpdate(dt) {
 
 /* ══════ 58_family.js ══════ */
 /* Наш дом: папа, Люда и собачка Чинк живут своей жизнью круглые сутки — спят, бегают, плавают, работают, читают,
-   готовят, едят вместе, смотрят телевизор, возятся в саду, играют с Чинком. К еде и телевизору можно присоединиться.
+   готовят, едят вместе, смотрят телевизор, играют на пианино, сидят у камина, возятся в саду, играют с Чинком.
    Часы семьи: если время суток «само идёт» — по солнцу; если время выбрано — свои часы бегут внутри этой части дня
-   (час игры = минута), поэтому дела всё время меняются. */
-const HOME = { g: null, npcs: [], dog: null, grid: null, clock: -1, win: null, near: false, tv: null, tvOn: 0, plates: null, shelf: {}, flowers: null, ball: null, greet: 0, laptop: null };
+   (час игры = минута), поэтому дела всё время меняются.
+   01.12 (Андрей: «улучши наш дом, увеличь… убранство и взаимодействие с предметами», «улучшить… физику движений, мимики»):
+   дом 18×14 с кухней-столовой, гостиной, спальней и детской (план — HL в 12_plots.js). Люди разгоняются и тормозят,
+   на бегу наклоняются вперёд, дышат, переносят вес, поворачивают голову к девочке, машут, кивают, хлопают, танцуют;
+   лицо живое — моргает, говорит, смеётся (faceLive, 55_look.js). Предметы, с которыми можно что-то делать, — 58b_dom.js. */
+const HOME = { g: null, npcs: [], dog: null, grid: null, clock: -1, win: null, near: false, tv: null, tvCh: 0, tvUser: 0, plates: null, shelf: {}, flowers: null, ball: null, greet: 0, laptop: null, chatT: 20, chatQ: [] };
+const PI = Math.PI;
 const SPOT = {
-  bedP: [3.5, 5.9, 0, "lie", .64], bedL: [4.5, 5.9, 0, "lie", .64],
-  sofa1: [6.6, 9.45, Math.PI, "sit", .45], sofa2: [7.5, 9.45, Math.PI, "sit", .45], sofa3: [8.4, 9.45, Math.PI, "sit", .45],
-  chairP: [16.5, 4.3, 0, "sit", .48], chairL: [17.5, 4.3, 0, "sit", .48], chairY: [16.5, 6.7, Math.PI, "sit", .48],
-  desk: [21.5, 4.5, Math.PI, "sit", .48], benchP: [19.5, 10.55, 0, "sit", .46], benchL: [20.5, 10.55, 0, "sit", .46],
-  stove: [10.0, 4.3, Math.PI, "stand"], gardenP: [5.5, 17.5, 0, "stand"], gardenL: [8.5, 19.5, Math.PI, "stand"],
-  yoga: [15.5, 8.0, Math.PI / 2, "stand"], laundry: [16.0, 14.1, Math.PI, "stand"], easel: [22.5, 7.3, Math.PI, "stand"],
-  lounger: [16.5, 22.8, 0, "lie", .44], ball: [6.0, 13.5, Math.PI / 2, "stand"],
-  dogbed: [9.5, 10.4, Math.PI, "dog"], dogtv: [7.4, 8.1, Math.PI, "dog"], dogbeg: [18.7, 5.5, -Math.PI / 2, "dog"],
+  bedP: [5.4, 13.5, PI, "lie", .64], bedL: [6.4, 13.5, PI, "lie", .64],
+  sofa1: [14.6, 8.45, PI, "sit", .45], sofa2: [15.5, 8.45, PI, "sit", .45], sofa3: [16.4, 8.45, PI, "sit", .45],
+  chairP: [5.5, 5.35, 0, "sit", .48], chairL: [6.5, 5.35, 0, "sit", .48], chairY: [6.5, 7.65, PI, "sit", .48],
+  desk: [18.7, 5.3, PI, "sit", .48], benchP: [15.5, 23.55, 0, "sit", .46], benchL: [16.5, 23.55, 0, "sit", .46],
+  stove: [9.5, 5.45, PI, "stand"], sink: [8.5, 5.45, PI, "stand"], gardenP: [6.5, 21.5, PI, "stand"], gardenL: [9.5, 23.5, PI, "stand"],
+  yoga: [24.5, 5.5, PI / 2, "stand"], laundry: [24.5, 14.2, PI, "stand"], easel: [29.5, 5.45, PI, "stand"],
+  lounger: [25.5, 29.0, 0, "lie", .44], lounger2: [28.5, 29.0, 0, "lie", .44], ball: [16.5, 31.0, PI, "stand"],
+  piano: [18.45, 13.0, PI / 2, "sit", .5], armchair: [17.4, 13.45, -.9, "sit", .45], kidbed: [11.4, 13.6, PI, "lie", .55],
+  dogbed: [13.6, 14.6, PI / 2, "dog"], dogtv: [15.5, 7.0, PI, "dog"], dogbeg: [8.5, 6.6, -PI / 2, "dog"], dogbowl: [10.5, 7.15, PI, "dog"],
 };
-const LOOP = { run: [[1.5, 1.5], [24.5, 1.5], [24.5, 24.5], [1.5, 24.5]], swim: [[15.8, 15.8], [21.2, 15.8], [21.2, 19.2], [15.8, 19.2]] };
-/* дела: где, как и что говорят */
+const LOOP = { run: [[1.5, 1.5], [34.5, 1.5], [34.5, 34.5], [1.5, 34.5]], swim: [[23.8, 20.8], [30.2, 20.8], [30.2, 25.2], [23.8, 25.2]] };
+/* дела: где, как и что говорят; f — лицо во время дела */
 const ACTS = {
-  sleep: { n: "спит", say: ["Хррр…", "Zzz…", "Ммм… завтра…"] },
-  run: { n: "бегает по дорожке", loop: "run", sp: 3.6, say: ["Ещё кружок!", "Фух, хорошо!", "Догоняй!"] },
-  walkdog: { n: "гуляет с Чинком", loop: "run", sp: 1.35, say: ["Чинк, рядом!", "Какой вечер хороший", "Не убегай, малыш"] },
-  swim: { n: "плавает в бассейне", loop: "swim", sp: 1.0, say: ["Вода — супер!", "Буль-буль!", "Ныряй к нам!"] },
-  eat: { n: "ест за столом", say: ["Очень вкусно!", "Передай, пожалуйста, хлеб", "Чинк, у тебя своя миска!", "Ммм, объедение"] },
-  work: { n: "работает за ноутбуком", say: ["Так, ещё одно письмо…", "Почти готово", "Хм, интересно…"] },
-  garden: { n: "работает в саду", say: ["Кабачки растут!", "Ещё грядочку прополю", "Скоро урожай"] },
-  ball: { n: "играет с Чинком в мячик", say: ["Чинк, апорт!", "Лови!", "Молодец, неси!"] },
-  read: { n: "читает книгу", say: ["Какая интересная глава…", "Ещё страничку", "Ого, вот это поворот"] },
-  readsofa: { n: "читает на диване", say: ["Тихий вечер…", "Ещё страничку", "Хорошая книга"] },
-  readbench: { n: "читает под дубом", say: ["Как тут тенисто", "Ещё страничку", "Хорошая книга"] },
+  sleep: { n: "спит", say: ["Хррр…", "Zzz…", "Ммм… завтра…"], f: { e: "closed", m: "flat" } },
+  run: { n: "бегает по дорожке", loop: "run", sp: 3.4, say: ["Ещё кружок!", "Фух, хорошо!", "Догоняй!", "Раз-два, раз-два!"], f: { e: "open", m: "o" } },
+  walkdog: { n: "гуляет с Чинком", loop: "run", sp: 1.3, say: ["Чинк, рядом!", "Какой вечер хороший", "Не убегай, малыш", "Смотри, светлячки!"] },
+  swim: { n: "плавает в бассейне", loop: "swim", sp: 1.0, say: ["Вода — супер!", "Буль-буль!", "Ныряй к нам!", "Я дельфин!"], f: { e: "happy", m: "grin" } },
+  eat: { n: "ест за столом", say: ["Очень вкусно!", "Передай, пожалуйста, хлеб", "Чинк, у тебя своя миска!", "Ммм, объедение", "Кому добавки?"] },
+  work: { n: "работает за ноутбуком", say: ["Так, ещё одно письмо…", "Почти готово", "Хм, интересно…", "Где же эта кнопка…"], f: { e: "open", m: "flat" } },
+  garden: { n: "работает в саду", say: ["Кабачки растут!", "Ещё грядочку прополю", "Скоро урожай", "Ух, какой червяк!"] },
+  ball: { n: "играет с Чинком в мячик", say: ["Чинк, апорт!", "Лови!", "Молодец, неси!", "Вот это прыжок!"], f: { e: "happy", m: "grin" } },
+  read: { n: "читает книгу", say: ["Какая интересная глава…", "Ещё страничку", "Ого, вот это поворот"], f: { e: "half", m: "smile" } },
+  readsofa: { n: "читает на диване", say: ["Тихий вечер…", "Ещё страничку", "Хорошая книга"], f: { e: "half", m: "smile" } },
+  readbench: { n: "читает под дубом", say: ["Как тут тенисто", "Ещё страничку", "Хорошая книга"], f: { e: "half", m: "smile" } },
+  readfire: { n: "читает у камина", say: ["Как уютно трещат дрова", "Тепло-тепло…", "Ещё одна глава — и спать"], f: { e: "half", m: "smile" } },
   tv: { n: "смотрит телевизор", say: ["Ха-ха!", "Ой, что сейчас будет!", "Чуть-чуть посмотрим — и хватит"] },
-  cook: { n: "готовит на кухне", say: ["Скоро будем кушать!", "Щепотку соли…", "Пахнет вкусно, да?"] },
+  cook: { n: "готовит на кухне", say: ["Скоро будем кушать!", "Щепотку соли…", "Пахнет вкусно, да?", "Где моя поварёшка?"] },
+  dishes: { n: "моет посуду", say: ["Чистота — залог здоровья!", "Тарелочка, ещё тарелочка…", "Ля-ля-ля…"] },
   water: { n: "поливает грядки", say: ["Пейте, мои хорошие", "Какие помидорки!", "Ещё лейку принесу"] },
   garden2: { n: "работает в саду вместе с папой", say: ["Вместе быстрее!", "Посмотри, какая тыква!", "Поливай слева"] },
-  yoga: { n: "делает зарядку", say: ["Вдох… выдох…", "Потягушки!", "Как приятно"] },
+  yoga: { n: "делает зарядку", say: ["Вдох… выдох…", "Потягушки!", "Как приятно"], f: { e: "closed", m: "smile" } },
   laundry: { n: "развешивает бельё", say: ["Пока солнышко — высохнет", "Вот и прищепки", "Красота"] },
-  draw: { n: "рисует картину", say: ["Добавлю немного неба…", "Нравится?", "Ещё облачко"] },
-  sunbathe: { n: "загорает у бассейна", say: ["Солнышко греет…", "Как хорошо", "Ммм, лето"] },
-  tea: { n: "пьёт чай под дубом", say: ["Чай с мятой — лучший", "Какой закат", "Тихо-тихо…"] },
+  draw: { n: "рисует картину", say: ["Добавлю немного неба…", "Нравится?", "Ещё облачко"], f: { e: "open", m: "smile", lx: .4 } },
+  sunbathe: { n: "загорает у бассейна", say: ["Солнышко греет…", "Как хорошо", "Ммм, лето"], f: { e: "closed", m: "smile" } },
+  tea: { n: "пьёт чай под дубом", say: ["Чай с мятой — лучший", "Какой закат", "Тихо-тихо…"], f: { e: "half", m: "smile" } },
+  piano: { n: "играет на пианино", say: ["До-ре-ми…", "Слушай, какая мелодия!", "Ой, не та нотка 😅"], f: { e: "closed", m: "smile" } },
   talk: { n: "разговаривает с тобой", say: [] },
 };
 const SCHED = {
-  P: [[0, "sleep"], [7, "run"], [7.75, "swim"], [8.3, "eat"], [9.1, "work"], [11, "garden"], [12, "ball"], [13, "eat"], [13.9, "read"], [15, "work"], [17, "garden"], [18, "swim"], [19, "eat"], [20, "tv"], [20.8, "walkdog"], [21.5, "readsofa"], [22.6, "sleep"]],
-  L: [[0, "sleep"], [7.4, "yoga"], [7.9, "cook"], [8.3, "eat"], [9.1, "water"], [10, "laundry"], [10.8, "walkdog"], [11.6, "readbench"], [12.3, "cook"], [13, "eat"], [13.9, "swim"], [14.8, "draw"], [16, "sunbathe"], [17, "garden2"], [18, "cook"], [19, "eat"], [20, "tv"], [20.8, "tea"], [21.5, "readsofa"], [23, "sleep"]],
+  P: [[0, "sleep"], [6.9, "run"], [7.6, "swim"], [8.2, "eat"], [9, "work"], [10.8, "garden"], [11.8, "ball"], [13, "eat"], [13.8, "read"], [14.8, "work"], [17, "garden"], [18, "swim"], [19, "eat"], [19.7, "dishes"], [20.2, "tv"], [21, "walkdog"], [21.7, "readsofa"], [22.6, "sleep"]],
+  L: [[0, "sleep"], [7.4, "yoga"], [7.9, "cook"], [8.2, "eat"], [9, "water"], [10, "laundry"], [10.8, "walkdog"], [11.6, "readbench"], [12.3, "cook"], [13, "eat"], [13.8, "swim"], [14.7, "draw"], [16, "sunbathe"], [17, "garden2"], [18, "cook"], [19, "eat"], [19.7, "piano"], [20.2, "tv"], [21, "tea"], [21.7, "readfire"], [23, "sleep"]],
 };
 const SPOT_OF = {
-  P: { sleep: "bedP", eat: "chairP", work: "desk", garden: "gardenP", ball: "ball", read: "benchP", readsofa: "sofa1", tv: "sofa1" },
-  L: { sleep: "bedL", eat: "chairL", cook: "stove", water: "gardenL", garden2: "gardenL", yoga: "yoga", laundry: "laundry", readbench: "benchL", tea: "benchL", draw: "easel", sunbathe: "lounger", readsofa: "sofa2", tv: "sofa2" },
+  P: { sleep: "bedP", eat: "chairP", work: "desk", garden: "gardenP", ball: "ball", read: "benchP", readsofa: "sofa1", tv: "sofa1", dishes: "sink" },
+  L: { sleep: "bedL", eat: "chairL", cook: "stove", water: "gardenL", garden2: "gardenL", yoga: "yoga", laundry: "laundry", readbench: "benchL", tea: "benchL", draw: "easel", sunbathe: "lounger", readsofa: "sofa2", tv: "sofa2", piano: "piano", readfire: "armchair" },
 };
+/* папа и Люда болтают между собой, когда рядом (как в Роблоксе — живой фон) */
+const PAIRS = [
+  ["P", "Люд, ты не видела мои очки?", "Они у тебя на голове 😄"], ["L", "Что приготовить на ужин?", "Блинчики! С вареньем!"],
+  ["P", "Слышишь? Кукушка!", "Раз, два, три… долго-долго жить будем 😊"], ["L", "Смотри, какое облако — как Чинк!", "Точно! Даже уши похожи"],
+  ["P", "Надо бы забор покрасить", "Давай в голубой? Под цвет бассейна"], ["L", "Чинк опять стащил носок", "Ну он же коллекционер 😄"],
+  ["P", "Завтра будет солнечно", "Ура, тогда устроим пикник!"], ["L", "Ты закрыл калитку?", "Конечно! Ну… почти 😅"],
+  ["P", "Кто съел последнее печенье?", "Не знаю… Чинк, это ты?"], ["L", "Пойдём вечером смотреть на звёзды?", "Обязательно, я возьму плед"],
+];
 const hw = (lx, lz) => [PLOTS.home.x + lx, PLOTS.home.z + lz];
 
-/* ── сетка проходимости двора (клетки 26×26) ── */
+/* ── сетка проходимости двора (клетки 36×36): 0 — можно, 1 — стена, забор, мебель, 2 — бассейн ── */
 function homeGrid() {
   const S = PLOTS.home.s, G = new Uint8Array(S * S), set = (i, j, v) => { if (i >= 0 && j >= 0 && i < S && j < S) G[j * S + i] = v; };
   for (let t = 0; t < S; t++) { set(t, 0, 1); set(t, S - 1, 1); set(0, t, 1); set(S - 1, t, 1); }
   for (let j = HL.gate[1]; j < HL.gate[1] + HL.gate[2]; j++) set(S - 1, j, 0);
   const Hh = HL.house;
   for (let i = Hh.i; i < Hh.i + Hh.w; i++) for (let j = Hh.j; j < Hh.j + Hh.d; j++) if (i === Hh.i || j === Hh.j || i === Hh.i + Hh.w - 1 || j === Hh.j + Hh.d - 1) set(i, j, 1);
-  set(HL.door[0], HL.door[1], 0);
-  const R2 = (i0, j0, i1, j1, v) => { for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) set(i, j, v); };
-  R2(3, 3, 4, 5, 1); R2(9, 3, 11, 3, 1); R2(3, 9, 3, 10, 1); set(11, 10, 1); R2(6, 6, 8, 6, 1); R2(6, 9, 8, 9, 1);
-  R2(16, 4, 17, 6, 1); set(21, 3, 1); set(21, 4, 1); R2(19, 10, 20, 10, 1); set(HL.tree[0], HL.tree[1], 1); set(22, 6, 1);
-  set(14, 13, 1); set(18, 13, 1); R2(16, 21, 16, 22, 1); R2(19, 21, 19, 22, 1);
-  const P = HL.pool; R2(P.i, P.j, P.i + P.w - 1, P.j + P.d - 1, 2);
+  for (let j = HL.door[1]; j < HL.door[1] + HL.door[2]; j++) set(HL.door[0], j, 0);
+  for (const [i0, j0, i1, j1, op] of HL.walls) for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) if (!op.some((q) => q[0] === i && q[1] === j)) set(i, j, 1);
+  set(HL.tree[0], HL.tree[1], 1); set(22, 13, 1); set(27, 13, 1);
+  const P = HL.pool; for (let i = P.i; i < P.i + P.w; i++) for (let j = P.j; j < P.j + P.d; j++) set(i, j, 2);
   return G;
 }
 /* путь по клеткам (поиск в ширину); бассейн проходим только пловцу, цель может быть занятой клеткой (стул, кровать) */
@@ -2840,8 +2961,7 @@ function homePath(a, b, swim) {
   const out = [b]; let c = prev[goal];
   while (c !== start) { out.push([(c % S) + .5, ((c / S) | 0) + .5]); c = prev[c]; }
   out.reverse();
-  // срезать углы: соседние точки на одной прямой — пропустить
-  const sm = [];
+  const sm = [];                                               // соседние точки на одной прямой — пропустить
   for (let i = 0; i < out.length; i++) {
     if (i > 0 && i < out.length - 1) { const p = out[i - 1], c2 = out[i], n = out[i + 1]; if ((p[0] === c2[0] && c2[0] === n[0]) || (p[1] === c2[1] && c2[1] === n[1])) continue; }
     sm.push(out[i]);
@@ -2849,73 +2969,142 @@ function homePath(a, b, swim) {
   return sm;
 }
 
-/* ── мебель и мелочи ── */
+/* ── мебель и мелочи (координаты — клетки участка, пол дома = высота участка) ── */
 function homeFurniture() {
   const H0 = PLOTS.home, g = HOME.g = new THREE.Group(); g.position.set(H0.x, H0.y, H0.z); R.scene.add(g);
-  const solid = (i0, j0, i1, j1) => { for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) { dynSet(H0.x + i, H0.y, H0.z + j, ID.post); dynSet(H0.x + i, H0.y + 1, H0.z + j, ID.post); } };   // в два кубика — на мебель не залезть
-  const W = 0x8a5a30, Wd = 0x5b3a1e;
-  // кровать
-  bx(g, 2, .42, 3, W, 4, .21, 4.5); bx(g, 1.92, .14, 2.92, 0xfaf6ee, 4, .49, 4.5); bx(g, 1.94, .12, 1.9, 0x7fa8d8, 4, .58, 5.0);
-  bx(g, .7, .14, .42, 0xffffff, 3.5, .62, 3.4); bx(g, .7, .14, .42, 0xffffff, 4.5, .62, 3.4); bx(g, 2, 1.0, .12, Wd, 4, .5, 3.04); solid(3, 3, 4, 5);
-  // телевизор на тумбе
-  bx(g, 3, .55, .6, Wd, 7.5, .275, 6.4); bx(g, 1.7, 1.0, .1, 0x1b1b1f, 7.5, 1.12, 6.3);
-  const cv = document.createElement("canvas"); cv.width = 96; cv.height = 56; HOME.tvCv = cv; HOME.tvTex = new THREE.CanvasTexture(cv); HOME.tvTex.colorSpace = THREE.SRGBColorSpace;
-  HOME.tv = new THREE.Mesh(new THREE.PlaneGeometry(1.56, .88), new THREE.MeshBasicMaterial({ color: 0x0a0a0c, toneMapped: false })); HOME.tv.position.set(7.5, 1.12, 6.36); g.add(HOME.tv); solid(6, 6, 8, 6);
-  // диван и коврик
-  bx(g, 2.9, .42, .85, 0x6c8fb0, 7.5, .21, 9.6); bx(g, 2.9, .72, .22, 0x5a7c9c, 7.5, .5, 10.0); bx(g, .2, .62, .85, 0x5a7c9c, 6.05, .31, 9.6); bx(g, .2, .62, .85, 0x5a7c9c, 8.95, .31, 9.6);
-  bx(g, 2.6, .02, 1.6, 0xd98b6a, 7.5, .01, 7.9); solid(6, 9, 8, 9);
-  // лежанка Чинка
-  bx(g, .8, .1, .66, 0xc8312f, 9.5, .05, 10.4); bx(g, .66, .06, .5, 0xf3e2c4, 9.5, .11, 10.4);
-  // полка находок у книжного шкафа
-  bx(g, .3, .06, 1.6, W, 3.17, 1.35, 7.4);
-  HOME.shelfY = 1.38;
-  // стол и стулья на настиле
-  bx(g, 2.1, .08, 1.05, W, 17, .78, 5.5); for (const [x, z] of [[16.1, 5.1], [17.9, 5.1], [16.1, 5.9], [17.9, 5.9]]) bx(g, .08, .74, .08, Wd, x, .37, z);
-  const chair = (x, z, back) => { bx(g, .5, .07, .5, W, x, .46, z); bx(g, .5, .55, .06, W, x, .75, z + back * .24); for (const [a, b] of [[-.2, -.2], [.2, -.2], [-.2, .2], [.2, .2]]) bx(g, .06, .44, .06, Wd, x + a, .22, z + b); };
-  chair(16.5, 4.35, -1); chair(17.5, 4.35, -1); chair(16.5, 6.65, 1); chair(17.5, 6.65, 1); solid(16, 4, 17, 6);
+  const S = H0.s;
+  const solid = HOME.solid = (i0, j0, i1, j1) => { for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) { dynSet(H0.x + i, H0.y, H0.z + j, ID.post); dynSet(H0.x + i, H0.y + 1, H0.z + j, ID.post); HOME.grid[j * S + i] = 1; } };   // в два кубика — на мебель не залезть
+  const W = 0x8a5a30, Wd = 0x5b3a1e, Wl = 0xc89a64, Wh = 0xf3ede2;
+  const legs4 = (p, x, z, w, d, h, c) => { for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) bx(p, .07, h, .07, c || Wd, x + a * (w / 2 - .06), h / 2, z + b * (d / 2 - .06)); };
+  const chair = (x, z, back, c) => { bx(g, .5, .07, .5, c || W, x, .46, z); bx(g, .5, .55, .06, c || W, x, .75, z + back * .24); for (const [a, b] of [[-.2, -.2], [.2, -.2], [-.2, .2], [.2, .2]]) bx(g, .06, .44, .06, Wd, x + a, .22, z + b); };
+  const rug = (x, z, w, d, c, c2) => { bx(g, w, .02, d, c, x, .01, z); if (c2) bx(g, w - .3, .022, d - .3, c2, x, .012, z); };
+
+  // ── кухня-столовая: столешница вдоль северной стены, мойка, плита, холодильник (58b), шкафчики, стол на шестерых
+  bx(g, 7, .86, .62, Wh, 7.5, .43, 4.31); bx(g, 7.04, .05, .66, 0x6b6f75, 7.5, .885, 4.31);                 // тумбы и столешница
+  for (let i = 4; i < 11; i++) { bx(g, .02, .6, .01, 0xbdb5a6, i + .02, .42, 4.625); bx(g, .16, .03, .02, 0x9aa1a8, i + .5, .72, 4.63); }   // дверцы и ручки
+  bx(g, .7, .05, .44, 0xc9d3dc, 8.5, .9, 4.35); bx(g, .05, .3, .05, 0xc9d3dc, 8.5, 1.05, 4.1); bx(g, .05, .05, .2, 0xc9d3dc, 8.5, 1.2, 4.2);   // мойка и кран
+  bx(g, .8, .04, .56, 0x1d1f22, 9.5, .91, 4.33);                                                           // плита
+  for (const [a, b] of [[-.18, -.12], [.18, -.12], [-.18, .14], [.18, .14]]) bx(g, .2, .012, .2, 0x3a3d42, 9.5 + a, .935, 4.33 + b);
+  bx(g, .76, .5, .02, 0x2a2c30, 9.5, .45, 4.63);                                                           // духовка
+  bx(g, 7, .62, .34, Wh, 7.5, 2.15, 4.17); for (let i = 4; i < 11; i++) bx(g, .02, .58, .01, 0xbdb5a6, i + .02, 2.15, 4.345);   // шкафчики над столешницей
+  bx(g, .5, .04, .4, 0xe7d0a2, 5, .92, 4.35);                                                              // разделочная доска
+  for (const [x, c] of [[4.4, 0xd94a3a], [4.6, 0xf2c94c], [4.75, 0x6fbf5a]]) { const f = bx(g, .12, .12, .12, c, x, .97, 4.25); f.rotation.y = x; }   // фрукты
+  bx(g, 2.9, .07, 1.1, W, 6.5, .78, 6.5); legs4(g, 6.5, 6.5, 2.9, 1.1, .75);                               // обеденный стол
+  bx(g, 2.6, .005, .5, 0xfbf7ee, 6.5, .818, 6.5);                                                          // дорожка-скатерть
+  for (const x of [5.5, 6.5, 7.5]) { chair(x, 5.35, -1); chair(x, 7.65, 1); }
+  bx(g, .18, .26, .18, 0xffffff, 6.5, .95, 6.5); for (let k = 0; k < 5; k++) bx(g, .06, .14, .06, [0xff7fb8, 0xffd36a, 0x7fb6ff, 0xffffff, 0xff9a5a][k], 6.42 + k * .04, 1.12 + (k % 2) * .04, 6.5);   // вазочка с цветами
+  solid(4, 4, 11, 4); solid(5, 5, 7, 7);
   HOME.plates = new THREE.Group(); g.add(HOME.plates);
-  for (const [x, z] of [[16.5, 5.2], [17.5, 5.2], [16.5, 5.8]]) { bx(HOME.plates, .32, .03, .32, 0xffffff, x, .84, z); bx(HOME.plates, .16, .05, .16, 0xe0743a, x, .87, z); }
-  bx(HOME.plates, .3, .14, .3, 0xd9c08a, 17.5, .89, 5.8); bx(HOME.plates, .12, .25, .12, 0xd23a3a, 17.0, .94, 5.5);
-  // рабочий стол с ноутбуком
-  bx(g, 1, .07, .7, W, 21.5, .76, 3.45); for (const [x, z] of [[21.1, 3.2], [21.9, 3.2], [21.1, 3.7], [21.9, 3.7]]) bx(g, .06, .72, .06, Wd, x, .36, z);
-  bx(g, .46, .03, .32, 0x9aa1a8, 21.5, .81, 3.55); const scr = new THREE.Group(); scr.position.set(21.5, .82, 3.39); scr.rotation.x = -.25; g.add(scr);
+  for (const [x, z] of [[5.5, 6.15], [6.5, 6.15], [6.5, 6.85], [7.5, 6.15]]) { bx(HOME.plates, .32, .03, .32, 0xffffff, x, .835, z); bx(HOME.plates, .16, .05, .16, 0xe0743a, x, .865, z); }
+  bx(HOME.plates, .3, .14, .3, 0xd9c08a, 5.4, .89, 6.8); bx(HOME.plates, .12, .25, .12, 0xd23a3a, 7.6, .94, 6.8);
+  // часы на стене кухни
+  const clk = bx(g, .5, .5, .04, 0xfffaf0, 4.03, 2.2, 6.5); clk.rotation.y = PI / 2; HOME.clockHand = bx(g, .03, .2, .02, 0x222222, 4.06, 2.2, 6.5); HOME.clockHand.rotation.y = PI / 2;
+
+  // ── спальня папы и Люды: двуспальная кровать изголовьем к южной стене, тумбочки с лампами, шкаф, коврик, картина
+  bx(g, 2.1, .4, 3.05, W, 5.9, .2, 14.4); bx(g, 2.0, .16, 2.95, 0xfaf6ee, 5.9, .48, 14.4); bx(g, 2.04, .1, 1.9, 0x8fb3dc, 5.9, .58, 13.85);
+  bx(g, .8, .14, .42, 0xffffff, 5.4, .62, 15.5); bx(g, .8, .14, .42, 0xffffff, 6.4, .62, 15.5); bx(g, 2.1, 1.1, .12, Wd, 5.9, .55, 15.92);
+  for (const x of [4.45, 7.4]) { bx(g, .5, .5, .45, Wl, x, .25, 15.6); bx(g, .08, .25, .08, 0xd9c08a, x, .62, 15.6); HOME["lamp" + x] = bx(g, .26, .2, .26, new THREE.MeshLambertMaterial({ color: 0xfff1c8, emissive: new THREE.Color(0x000000) }), x, .82, 15.6); }
+  bx(g, .95, 2.2, 1.9, Wl, 7.5, 1.1, 11); bx(g, .02, 2.1, .02, Wd, 7.02, 1.1, 11); bx(g, .03, .25, .04, 0x9aa1a8, 7.0, 1.1, 10.85); bx(g, .03, .25, .04, 0x9aa1a8, 7.0, 1.1, 11.15);
+  rug(5.8, 11.4, 2.2, 1.5, 0xd9a07a, 0xf0c9a0);
+  const art = bx(g, 1.2, .8, .04, 0x7fb0d8, 4.03, 2.0, 12.5); art.rotation.y = PI / 2; bx(g, .02, .5, .9, 0xffe08a, 4.05, 2.0, 12.5);
+  solid(5, 13, 6, 15); solid(7, 10, 7, 11); solid(4, 15, 4, 15); solid(7, 15, 7, 15);
+
+  // ── детская: кровать девочки, шкаф с одеждой (58b — переодеться), сундук с игрушками, ночник-звезда, гирлянда
+  bx(g, 1.0, .36, 2.95, 0xffffff, 11.4, .18, 14.45); bx(g, .94, .14, 2.85, 0xfff3fa, 11.4, .43, 14.45); bx(g, .98, .1, 1.8, 0xc9a6ff, 11.4, .53, 13.9);
+  bx(g, .7, .14, .4, 0xffe4f0, 11.4, .56, 15.5); bx(g, 1.0, .9, .1, 0xff9ac8, 11.4, .45, 15.93);
+  for (let k = 0; k < 5; k++) bx(g, .16, .16, .04, 0xffe08a, 11.4 - .4 + k * .2, 1.0 + (k % 2) * .06, 15.88);   // звёздочки над кроватью
+  bx(g, .8, .6, .55, 0x7fc8ff, 9.4, .3, 10.4); bx(g, .84, .08, .6, 0xff7fb8, 9.4, .63, 10.4);                 // сундук с игрушками
+  bx(g, .22, .22, .22, 0xffd94a, 9.25, .78, 10.35); bx(g, .2, .26, .2, 0xff8a5a, 9.6, .8, 10.45);
+  rug(10.4, 12.2, 1.9, 1.9, 0xffc6e0, 0xfff0f6);
+  HOME.nightlight = bx(g, .2, .2, .2, new THREE.MeshLambertMaterial({ color: 0xfff3b0, emissive: new THREE.Color(0x000000) }), 9.25, .2, 12.8);
+  solid(11, 13, 11, 15); solid(9, 10, 9, 10); solid(9, 14, 9, 15);
+  // розовые обои детской (01.12): снизу темнее, белый бордюр, сверху светлые; проёмы двери и окна не закрывают
+  const wpBands = [[.03, 1, 0xf29cc2, 0x7a3858], [1, 1.1, 0xffffff, 0x707070], [1.1, 3.96, 0xffd3e6, 0x9a6878]];   // лёгкое свечение — в детской одно окно, иначе обои серые
+  const wp = (ax, c, a0, a1, y0, y1) => { for (const [b0, b1, col, em] of wpBands) { const lo = Math.max(b0, y0), hi = Math.min(b1, y1); if (hi <= lo) continue;
+    if (ax === "x") bx(g, .02, hi - lo, a1 - a0, col, c, (lo + hi) / 2, (a0 + a1) / 2, em); else bx(g, a1 - a0, hi - lo, .02, col, (a0 + a1) / 2, (lo + hi) / 2, c, em); } };
+  wp("x", 9.02, 10, 16, 0, 4);                                                                    // западная стена
+  wp("x", 11.98, 10, 11, 0, 4); wp("x", 11.98, 12, 16, 0, 4); wp("x", 11.98, 11, 12, 3, 4);        // восточная, проём в гостиную
+  wp("z", 10.02, 9, 10, 0, 4); wp("z", 10.02, 11, 12, 0, 4); wp("z", 10.02, 10, 11, 3, 4);        // северная, дверь
+  wp("z", 15.98, 10, 12, 0, 4); wp("z", 15.98, 9, 10, 0, 1);                                      // южная, под окном
+  for (let k = 0; k < 9; k++) bx(g, .1, .1, .02, [0xff8ac0, 0xffe08a, 0x9fd8ff][k % 3], 9.3 + (k % 3) * .3, 2.3 + Math.floor(k / 3) * .5, 10.04);   // наклейки-горошины у двери
+
+  // ── гостиная: телевизор на тумбе, диван, журнальный столик, камин с полкой находок, кресло, пианино (58b), шкаф с книгами, рабочий стол
+  bx(g, 3, .55, .6, Wd, 15.5, .275, 4.35); bx(g, 1.9, 1.1, .08, 0x1b1b1f, 15.5, 1.15, 4.3);
+  const cv = document.createElement("canvas"); cv.width = 96; cv.height = 56; HOME.tvCv = cv; HOME.tvTex = new THREE.CanvasTexture(cv); HOME.tvTex.colorSpace = THREE.SRGBColorSpace;
+  HOME.tv = new THREE.Mesh(new THREE.PlaneGeometry(1.76, .98), new THREE.MeshBasicMaterial({ color: 0x0a0a0c, toneMapped: false })); HOME.tv.position.set(15.5, 1.15, 4.35); g.add(HOME.tv);
+  bx(g, .5, .9, .4, 0x2a2c30, 13.8, .45, 4.3); bx(g, .5, .9, .4, 0x2a2c30, 17.2, .45, 4.3);                   // колонки
+  bx(g, 2.9, .42, .85, 0x6c8fb0, 15.5, .21, 8.6); bx(g, 2.9, .72, .22, 0x5a7c9c, 15.5, .5, 9.0); bx(g, .2, .62, .85, 0x5a7c9c, 14.05, .31, 8.6); bx(g, .2, .62, .85, 0x5a7c9c, 16.95, .31, 8.6);
+  for (const [x, c] of [[14.4, 0xffd36a], [16.6, 0xff9ac8]]) bx(g, .4, .4, .12, c, x, .62, 8.85).rotation.z = .2;   // подушки
+  bx(g, 1.3, .06, .7, Wl, 15.5, .42, 6.5); legs4(g, 15.5, 6.5, 1.3, .7, .4);                                // журнальный столик
+  bx(g, .5, .04, .35, 0x3f6fb0, 15.3, .47, 6.45); bx(g, .12, .1, .12, 0xffffff, 15.9, .5, 6.6);
+  rug(15.5, 6.6, 3.6, 2.6, 0xc8553d, 0xe9a27a);
+  // камин: топка, полка, дрова (огонь — 58b)
+  bx(g, 2.2, 1.3, .7, 0xb8b0a4, 15, .65, 15.62); bx(g, 1.2, .8, .3, 0x231a14, 15, .42, 15.4); bx(g, 2.5, .1, .8, 0x6b4a2e, 15, 1.35, 15.6);
+  for (const [a, r] of [[-.25, .3], [.2, -.2], [0, 0]]) { const l = bx(g, .5, .1, .1, 0x5b3a1e, 15 + a * .5, .14 + (a === 0 ? .1 : 0), 15.42); l.rotation.y = r; }
+  HOME.shelfY = 1.42;
+  bx(g, .9, .9, .9, 0x8a4a3a, 17.4, .25, 13.5).scale.set(1, .5, 1); const ac = bx(g, .9, .7, .2, 0x8a4a3a, 17.7, .65, 13.2); ac.rotation.y = -.9;   // кресло
+  // пианино у восточной стены, банкетка
+  bx(g, .6, 1.25, 1.5, 0x1d1a1a, 19.62, .62, 13); bx(g, .3, .06, 1.42, 0x1d1a1a, 19.2, .78, 13);
+  for (let k = 0; k < 14; k++) bx(g, .2, .02, .09, 0xfafafa, 19.18, .82, 12.37 + k * .097);
+  for (const k of [0, 1, 3, 4, 5, 7, 8, 10, 11, 12]) bx(g, .12, .03, .05, 0x111111, 19.24, .84, 12.42 + k * .097);
+  bx(g, .02, .3, .4, 0xfaf6ee, 19.33, 1.05, 13).rotation.z = .25;                                          // ноты
+  bx(g, .4, .46, .9, Wd, 18.45, .23, 13);                                                                   // банкетка
+  // книжный шкаф у южной стены
+  bx(g, 1.9, 2.2, .45, W, 19.0, 1.1, 15.7);
+  for (let s = 0; s < 4; s++) { bx(g, 1.8, .04, .4, Wd, 19.0, .3 + s * .5, 15.68); for (let b = 0; b < 9; b++) { const h = .3 + hash2(s, b, 77) * .12; bx(g, .15, h, .3, [0xc0507a, 0x2f6fb0, 0x4aa36a, 0xe0a040, 0x7a5ad8, 0xd23a3a][(s * 3 + b) % 6], 18.25 + b * .19, .32 + s * .5 + h / 2, 15.65); } }
+  // рабочий стол папы с ноутбуком и лампой
+  bx(g, 1.5, .07, .7, W, 18.9, .76, 4.4); legs4(g, 18.9, 4.4, 1.5, .7, .73);
+  bx(g, .46, .03, .32, 0x9aa1a8, 18.7, .81, 4.5); const scr = new THREE.Group(); scr.position.set(18.7, .82, 4.34); scr.rotation.x = -.25; g.add(scr);
   bx(scr, .46, .3, .02, 0x9aa1a8, 0, .15, 0); HOME.laptop = bx(scr, .42, .26, .021, new THREE.MeshBasicMaterial({ color: 0x111418, toneMapped: false }), 0, .15, .002);
-  chair(21.5, 4.55, 1); solid(21, 3, 21, 4);
-  // скамейка под дубом
-  bx(g, 2, .08, .46, W, 20, .44, 10.5); bx(g, 2, .45, .06, W, 20, .7, 10.25); for (const x of [19.1, 20.9]) bx(g, .08, .42, .4, Wd, x, .21, 10.5); solid(19, 10, 20, 10);
-  // коврик для зарядки, мольберт, лежаки, верёвка с бельём
-  bx(g, .72, .02, 1.8, 0xa678d8, 15.5, .01, 8.0);
-  const ea = new THREE.Group(); ea.position.set(22.5, 0, 6.5); g.add(ea);
+  bx(g, .06, .4, .06, 0x333333, 19.4, .98, 4.3); bx(g, .22, .1, .22, 0xffe9a8, 19.4, 1.2, 4.38);
+  chair(18.7, 5.35, 1);
+  // большой цветок в кадке
+  bx(g, .5, .5, .5, 0xb5651d, 13.5, .25, 4.5); for (let k = 0; k < 6; k++) { const l = bx(g, .12, .7, .3, 0x3c8a3a, 13.5, .8, 4.5); l.rotation.set(.5, k * 1.05, 0); }
+  solid(14, 4, 19, 4); solid(14, 8, 16, 8); solid(15, 6, 15, 6); solid(14, 15, 15, 15); solid(17, 13, 17, 13); solid(19, 12, 19, 13); solid(18, 12, 18, 13); solid(18, 15, 19, 15); solid(13, 4, 13, 4);
+  // лежанка Чинка у камина
+  bx(g, .8, .1, .66, 0xc8312f, 13.6, .05, 14.6); bx(g, .66, .06, .5, 0xf3e2c4, 13.6, .11, 14.6);
+
+  // ── двор: стол на веранде, коврик для зарядки, мольберт, лежаки, верёвка с бельём, скамейка под дубом, будка Чинка
+  bx(g, .72, .02, 1.8, 0xa678d8, 24.5, .01, 5.5).rotation.y = PI / 2;
+  const ea = new THREE.Group(); ea.position.set(29.5, 0, 4.6); g.add(ea);
   for (const x of [-.3, .3]) { const l = bx(ea, .05, 1.6, .05, Wd, x, .8, 0); l.rotation.z = x * -.25; }
   bx(ea, .05, 1.5, .05, Wd, 0, .75, -.35).rotation.x = .3;
   const pc = document.createElement("canvas"); pc.width = 64; pc.height = 48; HOME.pCv = pc; HOME.pTex = new THREE.CanvasTexture(pc); HOME.pTex.colorSpace = THREE.SRGBColorSpace;
   const pic = new THREE.Mesh(new THREE.PlaneGeometry(.8, .6), new THREE.MeshLambertMaterial({ map: HOME.pTex })); pic.position.set(0, 1.3, .06); ea.add(pic); HOME.paint = 0; paintCanvas(0);
-  for (const x of [16.5, 19.5]) { bx(g, .72, .26, 1.9, 0xffffff, x, .24, 22.1); bx(g, .74, .03, 1.2, 0x4aa3df, x, .38, 22.4); bx(g, .72, .3, .5, 0xffffff, x, .45, 21.35).rotation.x = -.5; }
-  bx(g, 4, .02, .02, 0xeeeeee, 16.5, 1.95, 13.5);
+  bx(g, 1.4, .07, .9, Wl, 27, .72, 5); legs4(g, 27, 5, 1.4, .9, .7); bx(g, .05, 2.2, .05, 0xeeeeee, 27, 1.1, 5);   // столик с зонтом на веранде
+  const um = new THREE.Mesh(new THREE.ConeGeometry(1.3, .45, 8), lam(0xff8a5a)); um.position.set(27, 2.25, 5); g.add(um);
+  for (const x of [25.5, 28.5]) { bx(g, .72, .26, 1.9, 0xffffff, x, .24, 28.0); bx(g, .74, .03, 1.2, 0x4aa3df, x, .38, 28.3); bx(g, .72, .3, .5, 0xffffff, x, .45, 27.25).rotation.x = -.5; }
+  bx(g, 5, .02, .02, 0xeeeeee, 24.5, 1.95, 13.5);
   HOME.laundry = new THREE.Group(); g.add(HOME.laundry);
-  [[15.1, 0xff8fb8], [15.8, 0x7fb6ff], [16.6, 0xffffff], [17.4, 0xffd36a]].forEach(([x, c]) => bx(HOME.laundry, .55, .62, .02, c, x, 1.62, 13.5));
-  // миска Чинка, мячик
-  bx(g, .3, .1, .3, 0xc8312f, 13.6, .05, 9.5);
-  HOME.ball = new THREE.Mesh(new THREE.SphereGeometry(.11, 12, 8), lam(0xd8f040)); HOME.ball.position.set(6.4, .11, 13.2); g.add(HOME.ball);
+  [[23.1, 0xff8fb8], [23.8, 0x7fb6ff], [24.6, 0xffffff], [25.4, 0xffd36a], [26.2, 0xa6e0a0]].forEach(([x, c]) => bx(HOME.laundry, .55, .62, .02, c, x, 1.62, 13.5));
+  bx(g, 2, .08, .46, W, 16, .44, 23.5); bx(g, 2, .45, .06, W, 16, .7, 23.25); for (const x of [15.1, 16.9]) bx(g, .08, .42, .4, Wd, x, .21, 23.5);
+  // будка Чинка
+  bx(g, 1.6, 1.0, 1.6, 0xc0503a, 23, .5, 17); const rf1 = bx(g, 1.85, .1, 1.1, 0x5b3a1e, 22.55, 1.2, 17); rf1.rotation.z = .55; const rf2 = bx(g, 1.85, .1, 1.1, 0x5b3a1e, 23.45, 1.2, 17); rf2.rotation.z = -.55; rf1.rotation.y = rf2.rotation.y = PI / 2;
+  bx(g, .7, .7, .02, 0x231a14, 23, .4, 17.81); bx(g, .7, .12, .02, 0xffffff, 23, 1.0, 17.82);
+  solid(22, 16, 23, 17); solid(15, 23, 16, 23); solid(29, 4, 29, 4); solid(26, 4, 27, 5);
+  // мячик Чинка
+  HOME.ball = new THREE.Mesh(new THREE.SphereGeometry(.11, 12, 8), lam(0xd8f040)); HOME.ball.position.set(17.4, .11, 29.2); g.add(HOME.ball);
   // клумба звёздных цветов (после задания Люды)
   HOME.flowers = new THREE.Group(); g.add(HOME.flowers); HOME.flowers.visible = !!FAM.d.planted;
   HOME.starMat = new THREE.MeshLambertMaterial({ color: 0xbfe0ff, emissive: new THREE.Color(0x4f8cff) });
-  for (let i = 0; i < 8; i++) {
+  for (let i = 0; i < 9; i++) {
     const x = HL.rowI[0] + .5 + i, z = HL.bed2 + .5;
     bx(HOME.flowers, .05, .5, .05, 0x3c8a3a, x, .25, z);
     const st = new THREE.Group(); st.position.set(x, .56, z); HOME.flowers.add(st);
-    for (let k = 0; k < 3; k++) { const p = bx(st, .32, .07, .07, HOME.starMat, 0, 0, 0); p.rotation.y = k * Math.PI / 3; }
+    for (let k = 0; k < 3; k++) { const p = bx(st, .32, .07, .07, HOME.starMat, 0, 0, 0); p.rotation.y = k * PI / 3; }
   }
+  domBuild(g, solid);                                                                    // качели, батут, холодильник, огонь… (58b_dom.js)
   g.traverse((m) => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } });
   homeShelf();
 }
+/* находки — на полке над камином */
 function homeShelf() {
   const H0 = PLOTS.home;
   const show = { crystal: FAM.d.qa >= 3, pearl: FAM.d.it.pearl, flake: FAM.d.it.flake };
-  let z = 6.9;
+  let x = 14.35;
   for (const k of ["crystal", "pearl", "flake"]) {
-    if (show[k] && !HOME.shelf[k]) { const m = itemMesh(k); m.scale.setScalar(.75); m.position.set(H0.x + 3.2, H0.y + HOME.shelfY + .2, H0.z + z); R.scene.add(m); HOME.shelf[k] = m; }
-    z += .5;
+    if (show[k] && !HOME.shelf[k]) { const m = itemMesh(k); m.scale.setScalar(.7); m.position.set(H0.x + x, H0.y + HOME.shelfY + .2, H0.z + 15.6); R.scene.add(m); HOME.shelf[k] = m; }
+    x += .65;
   }
   if (HOME.flowers) HOME.flowers.visible = !!FAM.d.planted;
 }
@@ -2924,19 +3113,38 @@ function paintCanvas(p) {
   c.fillStyle = "#fbf7ee"; c.fillRect(0, 0, 64, 48);
   const g = c.createLinearGradient(0, 0, 0, 30); g.addColorStop(0, "#ffb27a"); g.addColorStop(1, "#ffe1a8");
   c.fillStyle = g; c.fillRect(4, 4, 56 * Math.min(1, p * 2), 26);
-  if (p > .35) { c.fillStyle = "#ff8a4a"; c.beginPath(); c.arc(32, 26, 7, Math.PI, 0); c.fill(); }
+  if (p > .35) { c.fillStyle = "#ff8a4a"; c.beginPath(); c.arc(32, 26, 7, PI, 0); c.fill(); }
   if (p > .5) { c.fillStyle = "#6fa8d8"; c.fillRect(4, 30, 56, 14 * Math.min(1, (p - .5) * 3)); }
   if (p > .8) { c.fillStyle = "#3f6f3a"; c.beginPath(); c.moveTo(4, 30); c.lineTo(16, 22); c.lineTo(26, 30); c.fill(); }
   HOME.pTex.needsUpdate = true;
 }
-function tvDraw(t) {
+/* каналы телевизора: 0 мультик, 1 про природу (рыбки), 2 про космос, 3 танцы */
+const TV_CH = ["Мультик", "Про рыбок", "Про космос", "Танцы"];
+function tvDraw(t, ch) {
   const c = HOME.tvCv.getContext("2d"), w = 96, h = 56;
-  c.fillStyle = "#7fd0ff"; c.fillRect(0, 0, w, h);
-  c.fillStyle = "#6cc35a"; c.fillRect(0, 38, w, 18);
-  c.fillStyle = "#ffe27a"; c.beginPath(); c.arc(80, 12, 7, 0, 7); c.fill();
-  const x = (t * 22) % (w + 30) - 15, y = 32 - Math.abs(Math.sin(t * 5)) * 12;
-  c.fillStyle = "#ff7fb8"; c.fillRect(x, y, 14, 12); c.fillStyle = "#fff"; c.fillRect(x + 8, y + 3, 4, 4); c.fillStyle = "#222"; c.fillRect(x + 10, y + 4, 2, 2);
-  c.fillStyle = "#fff"; for (let i = 0; i < 3; i++) { const cx = ((t * 6 + i * 40) % (w + 30)) - 15; c.fillRect(cx, 8 + i * 5, 16, 5); }
+  if (ch === 1) {
+    const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, "#3fb6e8"); g.addColorStop(1, "#0b4f8a"); c.fillStyle = g; c.fillRect(0, 0, w, h);
+    c.fillStyle = "#e8d48a"; c.fillRect(0, 50, w, 6);
+    for (let i = 0; i < 4; i++) { const x = ((t * (8 + i * 3) + i * 30) % (w + 20)) - 10, y = 12 + i * 9 + Math.sin(t * 2 + i) * 3; c.fillStyle = ["#ff8a3a", "#ffd94a", "#ff6fa8", "#7fffd0"][i]; c.fillRect(x, y, 9, 5); c.fillRect(x - 3, y + 1, 3, 3); c.fillStyle = "#222"; c.fillRect(x + 6, y + 1, 1.5, 1.5); }
+    c.fillStyle = "rgba(255,255,255,.7)"; for (let i = 0; i < 5; i++) { const by = h - ((t * 10 + i * 13) % h); c.fillRect(70 + (i % 2) * 4, by, 2, 2); }
+    c.fillStyle = "#3c8a3a"; for (let i = 0; i < 6; i++) c.fillRect(6 + i * 15, 38 + Math.sin(t + i) * 2, 3, 13);
+  } else if (ch === 2) {
+    c.fillStyle = "#070b1e"; c.fillRect(0, 0, w, h);
+    c.fillStyle = "#fff"; for (let i = 0; i < 26; i++) { const x = (hash2(i, 1, 9) * w + t * 3 * (i % 3 + 1)) % w; c.globalAlpha = .4 + .6 * Math.abs(Math.sin(t * 2 + i)); c.fillRect(x, hash2(i, 2, 9) * h, 1, 1); } c.globalAlpha = 1;
+    c.fillStyle = "#e8935a"; c.beginPath(); c.arc(60, 30, 13, 0, 7); c.fill(); c.strokeStyle = "#f3d9a0"; c.lineWidth = 2; c.beginPath(); c.ellipse(60, 30, 21, 5, -.3, 0, 7); c.stroke();
+    const rx = 14 + ((t * 9) % 60), ry = 44 - ((t * 5) % 30); c.fillStyle = "#ddd"; c.fillRect(rx, ry, 5, 9); c.fillStyle = "#ff5a3a"; c.fillRect(rx + 1, ry + 9, 3, 3 + Math.sin(t * 20) * 1.5);
+  } else if (ch === 3) {
+    c.fillStyle = ["#ff6fa8", "#7a5ad8", "#3fb6e8", "#ffb03a"][Math.floor(t * 2) % 4]; c.fillRect(0, 0, w, h);
+    for (let i = 0; i < 3; i++) { const x = 20 + i * 28, b = Math.abs(Math.sin(t * 6 + i)) * 5; c.fillStyle = "#fff"; c.fillRect(x - 3, 16 - b, 6, 6); c.fillRect(x - 4, 22 - b, 8, 12); c.fillRect(x - 6 - b, 20 - b, 3, 8); c.fillRect(x + 3 + b, 20 - b, 3, 8); c.fillRect(x - 4, 34 - b, 3, 10); c.fillRect(x + 1, 34 - b, 3, 10); }
+    c.fillStyle = "#fff"; c.fillRect(0, 50, w, 6);
+  } else {
+    c.fillStyle = "#7fd0ff"; c.fillRect(0, 0, w, h);
+    c.fillStyle = "#6cc35a"; c.fillRect(0, 38, w, 18);
+    c.fillStyle = "#ffe27a"; c.beginPath(); c.arc(80, 12, 7, 0, 7); c.fill();
+    const x = (t * 22) % (w + 30) - 15, y = 32 - Math.abs(Math.sin(t * 5)) * 12;
+    c.fillStyle = "#ff7fb8"; c.fillRect(x, y, 14, 12); c.fillStyle = "#fff"; c.fillRect(x + 8, y + 3, 4, 4); c.fillStyle = "#222"; c.fillRect(x + 10, y + 4, 2, 2);
+    c.fillStyle = "#fff"; for (let i = 0; i < 3; i++) { const cx = ((t * 6 + i * 40) % (w + 30)) - 15; c.fillRect(cx, 8 + i * 5, 16, 5); }
+  }
   HOME.tvTex.needsUpdate = true;
 }
 
@@ -2944,10 +3152,11 @@ function tvDraw(t) {
 function npcNew(id) {
   const look = id === "P"
     ? { skin: 0xe8b894, hair: "short", hairC: 0x3a2a1f, stubble: 0xb98e74, eye: 0x4a3626, brow: 0x3a2a1f, lips: 0xb07462, top: 0x4f6b8a, top2: 0x3e566f, pants: 0x2e3f5c, shoe: 0xf2f2f2, k: 1.17 }
-    : { skin: 0xf6d2bc, hair: "long", hairC: 0x3e2a21, eye: 0x4a3020, brow: 0x3e2a21, lips: 0xd97b84, blush: 0xf2a0a0, top: 0xf6eedd, top2: 0xd8c6a6, cardigan: 1, pants: 0x7f98c0, shoe: 0xffffff, k: 1.08 };
+    : { skin: 0xf6d2bc, hair: "long", hairC: 0x3e2a21, eye: 0x4a3020, brow: 0x3e2a21, lips: 0xd97b84, blush: 0xf2a0a0, lashes: 1, top: 0xf6eedd, top2: 0xd8c6a6, cardigan: 1, pants: 0x7f98c0, shoe: 0xffffff, k: 1.08 };
   const M = makeHuman(look);
   M.g.rotation.order = "YXZ";
-  const n = { id, M, name: id === "P" ? "Папа" : "Люда", act: "", spot: null, path: [], pi: 0, mode: "do", x: 0, z: 0, yaw: 0, t: 0, li: 0, sayT: 4 + Math.random() * 6, blob: blobShadow(1.15) };
+  const n = { id, M, name: id === "P" ? "Папа" : "Люда", act: "", spot: null, path: [], pi: 0, mode: "do", x: 0, z: 0, yaw: 0, t: 0, li: 0, sayT: 4 + Math.random() * 6, blob: blobShadow(1.15),
+    v: 0, ph: 0, tb: Math.random() * 9, sk: 0, look: 0, lookE: 0, turn: 0, fs: {}, speakT: 0, ex: null, exT: 0, gest: null };
   n.bub = bubbleNew(n.name);
   const Pr = M.P.prop;
   n.props = {
@@ -2955,6 +3164,8 @@ function npcNew(id) {
     cup: bx(Pr, .1, .12, .1, 0xffffff, 0, .02, .02),
     can: (() => { const c = new THREE.Group(); Pr.add(c); bx(c, .22, .2, .3, 0x4aa36a, 0, 0, .06); bx(c, .04, .04, .25, 0x4aa36a, 0, .05, .25).rotation.x = -.6; return c; })(),
     brush: bx(Pr, .03, .03, .25, 0x5b3a1e, 0, 0, .1),
+    spoon: bx(Pr, .04, .04, .3, 0xc9d3dc, 0, 0, .12),
+    plate: bx(Pr, .28, .03, .28, 0xffffff, 0, 0, .05),
   };
   const H0 = PLOTS.home;
   actAdd({ x: () => H0.x + n.x, y: () => H0.y, z: () => H0.z + n.z, r: 2.3, ico: "💬", txt: () => n.act === "sleep" ? (n.id === "P" ? "Тихонько позвать папу" : "Тихонько позвать Люду") : (n.id === "P" ? "Поговорить с папой" : "Поговорить с Людой"),
@@ -2963,16 +3174,17 @@ function npcNew(id) {
 }
 function dogNew() {
   const M = makeDog();
-  const d = { M, name: "Чинк", x: 9.5, z: 10.4, yaw: 0, mode: "", tx: 9.5, tz: 10.4, path: [], pi: 0, pT: 0, t: 0, sayT: 6, ball: 0, follow: null, happy: 0, blob: blobShadow(.6) };
+  const d = { M, name: "Чинк", x: 13.6, z: 14.6, yaw: 0, mode: "", tx: 13.6, tz: 14.6, path: [], pi: 0, pT: 0, t: 0, sayT: 6, ball: 0, follow: null, happy: 0, blob: blobShadow(.6) };
   d.bub = bubbleNew("Чинк");
   const H0 = PLOTS.home;
   actAdd({ x: () => H0.x + d.x, y: () => H0.y, z: () => H0.z + d.z, r: 1.7, ico: "🐶", txt: "Погладить Чинка", ok: () => HOME.near && !PL.seat && !d.fetch,
-    go: () => { d.happy = 3; say(d.bub, ["❤️ Гав!", "Тяв-тяв! ❤️", "*виляет хвостом*"][Math.floor(Math.random() * 3)], 2.5); } });
-  actAdd({ x: () => H0.x + d.x, y: () => H0.y, z: () => H0.z + d.z, r: 4.5, ico: "🎾", txt: "Бросить мячик Чинку", ok: () => HOME.near && !PL.seat && inHome(PL.pos.x, PL.pos.z) && d.mode !== "sleep" && !d.fetch && Math.hypot(H0.x + d.x - PL.pos.x, H0.z + d.z - PL.pos.z) > 1.75,
+    go: () => { d.happy = 3; say(d.bub, pick(["❤️ Гав!", "Тяв-тяв! ❤️", "*виляет хвостом*", "*подставляет пузико*"]), 2.5); famReact("pet"); } });
+  actAdd({ x: () => H0.x + d.x, y: () => H0.y, z: () => H0.z + d.z, r: 4.5, ico: "🎾", txt: "Бросить мячик Чинку", ok: () => HOME.near && !PL.seat && inHome(PL.pos.x, PL.pos.z) && !inHouse(PL.pos.x - H0.x, PL.pos.z - H0.z) && d.mode !== "sleep" && !d.fetch && Math.hypot(H0.x + d.x - PL.pos.x, H0.z + d.z - PL.pos.z) > 1.75,
     go: () => throwBall(true) });
   return d;
 }
 function inHome(x, z) { const H0 = PLOTS.home; return x > H0.x + 1 && z > H0.z + 1 && x < H0.x + H0.s - 1 && z < H0.z + H0.s - 1; }
+function inHouse(lx, lz) { const h = HL.house; return lx > h.i && lz > h.j && lx < h.i + h.w && lz < h.j + h.d; }
 
 /* часы семьи */
 const WIN = [[5.5, 9.4], [9, 17.6], [17, 22.6], [22.6, 30]];
@@ -2994,9 +3206,10 @@ function spotOf(n, act) {
 function npcSetAct(n, act, snap) {
   n.act = act; n.t = 0; n.li = 0;
   const sp = n.spot = spotOf(n, act);
-  if (snap || !HOME.near) { n.x = sp[0]; n.z = sp[1]; n.yaw = sp[2]; n.mode = "do"; n.path = []; return; }
+  if (snap || !HOME.near) { n.x = sp[0]; n.z = sp[1]; n.yaw = sp[2]; n.mode = "do"; n.path = []; n.v = 0; n.sk = sp[3] === "sit" ? 1 : 0; return; }
   n.path = homePath([n.x, n.z], [sp[0], sp[1]], act === "swim" || inPool(n.x, n.z)); n.pi = 0; n.mode = "go";
 }
+/* шаг собачки (как было) */
 function moveTo(o, tx, tz, sp, dt) {
   const dx = tx - o.x, dz = tz - o.z, d = Math.hypot(dx, dz);
   if (d < .03) return true;
@@ -3004,81 +3217,159 @@ function moveTo(o, tx, tz, sp, dt) {
   o.yaw = lerpAngle(o.yaw, Math.atan2(dx, dz), Math.min(1, dt * 10));
   return st >= d - 1e-4;
 }
+/* шаг человека: разгон, торможение у цели, плавный поворот (и наклон в поворот) */
+function npcMove(n, tx, tz, vmax, dt, brake) {
+  const dx = tx - n.x, dz = tz - n.z, d = Math.hypot(dx, dz);
+  n.v = Math.min(vmax, n.v + dt * (vmax > 2.2 ? 5 : 3.4));
+  if (brake) n.v = Math.min(n.v, Math.max(.45, d * 2.4));
+  const st = Math.min(d, n.v * dt);
+  if (d > 1e-4) { n.x += dx / d * st; n.z += dz / d * st; }
+  const y0 = n.yaw;
+  if (d > .05) n.yaw = lerpAngle(n.yaw, Math.atan2(dx, dz), Math.min(1, dt * 7));
+  n.turn = lerp(n.turn, clamp((n.yaw - y0) / Math.max(dt, 1e-3), -3, 3), Math.min(1, dt * 6));
+  return d - st < .03;
+}
 const inPool = (x, z) => { const P = HL.pool; return x >= P.i && x < P.i + P.w && z >= P.j && z < P.j + P.d; };
+function gesture(n, k, sec) { n.gest = { k, t: sec || 2.2 }; }
+function npcEmote(n, ex, sec) { n.ex = ex; n.exT = sec || 4; if (ex && ex.g) gesture(n, ex.g, ex.gt); }
+function npcSpeak(n, s, sec) { say(n.bub, s, sec || 3.4); n.speakT = Math.min(2.8, .25 + s.length * .055); }
+const GFACE = { wave: { e: "happy", m: "smile" }, hi5: { e: "happy", m: "grin" }, clap: { e: "happy", m: "grin" }, dance: { e: "happy", m: "grin" }, laugh: { e: "happy", m: "grin" },
+  shrug: { e: "open", m: "flat", b: 1 }, think: { e: "half", m: "flat", lx: .9 }, nod: { e: "happy", m: "smile" }, shake: { e: "open", m: "flat", b: -1 }, wow: { e: "wide", m: "o", b: 1 }, point: { e: "open", m: "smile" } };
 function npcUpdate(n, dt, h) {
   const want = n.talk ? n.act : schedAct(n.id, h);
   if (want !== n.act) npcSetAct(n, want);
   n.t += dt;
   const A = ACTS[n.act], P = n.M.P, g = n.M.g, H0 = PLOTS.home;
-  let pose = "stand", moving = 0, sp = A.sp || 1.5;
+  let pose = "stand", moving = 0;
   if (n.mode === "go" && !n.talk) {
-    const tgt = n.path[n.pi] || [n.spot[0], n.spot[1]];
-    if (moveTo(n, tgt[0], tgt[1], n.act === "run" ? 3.2 : 1.6, dt)) { n.pi++; if (n.pi >= n.path.length) { n.mode = "do"; n.x = n.spot[0]; n.z = n.spot[1]; } }
+    const last = n.pi >= n.path.length - 1, tgt = n.path[n.pi] || [n.spot[0], n.spot[1]];
+    if (npcMove(n, tgt[0], tgt[1], n.act === "run" ? 3.2 : 1.6, dt, last)) { n.pi++; if (n.pi >= n.path.length) { n.mode = "do"; n.x = n.spot[0]; n.z = n.spot[1]; n.v = 0; } }
     moving = n.act === "run" ? 2 : 1;
   } else if (A.loop && !n.talk) {
     const L = LOOP[A.loop], tgt = L[(n.li + 1) % L.length];
-    if (moveTo(n, tgt[0], tgt[1], sp, dt)) n.li = (n.li + 1) % L.length;
+    if (npcMove(n, tgt[0], tgt[1], A.sp, dt, false)) n.li = (n.li + 1) % L.length;
     moving = n.act === "run" ? 2 : n.act === "swim" ? 3 : 1;
-  } else if (n.mode === "do") {
-    pose = n.spot[3]; n.yaw = lerpAngle(n.yaw, n.spot[2], Math.min(1, dt * 6));
+  } else {
+    n.v = Math.max(0, n.v - dt * 6); n.turn = lerp(n.turn, 0, Math.min(1, dt * 5));
+    if (n.mode === "do") { pose = n.spot[3]; if (!n.talk) n.yaw = lerpAngle(n.yaw, n.spot[2], Math.min(1, dt * 5)); }
   }
-  if (n.talk) { n.yaw = lerpAngle(n.yaw, Math.atan2(PL.pos.x - (H0.x + n.x), PL.pos.z - (H0.z + n.z)), Math.min(1, dt * 6)); if (pose === "lie") pose = "lie"; else if (pose !== "sit") pose = "stand"; }
-  // поза
+  if (n.talk && pose !== "sit" && pose !== "lie") { pose = "stand"; n.yaw = lerpAngle(n.yaw, Math.atan2(PL.pos.x - (H0.x + n.x), PL.pos.z - (H0.z + n.z)), Math.min(1, dt * 5)); }
+  const swimming = inPool(n.x, n.z);
+  if (swimming) moving = 3;
+  n.sk = lerp(n.sk, pose === "sit" ? 1 : 0, Math.min(1, dt * 6));                       // садится и встаёт плавно
+  // ── поза ──
   const t = n.t, k = n.M.k;
   P.legL.rotation.set(0, 0, 0); P.legR.rotation.set(0, 0, 0); P.armL.rotation.set(0, 0, 0); P.armR.rotation.set(0, 0, 0);
   P.head.rotation.set(0, 0, 0); P.body.position.set(0, 0, 0); P.body.rotation.set(0, 0, 0);
   for (const q in n.props) n.props[q].visible = false;
-  let y = H0.y, rx = 0;
-  const swimming = inPool(n.x, n.z);
-  if (swimming) moving = moving ? 3 : 3;
+  // дыхание: грудь чуть поднимается, плечи вместе с ней; после бега — чаще
+  n.tb += dt * (moving === 2 || n.act === "run" ? 2.6 : 1.1);
+  const br = Math.sin(n.tb * 1.7);
+  P.torso.scale.set(1 + br * .012, 1 + br * .02, 1 + br * .04); P.armL.position.y = P.armR.position.y = 1.32 + br * .008;
+  let y = H0.y, rx = 0, lie = false;
   if (moving === 1 || moving === 2) {
-    const f = moving === 2 ? 11 : 6.5, a = moving === 2 ? .95 : .6, s = Math.sin(t * f);
+    const run = moving === 2, a = (run ? .95 : .62) * clamp(n.v / (run ? 3.2 : 1.6), .25, 1);
+    n.ph += n.v * dt * (run ? 3.4 : 4.1);
+    const s = Math.sin(n.ph);
     P.legL.rotation.x = s * a; P.legR.rotation.x = -s * a; P.armL.rotation.x = -s * a * .9; P.armR.rotation.x = s * a * .9;
-    P.body.position.y = Math.abs(Math.cos(t * f)) * (moving === 2 ? .06 : .025);
-    if (n.act === "walkdog") { P.armR.rotation.x = -.5; }
+    if (run) { P.armL.rotation.x -= .5; P.armR.rotation.x -= .5; P.legL.rotation.x -= Math.max(0, -s) * .5; P.legR.rotation.x -= Math.max(0, s) * .5; }
+    P.armL.rotation.z = -.06; P.armR.rotation.z = .06;
+    P.body.position.y = Math.abs(Math.cos(n.ph)) * (run ? .07 : .03);
+    P.body.rotation.x = n.v * (run ? .06 : .035);                                       // наклон вперёд — сильнее на бегу
+    P.body.rotation.z = -n.turn * .06 + Math.sin(n.ph) * .025;                          // в поворот и с ноги на ногу
+    P.head.rotation.x = -P.body.rotation.x * .6;                                        // взгляд остаётся впереди
+    if (n.act === "walkdog") P.armR.rotation.x = -.5;
   } else if (moving === 3) {
-    rx = Math.PI / 2; y = H0.y - .5;
-    P.armL.rotation.x = Math.sin(t * 3) * 2.2 - 1.6; P.armR.rotation.x = -Math.sin(t * 3) * 2.2 - 1.6; P.legL.rotation.x = Math.sin(t * 7) * .4; P.legR.rotation.x = -Math.sin(t * 7) * .4;
-  } else if (pose === "sit") {
-    const sh = n.spot[4] || .46;
-    P.body.position.y = sh - .78 * k; P.legL.rotation.x = -1.5; P.legR.rotation.x = -1.5;
-    P.armL.rotation.x = -.35; P.armR.rotation.x = -.35;
-    if (n.act === "eat") { const c = (t % 4) / 4; if (c < .3) P.armR.rotation.x = -1.6 - Math.sin(c / .3 * Math.PI) * .9; else P.armR.rotation.x = -.9; P.armL.rotation.x = -.8; }
-    if (n.act === "work") { P.armL.rotation.x = -1.2 + Math.sin(t * 14) * .06; P.armR.rotation.x = -1.2 - Math.sin(t * 14) * .06; P.head.rotation.x = .12; }
-    if (n.act.startsWith("read")) { P.armL.rotation.set(-1.05, 0, -.35); P.armR.rotation.set(-1.05, 0, .35); P.head.rotation.x = .28; n.props.book.visible = true; }
-    if (n.act === "tea") { const c = (t % 6) / 6; P.armR.rotation.x = c < .25 ? -2.2 : -1.0; n.props.cup.visible = true; }
-    if (n.act === "tv") { P.armL.rotation.x = -.5; P.armR.rotation.x = -.5; P.head.rotation.y = Math.sin(t * .3) * .05; }
+    rx = PI / 2; y = H0.y - .5; lie = true;
+    n.ph += dt * 3;
+    P.armL.rotation.x = Math.sin(n.ph) * 2.2 - 1.6; P.armR.rotation.x = -Math.sin(n.ph) * 2.2 - 1.6; P.legL.rotation.x = Math.sin(n.ph * 2.3) * .4; P.legR.rotation.x = -Math.sin(n.ph * 2.3) * .4;
+    P.head.rotation.x = -.9;                                                            // голова над водой
   } else if (pose === "lie") {
-    rx = -Math.PI / 2; y = H0.y + (n.spot[4] || .6) + .12;
+    rx = -PI / 2; y = H0.y + (n.spot[4] || .6) + .12; lie = true;
     P.armL.rotation.z = -.15; P.armR.rotation.z = .15;
     if (n.act === "sunbathe") { P.armL.rotation.set(-2.9, 0, -.3); P.armR.rotation.set(-2.9, 0, .3); }
+    if (n.act === "sleep") { P.body.rotation.z = Math.sin(n.tb * .4) * .04; }
+  } else if (n.sk > .02) {
+    const sh = n.spot[4] || .46, sk = n.sk;
+    P.body.position.y = (sh - .78 * k) * sk; P.legL.rotation.x = -1.5 * sk; P.legR.rotation.x = -1.5 * sk;
+    P.armL.rotation.x = -.35 * sk; P.armR.rotation.x = -.35 * sk;
+    if (n.mode === "do" && !n.talk) {
+      if (n.act === "eat") { const c = (t % 4) / 4; if (c < .3) P.armR.rotation.x = -1.6 - Math.sin(c / .3 * PI) * .9; else P.armR.rotation.x = -.9; P.armL.rotation.x = -.8; n.props.spoon.visible = true; if (c > .25 && c < .45) n.speakT = Math.max(n.speakT, .15); }
+      if (n.act === "work") { P.armL.rotation.x = -1.2 + Math.sin(t * 14) * .06; P.armR.rotation.x = -1.2 - Math.sin(t * 14) * .06; P.head.rotation.x = .12; if (t % 9 < 1.2) { P.armR.rotation.set(-1.9, 0, .4); P.head.rotation.x = .02; } }
+      if (n.act.startsWith("read")) { P.armL.rotation.set(-1.05, 0, -.35); P.armR.rotation.set(-1.05, 0, .35); P.head.rotation.x = .28; n.props.book.visible = true; if (t % 12 < .6) P.armR.rotation.set(-1.3, .5, .1); }
+      if (n.act === "tea") { const c = (t % 6) / 6; P.armR.rotation.x = c < .25 ? -2.2 : -1.0; n.props.cup.visible = true; }
+      if (n.act === "tv") { P.armL.rotation.x = -.5; P.armR.rotation.x = -.5; if (t % 7 < 1.4) { P.body.rotation.x = -.1 + Math.sin(t * 18) * .03; P.head.rotation.x = -.15; } }
+      if (n.act === "piano") { const s1 = Math.sin(t * 7), s2 = Math.sin(t * 5.3 + 1); P.armL.rotation.set(-1.15 + s1 * .08, 0, -.12 + s2 * .1); P.armR.rotation.set(-1.15 - s2 * .08, 0, .12 + s1 * .1); P.body.rotation.z = Math.sin(t * 1.3) * .06; P.head.rotation.z = Math.sin(t * 1.3 + .5) * .1; }
+    }
   } else {
-    // стоя: работа руками
-    if (n.act === "cook") { P.armL.rotation.x = -1.1; P.armR.rotation.set(-1.2 + Math.sin(t * 5) * .15, Math.sin(t * 5) * .3, 0); }
-    else if (n.act === "garden") { const c = Math.sin(t * 2.2); P.body.rotation.x = .45 + c * .1; P.armR.rotation.x = -1.4 + c * .5; P.armL.rotation.x = -1.0; P.legL.rotation.x = -.2; }
-    else if (n.act === "water" || n.act === "garden2") { P.armR.rotation.x = -.9; P.body.rotation.x = .08; n.props.can.visible = true; n.props.can.rotation.x = .5 + Math.sin(t * 1.5) * .15; }
-    else if (n.act === "yoga") { const c = Math.floor(t / 4) % 3; if (c === 0) { P.armL.rotation.z = -2.9; P.armR.rotation.z = 2.9; } else if (c === 1) { P.armL.rotation.z = -2.9; P.armR.rotation.z = 2.9; P.body.rotation.z = Math.sin(t) * .25; } else { P.armL.rotation.set(-1.4, 0, .5); P.armR.rotation.set(-1.4, 0, -.5); P.legR.rotation.set(-.6, 0, .9); } }
-    else if (n.act === "laundry") { P.armL.rotation.x = -2.6 + Math.sin(t * 1.3) * .3; P.armR.rotation.x = -2.6 - Math.sin(t * 1.3) * .3; }
-    else if (n.act === "draw") { P.armR.rotation.set(-1.5 + Math.sin(t * 3) * .12, Math.sin(t * 2.1) * .25, 0); n.props.brush.visible = true; P.armL.rotation.x = -.3; }
-    else if (n.act === "ball") { const c = (HOME.ballT || 0); P.armR.rotation.x = c > 0 && c < .35 ? -2.6 + c * 6 : -.2; }
-    else if (n.talk) { P.armR.rotation.set(-.6 + Math.sin(t * 2) * .15, 0, -.2); }
-    else P.head.rotation.y = Math.sin(t * .5) * .15;
+    // стоя: дела руками
+    if (n.mode === "do" && !n.talk) {
+      if (n.act === "cook") { P.armL.rotation.x = -1.1; P.armR.rotation.set(-1.2 + Math.sin(t * 5) * .15, Math.sin(t * 5) * .3, 0); n.props.spoon.visible = true; P.head.rotation.x = .25; }
+      else if (n.act === "dishes") { P.armL.rotation.set(-1.0 + Math.sin(t * 6) * .12, 0, -.2); P.armR.rotation.set(-1.0 - Math.sin(t * 6) * .12, 0, .2); n.props.plate.visible = true; P.head.rotation.x = .3; P.body.rotation.x = .1; }
+      else if (n.act === "garden") { const c = Math.sin(t * 2.2); P.body.rotation.x = .45 + c * .1; P.armR.rotation.x = -1.4 + c * .5; P.armL.rotation.x = -1.0; P.legL.rotation.x = -.2; }
+      else if (n.act === "water" || n.act === "garden2") { P.armR.rotation.x = -.9; P.body.rotation.x = .08; n.props.can.visible = true; n.props.can.rotation.x = .5 + Math.sin(t * 1.5) * .15; }
+      else if (n.act === "yoga") { const c = Math.floor(t / 4) % 3; if (c === 0) { P.armL.rotation.z = -2.9; P.armR.rotation.z = 2.9; } else if (c === 1) { P.armL.rotation.z = -2.9; P.armR.rotation.z = 2.9; P.body.rotation.z = Math.sin(t) * .25; } else { P.armL.rotation.set(-1.4, 0, .5); P.armR.rotation.set(-1.4, 0, -.5); P.legR.rotation.set(-.6, 0, .9); } }
+      else if (n.act === "laundry") { P.armL.rotation.x = -2.6 + Math.sin(t * 1.3) * .3; P.armR.rotation.x = -2.6 - Math.sin(t * 1.3) * .3; P.head.rotation.x = -.2; }
+      else if (n.act === "draw") { P.armR.rotation.set(-1.5 + Math.sin(t * 3) * .12, Math.sin(t * 2.1) * .25, 0); n.props.brush.visible = true; P.armL.rotation.x = -.3; if (t % 8 < 1.5) { P.body.rotation.x = -.08; P.head.rotation.z = .15; } }
+      else if (n.act === "ball") { const c = (HOME.ballT || 0); P.armR.rotation.x = c > 0 && c < .35 ? -2.6 + c * 6 : -.2; if (c > 0 && c < .35) P.body.rotation.x = -.15 + c * .6; }
+      else { P.head.rotation.y = Math.sin(t * .5) * .15; P.body.rotation.z = Math.sin(t * .4) * .02; }     // стоит: переносит вес
+    } else if (n.talk) { P.armR.rotation.set(-.35 + Math.sin(t * 2.2) * .18, 0, -.15); P.armL.rotation.set(-.15, 0, .1 + Math.sin(t * 1.7) * .08); P.body.rotation.z = Math.sin(t * .6) * .03; }
+  }
+  // голова и глаза — к девочке, когда она рядом (или к собеседнику)
+  const H = PLOTS.home, other = n.lookAt && n.lookT > 0 ? n.lookAt : null;
+  if (n.lookT > 0) n.lookT -= dt;
+  const lxw = other ? H.x + other.x : PL.pos.x, lzw = other ? H.z + other.z : PL.pos.z;
+  const dxp = lxw - (H.x + n.x), dzp = lzw - (H.z + n.z), dp = Math.hypot(dxp, dzp);
+  let lookTo = 0, eyes = 0;
+  if ((other || dp < 7.5) && n.act !== "sleep" && moving !== 3 && !lie) {
+    const a = ((Math.atan2(dxp, dzp) - n.yaw + PI) % TAU + TAU) % TAU - PI;
+    if (Math.abs(a) < 2.2) { lookTo = clamp(a, -1.05, 1.05); eyes = clamp((a - lookTo) * 1.5 + a * .25, -1, 1); }
+  }
+  n.look = lerp(n.look, lookTo, Math.min(1, dt * 3.5)); n.lookE = lerp(n.lookE, eyes, Math.min(1, dt * 8));
+  P.head.rotation.y += n.look;
+  // жесты поверх дела
+  const G = n.gest;
+  if (G && G.t > 0 && !lie) {
+    G.t -= dt; const s = Math.sin(t * 10), sit = n.sk > .5;
+    if (G.k === "wave") P.armR.rotation.set(-2.9, 0, .3 + s * .35);
+    else if (G.k === "hi5") P.armR.rotation.set(-2.6, 0, .1);
+    else if (G.k === "point") P.armR.rotation.set(-1.6, 0, 0);
+    else if (G.k === "clap") { const c = Math.abs(Math.sin(t * 8)) * .35; P.armL.rotation.set(-1.4, 0, .25 + c); P.armR.rotation.set(-1.4, 0, -.25 - c); }
+    else if (G.k === "nod") P.head.rotation.x = Math.abs(Math.sin(t * 7)) * .28;
+    else if (G.k === "shake") P.head.rotation.y += Math.sin(t * 11) * .35;
+    else if (G.k === "shrug") { P.armL.rotation.set(-.3, 0, -.6); P.armR.rotation.set(-.3, 0, .6); P.head.rotation.z = .16; }
+    else if (G.k === "think") { P.armR.rotation.set(-2.05, 0, .55); P.armL.rotation.set(-.9, 0, -.4); P.head.rotation.x = -.12; P.head.rotation.z = .1; }
+    else if (G.k === "laugh") { P.body.rotation.x = -.14 + Math.sin(t * 17) * .04; P.head.rotation.x = -.25; P.armL.rotation.set(-.7, 0, .3); P.armR.rotation.set(-.7, 0, -.3); }
+    else if (G.k === "wow") { P.armL.rotation.set(-.4, 0, -.7); P.armR.rotation.set(-.4, 0, .7); P.body.rotation.x = -.08; }
+    else if (G.k === "dance" && !sit) { const b = Math.abs(s); P.armL.rotation.set(-2.6 + s * .4, 0, -.3); P.armR.rotation.set(-2.6 - s * .4, 0, .3); P.legL.rotation.x = Math.max(0, s) * .5; P.legR.rotation.x = Math.max(0, -s) * .5; P.body.position.y += b * .08; P.body.rotation.z = Math.sin(t * 4.4) * .12; P.head.rotation.z = -Math.sin(t * 4.4) * .15; }
   }
   if (n.hug > 0) { n.hug -= dt; P.armL.rotation.set(-1.4, 0, .6); P.armR.rotation.set(-1.4, 0, -.6); }
   g.position.set(H0.x + n.x, y, H0.z + n.z); g.rotation.set(rx, n.yaw, 0);
-  if (P.hairBack) P.hairBack.visible = pose !== "lie" && moving !== 3;
-  n.blob.visible = pose !== "lie" && moving !== 3; n.blob.position.set(H0.x + n.x, H0.y + .03, H0.z + n.z);
-  n.bub.pos.set(H0.x + n.x, y + (pose === "lie" || moving === 3 ? .9 : pose === "sit" ? 1.75 : 2.35), H0.z + n.z); n.bub.on = true;
+  if (P.hairBack) P.hairBack.visible = !lie;
+  n.blob.visible = !lie; n.blob.position.set(H0.x + n.x, H0.y + .03, H0.z + n.z);
+  n.bub.pos.set(H0.x + n.x, y + (lie ? .9 : n.sk > .5 ? 1.75 : 2.35), H0.z + n.z); n.bub.on = true;
+  // лицо: чувство из разговора → жест → дело; моргает, говорит
+  if (n.exT > 0) n.exT -= dt;
+  if (n.speakT > 0) n.speakT -= dt;
+  let ex = n.exT > 0 && n.ex ? n.ex : G && G.t > 0 ? GFACE[G.k] : A.f;
+  if (n.act === "tv" && !ex && n.mode === "do" && t % 7 < 1.4) ex = { e: "happy", m: "grin" };
+  if (n.act === "eat" && !ex && n.mode === "do") ex = { e: (t % 4) / 4 > .3 && (t % 4) / 4 < .55 ? "happy" : "open", m: "smile" };
+  if (swimming) ex = { e: "happy", m: "grin" };
+  ex = Object.assign({}, ex || {}); if (!ex.lx) ex.lx = n.lookE;
+  faceLive(n.fs, P.faceM, dt, n.speakT > 0, ex);
   // реплики время от времени
   n.sayT -= dt;
   if (n.sayT < 0 && !n.talk) {
     n.sayT = 9 + Math.random() * 10;
     const d = Math.hypot(PL.pos.x - (H0.x + n.x), PL.pos.z - (H0.z + n.z));
     if (d < 16 && A.say.length) {
-      let s = A.say[Math.floor(Math.random() * A.say.length)];
-      if (PL.seat && PL.seat.act === n.act && n.act === "eat") s = ["Кушай, солнышко, не стесняйся", "Как хорошо, что ты с нами!", "Попробуй вот это, очень вкусно", "Чинк, не выпрашивай!"][Math.floor(Math.random() * 4)];
-      if (PL.seat && n.act === "tv") s = ["Смотри, что сейчас будет!", "Ха-ха, вот смешной!", "Ещё серию — и спать"][Math.floor(Math.random() * 3)];
-      say(n.bub, s, 3.4);
+      let s = pick(A.say);
+      if (PL.seat && PL.seat.act === n.act && n.act === "eat") s = pick(["Кушай, солнышко, не стесняйся", "Как хорошо, что ты с нами!", "Попробуй вот это, очень вкусно", "Чинк, не выпрашивай!"]);
+      if (PL.seat && n.act === "tv") s = pick(["Смотри, что сейчас будет!", "Ха-ха, вот смешной!", "Ещё серию — и спать"]);
+      const lk = FAM.d.likes || {};
+      if (n.act === "cook" && lk.food && Math.random() < .5) s = "Сегодня " + ({ "Блинчики": "блинчики", "Мороженое": "на сладкое мороженое", "Яблоки": "шарлотка с яблоками", "Макароны": "макароны с сыром" }[lk.food] || "вкуснятина") + " — как ты любишь!";
+      npcSpeak(n, s);
+      if (/!|Ха|Ура|Ого/.test(s) && n.sk < .5 && n.mode === "do" && Math.random() < .5) gesture(n, /Ха/.test(s) ? "laugh" : "wave", 1.6);
     }
   }
 }
@@ -3090,14 +3381,15 @@ function throwBall(byPlayer) {
   if (byPlayer) {
     const fx = -Math.sin(PL.yaw), fz = -Math.cos(PL.yaw);
     tx = PL.pos.x - H0.x + fx * 7; tz = PL.pos.z - H0.z + fz * 7;
-  } else { tx = 9 + Math.random() * 4; tz = 12.3 + Math.random() * 2.2; }
-  tx = clamp(tx, 2.5, 23.5); tz = clamp(tz, 2.5, 23.5);
+    PL.gest = { k: "hi5", t: .4 };
+  } else { tx = 13 + Math.random() * 8; tz = 25 + Math.random() * 5; }
+  tx = clamp(tx, 2.5, 33.5); tz = clamp(tz, 2.5, 33.5);
   const S = PLOTS.home.s;
-  for (let r = 0; r < 8; r++) {
+  for (let r = 0; r < 9; r++) {
     let ok = false;
     for (let a = 0; a < 8 && !ok; a++) {
       const i = Math.floor(tx + Math.cos(a) * r), j = Math.floor(tz + Math.sin(a) * r);
-      if (i > 0 && j > 0 && i < S - 1 && j < S - 1 && !HOME.grid[j * S + i]) { tx = i + .5; tz = j + .5; ok = true; }
+      if (i > 0 && j > 0 && i < S - 1 && j < S - 1 && !HOME.grid[j * S + i] && !inHouse(i + .5, j + .5)) { tx = i + .5; tz = j + .5; ok = true; }
     }
     if (ok) break;
   }
@@ -3110,7 +3402,6 @@ function dogUpdate(dt, h) {
   const d = HOME.dog, H0 = PLOTS.home, P = d.M.P;
   d.t += dt;
   const [Pp, Ll] = HOME.npcs;
-  // что делает
   let mode = "follow", tgt = null;
   const night = Pp.act === "sleep" && Ll.act === "sleep";
   const youIn = inHome(PL.pos.x, PL.pos.z);
@@ -3118,6 +3409,7 @@ function dogUpdate(dt, h) {
   if (d.fetch === "go") mode = "fetch";
   else if (d.fetch === "bring") mode = "bring";
   else if (d.greetT > 0) { mode = "greet"; d.greetT -= dt; }
+  else if (HOME.bowl > 0) mode = "bowl";
   else if (night) mode = "sleep";
   else if (Pp.act === "eat" || Ll.act === "eat") mode = "beg";
   else if (Pp.act === "tv" && Ll.act === "tv" && Pp.mode === "do") mode = "lie";
@@ -3126,10 +3418,11 @@ function dogUpdate(dt, h) {
   else if (Pp.act === "ball" && Pp.mode === "do") mode = "ballwait";
   else d.follow = Ll.act === "swim" || Ll.act === "sleep" ? Pp : Ll;
   d.mode = mode;
-  let speed = 2.3, sit = 0, lie = 0;
+  let speed = 2.3, sit = 0, lie = 0, eat = 0;
   if (mode === "sleep") { tgt = [SPOT.dogbed[0], SPOT.dogbed[1]]; lie = 1; }
   else if (mode === "lie") { tgt = [SPOT.dogtv[0], SPOT.dogtv[1]]; lie = 1; }
   else if (mode === "beg") { tgt = [SPOT.dogbeg[0], SPOT.dogbeg[1]]; sit = 1; }
+  else if (mode === "bowl") { tgt = [SPOT.dogbowl[0], SPOT.dogbowl[1]]; speed = 3.8; eat = 1; }
   else if (mode === "greet") { tgt = [PL.pos.x - H0.x, PL.pos.z - H0.z]; speed = 4.2; }
   else if (mode === "fetch") {
     tgt = HOME.fly ? HOME.fly.b : [HOME.ball.position.x, HOME.ball.position.z];
@@ -3142,12 +3435,13 @@ function dogUpdate(dt, h) {
     if (Math.hypot(d.x - to[0], d.z - to[1]) < 1.1) {
       d.fetch = null; HOME.ball.position.y = .11; say(d.bub, "Гав! 🎾", 2); d.happy = 2;
       if (d.bringTo === "P" && Pp.act === "ball") HOME.ballNext = 2.5;
+      if (d.bringTo === "you") famReact("ball");
     }
   } else if (mode === "ballwait") { tgt = [Pp.x + 1.2, Pp.z + .2]; sit = 1; }
   else if (d.follow) {
     const f = d.follow;
     if (youIn && Math.hypot(PL.pos.x - (H0.x + d.x), PL.pos.z - (H0.z + d.z)) < 5 && d.likeYou > 0) { tgt = [PL.pos.x - H0.x + .8, PL.pos.z - H0.z + .6]; d.likeYou -= dt; }
-    else tgt = [f.x + Math.sin(d.t * .3) * 1.3, f.z + Math.cos(d.t * .3) * 1.3 + (inPool(f.x, f.z) ? 0 : 0)];
+    else tgt = [f.x + Math.sin(d.t * .3) * 1.3, f.z + Math.cos(d.t * .3) * 1.3];
     if (inPool(tgt[0], tgt[1])) tgt = [HL.pool.i - .5, f.z];
     speed = d.follow.act === "run" ? 3.8 : 2.4;
   }
@@ -3159,18 +3453,20 @@ function dogUpdate(dt, h) {
       if (d.pT < 0 || !d.path.length) { d.pT = .8; d.path = homePath([d.x, d.z], tgt, false); d.pi = 0; }
       const p = d.path[d.pi] || tgt;
       if (moveTo(d, p[0], p[1], speed, dt)) d.pi = Math.min(d.pi + 1, d.path.length);
-      moving = true; sit = lie = 0;
-    } else { d.path = []; if (mode === "greet") { d.greetT = 0; d.likeYou = 25; say(d.bub, "Гав-гав! 💛", 2.5); d.happy = 3; } }
-    if (!moving && (sit || lie || mode === "beg")) d.yaw = lerpAngle(d.yaw, mode === "beg" ? SPOT.dogbeg[2] : mode === "ballwait" ? Math.PI / 2 : d.yaw, Math.min(1, dt * 5));
+      moving = true; sit = lie = eat = 0;
+    } else {
+      d.path = [];
+      if (mode === "greet") { d.greetT = 0; d.likeYou = 25; say(d.bub, "Гав-гав! 💛", 2.5); d.happy = 3; }
+      if (mode === "bowl") { HOME.bowl -= dt; if (HOME.bowl <= 0) { HOME.bowl = 0; say(d.bub, "Ням! Гав! 😋", 2.5); d.happy = 3; domBowl(false); } }
+    }
+    if (!moving && (sit || lie || eat || mode === "beg")) d.yaw = lerpAngle(d.yaw, mode === "beg" ? SPOT.dogbeg[2] : mode === "bowl" ? SPOT.dogbowl[2] : mode === "ballwait" ? PI / 2 : d.yaw, Math.min(1, dt * 5));
     if (!moving && mode === "follow") { const f = d.follow; if (f) d.yaw = lerpAngle(d.yaw, Math.atan2(f.x - d.x, f.z - d.z), Math.min(1, dt * 4)); }
   }
-  // мячик летит
   if (HOME.fly) {
     const f = HOME.fly; f.t = Math.min(1, f.t + dt / .9);
-    HOME.ball.position.set(lerp(f.a[0], f.b[0], f.t), .11 + Math.sin(f.t * Math.PI) * 2.6 + (1 - f.t) * 1.2, lerp(f.a[1], f.b[1], f.t));
+    HOME.ball.position.set(lerp(f.a[0], f.b[0], f.t), .11 + Math.sin(f.t * PI) * 2.6 + (1 - f.t) * 1.2, lerp(f.a[1], f.b[1], f.t));
     if (f.t >= 1) { HOME.lastBy = f.by; HOME.fly = null; }
   }
-  // папа бросает сам
   if (Pp.act === "ball" && Pp.mode === "do" && !HOME.fly && !d.fetch) {
     HOME.ballNext = (HOME.ballNext == null ? 2 : HOME.ballNext) - dt;
     if (HOME.ballNext < 0) { HOME.ballNext = 99; HOME.ballT = .01; throwBall(false); }
@@ -3179,13 +3475,14 @@ function dogUpdate(dt, h) {
   // поза
   const tt = d.t, wag = d.happy > 0 ? 18 : 7;
   d.happy -= dt;
-  P.legs.forEach((l, i) => (l.rotation.x = moving ? Math.sin(tt * 16 + (i % 2 ? Math.PI : 0) + (i > 1 ? Math.PI / 2 : 0)) * .7 : 0));
+  P.legs.forEach((l, i) => (l.rotation.x = moving ? Math.sin(tt * 16 + (i % 2 ? PI : 0) + (i > 1 ? PI / 2 : 0)) * .7 : 0));
   P.tail.rotation.y = Math.sin(tt * wag) * (lie ? .15 : .6);
   P.body.position.y = moving ? Math.abs(Math.sin(tt * 16)) * .04 : 0; P.body.rotation.x = 0;
   P.head.rotation.set(0, 0, mode === "beg" ? Math.sin(tt * 1.3) * .25 : 0);
   if (sit) { P.body.rotation.x = -.45; P.legs[2].rotation.x = -.9; P.legs[3].rotation.x = -.9; P.body.position.y = -.04; }
   if (lie) { P.body.position.y = -.12; P.legs.forEach((l) => (l.rotation.x = 1.3)); P.head.rotation.x = mode === "sleep" ? .35 : 0; }
-  if (d.happy > 0 && !moving) P.body.position.y = Math.abs(Math.sin(tt * 9)) * .12;
+  if (eat && !moving) { P.body.rotation.x = .25; P.head.rotation.x = .55 + Math.abs(Math.sin(tt * 9)) * .2; }
+  if (d.happy > 0 && !moving && !eat) P.body.position.y = Math.abs(Math.sin(tt * 9)) * .12;
   d.M.g.position.set(H0.x + d.x, H0.y, H0.z + d.z); d.M.g.rotation.y = d.yaw;
   d.blob.position.set(H0.x + d.x, H0.y + .03, H0.z + d.z);
   d.bub.pos.set(H0.x + d.x, H0.y + .95, H0.z + d.z); d.bub.on = true;
@@ -3193,23 +3490,47 @@ function dogUpdate(dt, h) {
   if (d.sayT < 0) {
     d.sayT = 10 + Math.random() * 12;
     if (Math.hypot(PL.pos.x - (H0.x + d.x), PL.pos.z - (H0.z + d.z)) < 14)
-      say(d.bub, mode === "sleep" ? "Хрр… 💤" : mode === "beg" ? "Тяв? 🥺" : mode === "lie" ? "*зевает*" : ["Гав!", "Тяв-тяв!", "*нюхает травку*", "Гав-гав!"][Math.floor(Math.random() * 4)], 2.2);
+      say(d.bub, mode === "sleep" ? "Хрр… 💤" : mode === "beg" ? "Тяв? 🥺" : mode === "lie" ? "*зевает*" : mode === "bowl" ? "Ням-ням!" : pick(["Гав!", "Тяв-тяв!", "*нюхает травку*", "Гав-гав!", "*чешет ушко*"]), 2.2);
   }
 }
 
-/* ── присоединиться: сесть за стол или на диван ── */
-function joinSeat(spotKey, act) {
-  const s = SPOT[spotKey], H0 = PLOTS.home;
-  PL.seat = { x: H0.x + s[0], y: H0.y + (s[4] || .46) - .78, z: H0.z + s[1], rot: s[2], act, out: spotKey === "chairY" ? [16.5, 7.6] : [8.4, 8.4] };
-  PL.yaw = s[2] + Math.PI; PL.pitch = -.15; PL.vel.set(0, 0, 0);
-  caption(act === "eat" ? "🍽 Ты за столом с семьёй. Пошевели джойстиком — встанешь" : "📺 Смотрим вместе. Пошевели джойстиком — встанешь", 3600);
+/* ── присоединиться: сесть за стол, на диван, скамейку, в кресло; лечь ── */
+const SEAT_OUT = { chairY: [6.5, 8.5], sofa1: [14.6, 7.4], sofa2: [15.5, 7.4], sofa3: [16.4, 7.4], benchP: [15.5, 24.6], benchL: [16.5, 24.6], armchair: [16.6, 12.6], piano: [17.5, 13.0], kidbed: [10.4, 12.6], lounger2: [27.2, 29.2] };
+function joinSeat(spotKey, act, cap) {
+  const s = SPOT[spotKey], H0 = PLOTS.home, lie = s[3] === "lie";
+  PL.seat = { x: H0.x + s[0], y: lie ? H0.y + (s[4] || .55) - .1 : H0.y + (s[4] || .46) - .78, z: H0.z + s[1], rot: s[2], act, lie, key: spotKey, out: SEAT_OUT[spotKey] || [s[0], s[1] + 1] };
+  PL.yaw = s[2] + PI; PL.pitch = lie ? -.5 : -.15; PL.vel.set(0, 0, 0);
+  caption(cap || (act === "eat" ? "🍽 Ты за столом с семьёй. Пошевели джойстиком — встанешь" : act === "tv" ? "📺 Смотрим вместе. Пошевели джойстиком — встанешь" : "Пошевели джойстиком — встанешь"), 3600);
   const [Pp, Ll] = HOME.npcs;
-  setTimeout(() => say(Ll.bub, act === "eat" ? "Садись, солнышко! Тебе положить?" : "Иди сюда, места хватит 🤗", 3), 400);
-  setTimeout(() => say(Pp.bub, act === "eat" ? "Приятного аппетита!" : "Самое интересное начинается", 3), 2200);
+  if (act === "eat" || act === "tv") {
+    setTimeout(() => npcSpeak(Ll, act === "eat" ? "Садись, солнышко! Тебе положить?" : "Иди сюда, места хватит 🤗", 3), 400);
+    setTimeout(() => npcSpeak(Pp, act === "eat" ? "Приятного аппетита!" : "Самое интересное начинается", 3), 2200);
+  }
 }
 function standUp() {
-  const H0 = PLOTS.home, o = PL.seat.out; PL.seat = null;
+  const H0 = PLOTS.home, o = PL.seat.out; PL.seat = null; PL.sleep = false;
   PL.pos.set(H0.x + o[0], H0.y + .02, H0.z + o[1]); PL.vel.set(0, 0, 0);
+}
+
+/* реакции семьи на то, что делает девочка (батут, качели, переоделась, погладила Чинка…) */
+const REACT = {
+  pet: ["Чинк тебя обожает!", "Смотри, как хвостом виляет 😄"], ball: ["Отличный бросок!", "Вот это пас!"],
+  jump: ["Выше! Ещё выше! 🤸‍♀️", "Ого, до облаков!", "Осторожно, не улети 😄"], swing: ["Держись крепче!", "Высоко-высоко! 🌤", "Ух ты, как лётчик!"],
+  outfit: ["Какая нарядная! 😍", "Тебе очень идёт!", "Ух, модница!"], swim: ["Плыви к нам! 🏊‍♀️", "Ныряй глубже!"], fly: ["Ого, летаешь! 🕊️", "Не улетай далеко!"],
+  piano: ["Как красиво играешь! 🎹", "Браво! 👏", "Ещё, ещё!"], fire: ["Как уютно стало 🔥", "Тепло-тепло…"], cook: ["Ммм, чем это пахнет? 🥞", "Блинчики! Ура!"],
+  feed: ["Спасибо, что покормила Чинка!", "Чинк сегодня сытый и счастливый"], tea: ["Спасибо за чай! ☕", "Ммм, с мятой — моя любимая"],
+};
+function famReact(kind) {
+  const L = REACT[kind]; if (!L || !HOME.near) return;
+  HOME.rT = HOME.rT || {};
+  const now = performance.now() / 1000;
+  if (HOME.rT[kind] && now - HOME.rT[kind] < 14) return;
+  const H0 = PLOTS.home;
+  const awake = HOME.npcs.filter((n) => n.act !== "sleep" && !n.talk).map((n) => [n, Math.hypot(PL.pos.x - (H0.x + n.x), PL.pos.z - (H0.z + n.z))]).filter((q) => q[1] < 18).sort((a, b) => a[1] - b[1]);
+  if (!awake.length) return;
+  HOME.rT[kind] = now;
+  const n = awake[0][0];
+  npcSpeak(n, pick(L), 3); npcEmote(n, { e: "happy", m: "grin", g: kind === "piano" || kind === "jump" ? "clap" : "wave", gt: 1.8 }, 2.5);
 }
 
 /* ── запуск и кадр ── */
@@ -3219,19 +3540,20 @@ function familyInit() {
   HOME.npcs = [npcNew("P"), npcNew("L")];
   HOME.dog = dogNew();
   const H0 = PLOTS.home;
-  actAdd({ x: H0.x + 17, y: H0.y, z: H0.z + 6.9, r: 2.6, ico: "🍽", txt: "Сесть за стол с семьёй", ok: () => !PL.seat && HOME.npcs.some((n) => n.act === "eat" && n.mode === "do"), go: () => joinSeat("chairY", "eat") });
-  actAdd({ x: H0.x + 8.4, y: H0.y, z: H0.z + 8.6, r: 2.2, ico: "📺", txt: "Сесть на диван", ok: () => !PL.seat && HOME.npcs.some((n) => n.act === "tv"), go: () => joinSeat("sofa3", "tv") });
+  actAdd({ x: H0.x + 6.5, y: H0.y, z: H0.z + 8.4, r: 2.4, ico: "🍽", txt: "Сесть за стол с семьёй", ok: () => !PL.seat && HOME.npcs.some((n) => n.act === "eat" && n.mode === "do"), go: () => joinSeat("chairY", "eat") });
+  actAdd({ x: H0.x + 16.4, y: H0.y, z: H0.z + 7.4, r: 1.9, ico: "📺", txt: "Сесть на диван", ok: () => !PL.seat && HOME.npcs.some((n) => n.act === "tv"), go: () => joinSeat("sofa3", "tv") });
   actAdd({ x: H0.x + 5, y: H0.y, z: H0.z + HL.bed2 + .5, r: 3, ico: "🌱", txt: "Посадить семена с Людой", ok: () => FAM.d.qb >= 3 && !FAM.d.planted, go: () => plantSeeds() });
+  domInit();
   HOME.ready = 1;
 }
 function plantSeeds() {
   FAM.d.planted = 1; famSave(); homeShelf(); questHint();
   caption("🌟 Звёздные цветы посажены! Ночью они светятся", 4200);
-  say(HOME.npcs[1].bub, "Какая красота! Ночью будут как звёзды ✨", 4);
+  const L = HOME.npcs[1]; npcSpeak(L, "Какая красота! Ночью будут как звёзды ✨", 4); npcEmote(L, { e: "happy", m: "grin", g: "clap" }, 3);
 }
 function familyUpdate(dt, cam) {
   if (!HOME.ready) return;
-  const H0 = PLOTS.home, cx = H0.x + 13, cz = H0.z + 13;
+  const H0 = PLOTS.home, cx = H0.x + 18, cz = H0.z + 18;
   const dist = Math.hypot(PL.pos.x - cx, PL.pos.z - cz);
   const near = dist < 150;
   const h = famHour(dt);
@@ -3245,45 +3567,401 @@ function familyUpdate(dt, cam) {
   for (const n of HOME.npcs) npcUpdate(n, dt, h);
   dogUpdate(dt, h);
   // встреча
-  if (!HOME.greet && dist < 22) {
+  if (!HOME.greet && dist < 26) {
     HOME.greet = 1; HOME.dog.greetT = 8;
     if (!FAM.d.met) { FAM.d.met = 1; famSave(); setTimeout(() => caption("🏡 Это наш дом: папа, Люда и Чинк. Подойди и поговори с ними", 5200), 600); }
     const awake = HOME.npcs.filter((n) => n.act !== "sleep");
-    if (awake[0]) say(awake[0].bub, awake[0].id === "P" ? "О, дочка пришла! 👋" : "Привет, солнышко! 👋", 3);
+    if (awake[0]) { npcSpeak(awake[0], awake[0].id === "P" ? pick(["О, дочка пришла! 👋", "А вот и ты! 👋"]) : pick(["Привет, солнышко! 👋", "Ура, ты дома! 👋"]), 3); gesture(awake[0], "wave", 2); }
   }
   if (dist > 60) HOME.greet = 0;
-  // телевизор, ноутбук, тарелки, картина, звёздные цветы
-  const tvOn = HOME.npcs.some((n) => n.act === "tv" && n.mode === "do") || (PL.seat && PL.seat.act === "tv");
-  if (tvOn) { HOME.tvT = (HOME.tvT || 0) + dt; if (((HOME.tvT * 12) | 0) !== HOME.tvF) { HOME.tvF = (HOME.tvT * 12) | 0; tvDraw(HOME.tvT); } HOME.tv.material.map = HOME.tvTex; HOME.tv.material.color.setHex(0xffffff); }
+  // папа и Люда болтают между собой
+  const [Pp, Ll] = HOME.npcs;
+  HOME.chatT -= dt;
+  if (HOME.chatT < 0) {
+    HOME.chatT = 26 + Math.random() * 20;
+    const pd = Math.hypot(Pp.x - Ll.x, Pp.z - Ll.z), yd = Math.hypot(PL.pos.x - (H0.x + Pp.x), PL.pos.z - (H0.z + Pp.z));
+    if (pd < 6 && yd < 18 && Pp.act !== "sleep" && Ll.act !== "sleep" && !Pp.talk && !Ll.talk && !UI.dlg) {
+      const q = pick(PAIRS), a = q[0] === "P" ? Pp : Ll, b = a === Pp ? Ll : Pp;
+      HOME.chatQ.push({ n: a, s: q[1], at: 0, o: b }, { n: b, s: q[2], at: 2.8, o: a });
+    }
+  }
+  for (const c of HOME.chatQ) {
+    c.at -= dt;
+    if (c.at <= 0 && !c.done) { c.done = 1; npcSpeak(c.n, c.s, 3.2); c.n.lookAt = c.o; c.n.lookT = 4; c.o.lookAt = c.n; c.o.lookT = 4; if (/😄|😅/.test(c.s)) gesture(c.n, "laugh", 1.4); else if (/\?/.test(c.s)) gesture(c.n, "shrug", 1.2); }
+  }
+  HOME.chatQ = HOME.chatQ.filter((c) => !c.done);
+  // телевизор, ноутбук, тарелки, картина, звёздные цветы, лампы
+  const tvOn = HOME.tvUser || HOME.npcs.some((n) => n.act === "tv" && n.mode === "do") || (PL.seat && PL.seat.act === "tv");
+  if (tvOn) { HOME.tvT = (HOME.tvT || 0) + dt; if (((HOME.tvT * 12) | 0) !== HOME.tvF) { HOME.tvF = (HOME.tvT * 12) | 0; tvDraw(HOME.tvT, HOME.tvCh); } HOME.tv.material.map = HOME.tvTex; HOME.tv.material.color.setHex(0xffffff); }
   else { HOME.tv.material.map = null; HOME.tv.material.color.setHex(0x0a0a0c); }
   HOME.tv.material.needsUpdate = HOME.tvWas !== tvOn; HOME.tvWas = tvOn;
-  HOME.laptop.material.color.setHex(HOME.npcs[0].act === "work" && HOME.npcs[0].mode === "do" ? 0x9fd0ff : 0x111418);
+  HOME.laptop.material.color.setHex(Pp.act === "work" && Pp.mode === "do" ? 0x9fd0ff : 0x111418);
   HOME.plates.visible = HOME.npcs.some((n) => n.act === "eat");
   HOME.laundry.visible = h >= 10 && h < 19;
-  const L = HOME.npcs[1];
-  if (L.act === "draw" && L.mode === "do") { HOME.paint = Math.min(1, HOME.paint + dt / 50); if (((HOME.paint * 20) | 0) !== HOME.pF) { HOME.pF = (HOME.paint * 20) | 0; paintCanvas(HOME.paint); } }
-  else if (L.act === "sleep" && HOME.paint >= 1) { HOME.paint = 0; paintCanvas(0); }
+  HOME.clockHand.rotation.x = -(h % 12) / 12 * TAU;
+  const eve = h >= 19.5 || h < 6.5, lampOn = eve && (Pp.act !== "sleep" || Ll.act !== "sleep");
+  for (const k of ["lamp4.45", "lamp7.4"]) HOME[k].material.emissive.setHex(lampOn ? 0xffd27a : 0x000000);
+  HOME.nightlight.material.emissive.setHex(eve ? 0xffe27a : 0x000000);
+  if (Ll.act === "draw" && Ll.mode === "do") { HOME.paint = Math.min(1, HOME.paint + dt / 50); if (((HOME.paint * 20) | 0) !== HOME.pF) { HOME.pF = (HOME.paint * 20) | 0; paintCanvas(HOME.paint); } }
+  else if (Ll.act === "sleep" && HOME.paint >= 1) { HOME.paint = 0; paintCanvas(0); }
   if (HOME.flowers.visible) { const gl = 1 - smooth(-.1, .15, SKY.sun ? U.uSunDir.value.y : 1); HOME.starMat.emissive.setRGB(.15 + gl * .5, .3 + gl * .7, .6 + gl); HOME.flowers.children.forEach((c, i) => { if (c.children.length) c.rotation.y = U.uTime.value * .6 + i; }); }
   for (const k in HOME.shelf) HOME.shelf[k].rotation.y += dt;
+  domUpdate(dt, h);
+}
+
+/* ══════ 58b_dom.js ══════ */
+/* Что можно делать в доме и во дворе (Андрей 30.11: «более детально продумай убранство и взаимодействие с предметами»).
+   Холодильник (перекусить), чайник (вскипятить — свисток), плита (испечь блинчики), пианино со звуком (ноты и мелодии),
+   камин (разжечь/потушить; вечером горит сам), книжный шкаф (сказки), телевизор с каналами, шкаф в детской (переодеться),
+   кровать (полежать; вечером — «поспать до утра»), сундук с игрушками, качели, батут, почтовый ящик (письма),
+   миска Чинка (покормить — прибежит есть), будка, шезлонг, скамейка, урожай с грядок.
+   Дела по дому: папа или Люда просят помочь (59_talk.js) — сделала → «✅ Помогла», они благодарят. */
+const DOM = { ac: null, fire: null, fireOn: false, fireUser: null, kettle: 0, steam: [], pan: null, panT: 0, swing: null, sA: 0, sV: 0, sT: 0, sAmp: 0,
+  tramp: null, tN: 0, flag: null, bowl: null, toys: [], fridge: null, fridgeT: 0, fade: null, sleepT: 0, outfits: {} };
+const OUTFITS = [["Фиолетовая со звёздочкой", 0x9a7cff, 0xff7fb8], ["Розовая", 0xff8fc0, 0xffffff], ["Мятная", 0x7fe0c0, 0x3f9f8a],
+  ["Солнечная", 0xffd34a, 0xff8a3a], ["Небесная", 0x7fc8ff, 0x3a6fd8], ["Клубничная", 0xff5a6a, 0x6fcf5a]];
+const BOOKS = [
+  ["Сказка про облачко", "Жило-было маленькое облачко. Оно очень хотело стать дождиком, но боялось упасть. Тогда ветер сказал: «Не бойся — ты не упадёшь, ты полетишь!» Облачко зажмурилось — и рассыпалось тёплым дождиком над полем. А на следующее утро там выросли самые высокие ромашки на свете. 🌼"],
+  ["Как ёжик искал звезду", "Ёжик увидел, как с неба упала звезда, и пошёл её искать. Он заглянул под каждый листик, в каждую лужицу… И вдруг в луже увидел целое небо звёзд! «Вот же они, — засмеялся ёжик, — все дома». И пошёл спать счастливым. 🦔✨"],
+  ["Маяк и чайка", "На краю моря стоял старый маяк. Каждую ночь он светил кораблям. Однажды к нему прилетела чайка: «Тебе не скучно одному?» — «Нет, — ответил маяк, — ведь каждый корабль, которому я посветил, — мой друг». С тех пор чайка прилетала к нему каждый вечер. 🌊"],
+  ["Знаешь ли ты? 🐙", "У осьминога три сердца и голубая кровь! А ещё он умеет менять цвет, чтобы прятаться. Вот бы и нам так в прятки играть!"],
+  ["Знаешь ли ты? 🌙", "Луна каждый год отодвигается от Земли примерно на 4 сантиметра — это как ноготок вырастает за полгода. Так что когда-нибудь она будет казаться чуть-чуть меньше."],
+  ["Сказка про пуговку", "У старого пальто потерялась пуговка. Она закатилась под шкаф и думала: «Я больше никому не нужна». Но её нашла девочка и пришила к своему мишке вместо глазика. Теперь пуговка каждый день смотрит на мир — и ей видно гораздо больше, чем раньше! 🧸"],
+];
+const LETTERS = [
+  ["💌 Письмо от бабушки", "Здравствуй, моя золотая! Как ты там? Я испекла пирожки с вишней и жду вас в гости. Не забывай надевать шапку, когда ветрено. Целую крепко-крепко! Твоя бабушка"],
+  ["📰 Газета «Вести Большой земли»", "Новости: на Большом водопаде видели радугу целых два часа! В деревне у реки открылась ярмарка, а на северной горе выпал первый снег. Погода на завтра — солнечно."],
+  ["🎨 Открытка от подружки", "Привет! Я научилась рисовать котика. Вот он: =^.^= Приходи в гости, будем вместе рисовать!"],
+  ["🌟 Письмо от звездочёта", "Сегодня ночью посмотри на небо: если повезёт, увидишь падающую звезду. Загадай желание — только никому не говори!"],
+  ["🐶 Записка для Чинка", "Дорогой Чинк! Ты лучший пёс на свете. Твой мячик лежит под скамейкой. Подпись: тайный друг 🕵️"],
+  ["🌸 Письмо из рощи сакуры", "Здравствуй, путешественница! Сакура в этом году цветёт особенно пышно. Приходи гулять — розовые лепестки ждут тебя."],
+];
+
+/* ── звук: пианино, свисток чайника, хлопок ── */
+function domAudio() {
+  if (!DOM.ac) { try { DOM.ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; } }
+  if (DOM.ac.state === "suspended") DOM.ac.resume();
+  return DOM.ac;
+}
+function domNote(f, at, dur, vol) {
+  const ac = domAudio(); if (!ac) return;
+  const t0 = ac.currentTime + (at || 0), g = ac.createGain(), o1 = ac.createOscillator(), o2 = ac.createOscillator(), g2 = ac.createGain();
+  o1.type = "triangle"; o1.frequency.value = f; o2.type = "sine"; o2.frequency.value = f * 2; g2.gain.value = .25;
+  g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(vol || .16, t0 + .008); g.gain.exponentialRampToValueAtTime(.0008, t0 + (dur || 1.3));
+  o1.connect(g); o2.connect(g2); g2.connect(g); g.connect(ac.destination);
+  o1.start(t0); o2.start(t0); o1.stop(t0 + (dur || 1.3) + .05); o2.stop(t0 + (dur || 1.3) + .05);
+}
+function domWhistle() {
+  const ac = domAudio(); if (!ac) return;
+  const t0 = ac.currentTime, o = ac.createOscillator(), g = ac.createGain(), lfo = ac.createOscillator(), lg = ac.createGain();
+  o.type = "sine"; o.frequency.value = 1500; lfo.frequency.value = 7; lg.gain.value = 60; lfo.connect(lg); lg.connect(o.frequency);
+  g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(.05, t0 + .3); g.gain.linearRampToValueAtTime(.05, t0 + 1.2); g.gain.linearRampToValueAtTime(0, t0 + 1.6);
+  o.connect(g); g.connect(ac.destination); o.start(t0); lfo.start(t0); o.stop(t0 + 1.7); lfo.stop(t0 + 1.7);
+}
+function domClap() {
+  const ac = domAudio(); if (!ac) return;
+  const n = ac.sampleRate * .12, b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 4);
+  const s = ac.createBufferSource(), g = ac.createGain(); g.gain.value = .25; s.buffer = b; s.connect(g); g.connect(ac.destination); s.start();
+}
+const NOTE = { "До": 261.63, "Ре": 293.66, "Ми": 329.63, "Фа": 349.23, "Соль": 392, "Ля": 440, "Си": 493.88, "До²": 523.25 };
+const TUNES = {
+  "🎵 «Звёздочка»": [["До", 1], ["До", 1], ["Соль", 1], ["Соль", 1], ["Ля", 1], ["Ля", 1], ["Соль", 2], ["Фа", 1], ["Фа", 1], ["Ми", 1], ["Ми", 1], ["Ре", 1], ["Ре", 1], ["До", 2]],
+  "🌙 Колыбельная": [["Ми", 1], ["Соль", 1], ["Ля", 2], ["Соль", 1], ["Ми", 1], ["Ре", 2], ["Ми", 1], ["Соль", 1], ["Соль", 1], ["Ля", 1], ["Соль", 3], ["Ми", 1], ["Ре", 1], ["До", 3]],
+  "🎶 Гамма вверх-вниз": [["До", 1], ["Ре", 1], ["Ми", 1], ["Фа", 1], ["Соль", 1], ["Ля", 1], ["Си", 1], ["До²", 2], ["Си", 1], ["Ля", 1], ["Соль", 1], ["Фа", 1], ["Ми", 1], ["Ре", 1], ["До", 2]],
+};
+function domTune(name, vol) {
+  let at = 0; const beat = .36;
+  for (const [n, l] of TUNES[name]) { domNote(NOTE[n], at, l * beat + .9, vol); at += l * beat; }
+  return at;
+}
+
+/* ── предметы (строятся вместе с мебелью, в группе дома) ── */
+function domBuild(g, solid) {
+  const W = 0x8a5a30, Wd = 0x5b3a1e;
+  // холодильник с открывающейся дверцей
+  bx(g, .9, 1.95, .66, 0xeef2f5, 11.5, .975, 4.36);
+  const fd = new THREE.Group(); fd.position.set(11.05, 0, 4.7); g.add(fd); DOM.fridge = fd;
+  bx(fd, .9, 1.93, .06, 0xf7f9fb, .45, .975, .03); bx(fd, .05, .5, .05, 0x9aa1a8, .8, 1.25, .08);
+  for (const [x, c] of [[.25, 0xff7fb8], [.5, 0xffd34a], [.35, 0x7fb6ff]]) bx(fd, .1, .1, .015, c, x, 1.55 + x * .3, .065);   // магнитики
+  bx(g, .8, .02, .55, 0xe6ecf0, 11.5, .9, 4.4); bx(g, .8, .02, .55, 0xe6ecf0, 11.5, 1.35, 4.4);                                // полки внутри
+  for (const [x, y, c] of [[11.25, .97, 0xd94a3a], [11.5, .99, 0xffffff], [11.75, .96, 0xf2c94c], [11.35, 1.42, 0x6fbf5a], [11.65, 1.44, 0xff9a5a]]) bx(g, .14, .14, .14, c, x, y, 4.35);
+  // чайник на столешнице и пар
+  const ke = DOM.kettleM = new THREE.Group(); ke.position.set(7.3, .91, 4.35); g.add(ke);
+  bx(ke, .24, .24, .22, 0xd94a3a, 0, .12, 0); bx(ke, .14, .04, .14, 0xb83a2a, 0, .26, 0); bx(ke, .06, .06, .16, 0xd94a3a, 0, .14, .16).rotation.x = -.6; bx(ke, .04, .14, .04, 0x333333, 0, .32, -.05);
+  for (let i = 0; i < 4; i++) { const s = bx(g, .1, .1, .1, new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true, opacity: .6 }), 7.3, 1.2, 4.55); s.visible = false; DOM.steam.push(s); }
+  // сковорода на плите и блинчик
+  DOM.pan = new THREE.Group(); DOM.pan.position.set(9.32, .94, 4.21); g.add(DOM.pan);
+  bx(DOM.pan, .32, .04, .32, 0x2a2a2e, 0, 0, 0); bx(DOM.pan, .05, .03, .3, 0x2a2a2e, 0, .01, .3);
+  DOM.cake = bx(DOM.pan, .24, .025, .24, 0xf0c060, 0, .03, 0); DOM.cake.visible = false;
+  DOM.stack = new THREE.Group(); g.add(DOM.stack); DOM.stack.visible = false;
+  bx(DOM.stack, .34, .02, .34, 0xffffff, 6.5, .835, 6.5); for (let i = 0; i < 5; i++) bx(DOM.stack, .26 - i * .005, .025, .26 - i * .005, 0xf0c060, 6.5, .86 + i * .026, 6.5); bx(DOM.stack, .1, .02, .1, 0xd23a3a, 6.5, .99, 6.5);
+  // огонь в камине
+  DOM.fire = new THREE.Group(); DOM.fire.position.set(15, .2, 15.42); g.add(DOM.fire);
+  DOM.flames = [];
+  for (let i = 0; i < 6; i++) {
+    const m = bx(DOM.fire, .14, .3, .1, new THREE.MeshBasicMaterial({ color: i % 2 ? 0xffb02e : 0xff6a1a, toneMapped: false }), -.32 + i * .13, .12, (i % 3) * .04 - .04);
+    DOM.flames.push(m);
+  }
+  bx(DOM.fire, .9, .06, .2, new THREE.MeshBasicMaterial({ color: 0xff4a10, toneMapped: false }), 0, -.04, 0);
+  DOM.fire.visible = false;
+  // шкаф в детской
+  bx(g, .9, 2.0, 1.9, 0xffd0e6, 9.45, 1.0, 15.0); bx(g, .02, 1.9, .02, 0xd99ab8, 9.91, 1.0, 15.0);
+  for (const z of [14.85, 15.15]) bx(g, .04, .22, .04, 0xffffff, 9.93, 1.05, z);
+  bx(g, .02, .2, .3, 0xffe08a, 9.92, 1.65, 14.5);                                                                          // табличка-звезда
+  // игрушки на коврике (из сундука)
+  const toy = (k) => { const q = new THREE.Group(); q.position.set(10.3 + DOM.toys.length * .35, 0, 12.2); q.visible = false; g.add(q); DOM.toys.push({ k, g: q }); return q; };
+  { const t = toy("Плюшевый мишка"); bx(t, .26, .3, .2, 0xb8865a, 0, .15, 0); bx(t, .22, .2, .2, 0xb8865a, 0, .4, 0); bx(t, .07, .07, .04, 0xb8865a, -.09, .53, 0); bx(t, .07, .07, .04, 0xb8865a, .09, .53, 0); bx(t, .08, .06, .03, 0xf1dcb5, 0, .37, .1); }
+  { const t = toy("Робот"); bx(t, .24, .3, .18, 0x9aa1a8, 0, .2, 0); bx(t, .2, .18, .18, 0xb8c0c8, 0, .44, 0); bx(t, .04, .04, .02, 0x3fd0ff, -.05, .46, .1); bx(t, .04, .04, .02, 0x3fd0ff, .05, .46, .1); bx(t, .02, .12, .02, 0xd23a3a, 0, .6, 0); }
+  { const t = toy("Пирамидка"); [[.3, 0xd23a3a], [.24, 0xffd34a], [.18, 0x4aa36a], [.12, 0x3a6fd8]].forEach(([w, c], i) => bx(t, w, .07, w, c, 0, .04 + i * .07, 0)); bx(t, .03, .3, .03, Wd, 0, .15, 0); }
+  { const t = toy("Мячик-радуга"); const m = new THREE.Mesh(new THREE.SphereGeometry(.14, 12, 8), lam(0xff7fb8)); m.position.y = .14; t.add(m); }
+  // качели под дубом: рама-А, перекладина, качающееся сиденье
+  for (const x of [17.6, 21.4]) for (const s of [-1, 1]) { const p = bx(g, .1, 2.9, .1, Wd, x, 1.35, 28 + s * .45); p.rotation.x = s * -.32; }
+  bx(g, 3.9, .12, .12, Wd, 19.5, 2.72, 28);
+  DOM.swing = new THREE.Group(); DOM.swing.position.set(19.5, 2.7, 28); g.add(DOM.swing);
+  for (const x of [-.34, .34]) bx(DOM.swing, .03, 2.15, .03, 0xe9d39a, x, -1.07, 0);
+  bx(DOM.swing, .82, .07, .38, 0xd23a3a, 0, -2.18, 0);
+  solid(17, 28, 17, 28); solid(21, 28, 21, 28);
+  // батут вровень с землёй
+  DOM.tramp = new THREE.Group(); DOM.tramp.position.set(31.5, 0, 15.5); g.add(DOM.tramp);
+  const mat = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.2, .04, 20), lam(0x1d1f26)); mat.position.y = .03; DOM.tramp.add(mat); DOM.tmat = mat;
+  for (let i = 0; i < 16; i++) { const a = i / 16 * TAU, p = bx(DOM.tramp, .5, .08, .22, i % 2 ? 0x3fb6e8 : 0x7fd0ff, Math.cos(a) * 1.32, .05, Math.sin(a) * 1.32); p.rotation.y = -a + PI / 2; }
+  // почтовый ящик у калитки, флажок — есть письмо
+  bx(g, .08, 1.0, .08, Wd, 33.5, .5, 8.3); bx(g, .4, .3, .5, 0x3a6fd8, 33.5, 1.12, 8.3); bx(g, .38, .06, .48, 0x2a5ab8, 33.5, 1.3, 8.3);
+  DOM.flag = new THREE.Group(); DOM.flag.position.set(33.72, 1.1, 8.4); g.add(DOM.flag); bx(DOM.flag, .02, .3, .02, 0x333333, 0, .15, 0); bx(DOM.flag, .02, .12, .16, 0xd23a3a, 0, .26, .08);
+  solid(33, 8, 33, 8);
+  // миска Чинка с кормом
+  bx(g, .34, .1, .34, 0xc8312f, 10.5, .05, 7.7); bx(g, .26, .02, .26, 0x3a1a14, 10.5, .095, 7.7);
+  DOM.bowl = bx(g, .24, .05, .24, 0xb07a3a, 10.5, .11, 7.7); DOM.bowl.visible = false;
+}
+const dayKey = () => new Date().toDateString() + ":" + (HOME.day || 0);   // день: дата + сколько раз проспала до утра
+const mailNew = () => FAM.d.mailDay !== dayKey();
+function domBowl(on) { if (DOM.bowl) DOM.bowl.visible = on; }
+
+/* переодеться: кофта, рукава, низ кофты и рисунок спереди */
+function domOutfit(i) {
+  const o = OUTFITS[i] || OUTFITS[0], O = PL.outfit; if (!O) return;
+  if (!DOM.outfits[i]) DOM.outfits[i] = { sf: shirtFront(o[1], o[2]), sc: figMat(o[1], "cloth"), hm: figMat(o[2], "cloth") };
+  const m = DOM.outfits[i];
+  O.torso.material = [m.sc, m.sc, m.sc, m.sc, m.sf, m.sc]; O.hem.material = m.hm; O.sl.forEach((s) => (s.material = m.sc));
+}
+/* сделала дело по дому, о котором просили папа или Люда */
+function domChore(k) {
+  const c = FAM.d.chore;
+  if (!c || c.k !== k) return;
+  FAM.d.chore = null; FAM.d.helped = (FAM.d.helped || 0) + 1; famSave();
+  const n = HOME.npcs.find((q) => q.id === c.who);
+  caption("✅ Помогла " + (c.who === "P" ? "папе" : "Люде") + "! Всего помощи по дому: " + FAM.d.helped, 3600);
+  if (n && n.act !== "sleep") setTimeout(() => { npcSpeak(n, pick(["Спасибо, моя помощница! ❤️", "Вот это помощь! Спасибо!", "Что бы мы без тебя делали! 🤗"]), 3.4); npcEmote(n, { e: "happy", m: "grin", g: "clap" }, 3); domClap(); }, 700);
+}
+const nearN = (r) => { const H0 = PLOTS.home; return HOME.npcs.filter((n) => n.act !== "sleep").map((n) => [n, Math.hypot(PL.pos.x - (H0.x + n.x), PL.pos.z - (H0.z + n.z))]).filter((q) => q[1] < (r || 14)).sort((a, b) => a[1] - b[1]).map((q) => q[0])[0]; };
+function domSay(t, sec) { PL.talkT = Math.min(2.5, t.length * .06); if (PL.bub) { say(PL.bub, t, sec || 2.6); PL.bubT = sec || 2.6; } }
+
+/* ── действия ── */
+function domInit() {
+  const H0 = PLOTS.home, A = (lx, lz, r, ico, txt, ok, go) => actAdd({ x: H0.x + lx, y: H0.y, z: H0.z + lz, r, ico, txt, ok: () => HOME.near && !PL.seat && (!ok || ok()), go });
+  PL.bub = bubbleNew("Ты"); PL.bubT = 0;
+  for (const ev of ["pointerdown", "touchstart", "keydown"]) addEventListener(ev, () => domAudio(), { once: true, passive: true });   // звук включается с первого касания
+  if (FAM.d.outfit) domOutfit(FAM.d.outfit);
+  DOM.fade = document.createElement("div"); DOM.fade.style.cssText = "position:fixed;inset:0;background:#05060c;opacity:0;pointer-events:none;transition:opacity 1.4s;z-index:7";
+  document.body.appendChild(DOM.fade);
+  const busy = (act) => HOME.npcs.some((n) => n.act === act && n.mode === "do");
+  // кухня
+  A(11.5, 5.6, 1.5, "🧊", "Открыть холодильник", null, () => {
+    DOM.fridgeT = 4;
+    dlgOpen({ who: "🧊 Холодильник", t: "Что возьмём?", a: [
+      ["🍎 Яблоко", () => { domSay("Хрум-хрум! 🍎"); caption("🍎 Сочное яблоко — вкусно!", 2600); }],
+      ["🍦 Мороженое", () => { domSay("Ммм, мороженое! 🍦"); const n = nearN(); if (n) setTimeout(() => npcSpeak(n, pick(["Только одно, а то горлышко заболит!", "Эй, а мне? 😄"])), 900); }],
+      ["🧃 Сок", () => { domSay("Буль-буль 🧃"); caption("🧃 Яблочный сок", 2200); }],
+      ["🥕 Морковку для Чинка", () => { HOME.dog.happy = 4; say(HOME.dog.bub, "Хрум! Тяв! 🥕", 2.5); HOME.dog.greetT = 4; domSay("Чинк, держи!"); }],
+      ["Закрыть", null]] });
+  });
+  A(7.3, 5.6, 1.3, "🫖", () => DOM.kettle > 0 ? "Чайник закипает…" : "Поставить чайник", () => DOM.kettle <= 0, () => {
+    DOM.kettle = 6; caption("🫖 Чайник поставлен — сейчас закипит", 2400); domSay("Сейчас будет чай!");
+  });
+  A(9.5, 5.7, 1.2, "🥞", "Испечь блинчики", () => !busy("cook") && DOM.panT <= 0, () => {
+    DOM.panT = 9; caption("🥞 Печём блинчики! Подожди чуть-чуть…", 3000); domSay("Сейчас подброшу! 🥞");
+  });
+  A(10.5, 7.1, 1.3, "🦴", "Насыпать корм Чинку", () => !(HOME.bowl > 0), () => {
+    HOME.bowl = 6; domBowl(true); HOME.dog.fetch = null; HOME.fly = null; say(HOME.dog.bub, "Гав?! Еда! 🦴", 2); famReact("feed"); domChore("feed");
+  });
+  // гостиная
+  A(15.5, 5.7, 1.6, "📺", "Пульт от телевизора", null, () => {
+    const a = TV_CH.map((n, i) => ["📺 " + n, () => { HOME.tvUser = 1; HOME.tvCh = i; HOME.tvF = -1; caption("📺 Канал: " + n, 2000); if (i === 3) PL.gest = { k: "dance", t: 4 }; }]);
+    if (HOME.tvUser) a.push(["⏻ Выключить", () => { HOME.tvUser = 0; }]);
+    a.push(["🛋 Сесть на диван", () => joinSeat("sofa3", "tv")]);
+    dlgOpen({ who: "📺 Телевизор", t: HOME.tvUser ? "Сейчас: " + TV_CH[HOME.tvCh] + ". Переключить?" : "Что посмотрим?", a });
+  });
+  A(18.1, 13.0, 1.5, "🎹", "Поиграть на пианино", () => !busy("piano"), () => { joinSeat("piano", "piano", "🎹 Нажимай ноты — или выбери мелодию"); pianoOpen(); });
+  A(15, 14.2, 1.7, "🔥", () => DOM.fireOn ? "Потушить камин" : "Разжечь камин", null, () => {
+    DOM.fireUser = !DOM.fireOn; DOM.fireDay = dayKey();
+    if (DOM.fireUser) { caption("🔥 Камин разгорелся — стало тепло и уютно", 2600); famReact("fire"); domChore("fire"); } else caption("Камин потушен", 1800);
+  });
+  A(16.8, 12.5, 1.2, "🛋", "Посидеть у камина", () => !busy("readfire"), () => joinSeat("armchair", "rest", "🔥 Тепло-тепло… Пошевели джойстиком — встанешь"));
+  A(19.0, 14.9, 1.4, "📚", "Почитать книжку", null, () => readBook(Math.floor(Math.random() * BOOKS.length)));
+  // детская
+  A(10.5, 14.9, 1.3, "👗", "Переодеться", null, () => {
+    dlgOpen({ who: "👗 Шкаф", t: "Какую кофточку надеть?", a: OUTFITS.map((o, i) => [(FAM.d.outfit || 0) === i ? "✓ " + o[0] : o[0], () => { FAM.d.outfit = i; famSave(); domOutfit(i); caption("👗 " + o[0] + " — красота!", 2400); PL.gest = { k: "dance", t: 1.6 }; famReact("outfit"); }]) });
+  });
+  A(10.4, 13.5, 1.2, "🛏", () => { const h = HOME.hour || 12; return h >= 20 || h < 6 ? "Лечь спать до утра 🌙" : "Полежать в кровати"; }, null, () => sleepKid());
+  A(9.5, 11.2, 1.2, "🧸", "Достать игрушку", null, () => {
+    const free = DOM.toys.filter((t) => !t.g.visible), t = free.length ? pick(free) : null;
+    if (!t) { DOM.toys.forEach((q) => (q.g.visible = false)); caption("🧺 Все игрушки убраны в сундук. Порядок!", 2600); domSay("Всё по местам!"); return; }
+    t.g.visible = true; caption("🧸 " + t.k + "!", 2200); domSay(pick(["Привет, " + t.k.toLowerCase() + "!", "Поиграем! 🧸"]));
+  });
+  // двор
+  A(19.5, 29.0, 1.6, "🪢", "Покачаться на качелях", null, () => {
+    PL.seat = { x: H0.x + 19.5, y: H0.y - .3, z: H0.z + 28, rot: 0, act: "swing", key: "swing", out: [19.5, 29.6] };
+    PL.yaw = PI; PL.pitch = -.12; PL.vel.set(0, 0, 0); DOM.sT = 0;
+    caption("🪢 Раскачиваемся! Пошевели джойстиком — слезешь", 3000);
+  });
+  A(23, 18.6, 1.3, "🐾", "Заглянуть в будку", null, () => {
+    const f = pick([["🧦 Носок Люды!", "L", "Вот где мой носок! Ах, Чинк, хитрюга 😄"], ["🦴 Косточку", null, ""], ["🎾 Старый мячик", "P", "О, это же мячик, который мы потеряли весной!"], ["🌰 Шишку", null, ""], ["🧸 Маленького мишку", "L", "Чинк, ты что, игрушки собираешь? 😄"]]);
+    caption("🐾 В будке Чинка ты нашла: " + f[0], 3000);
+    const n = f[1] && HOME.npcs.find((q) => q.id === f[1] && q.act !== "sleep");
+    if (n) setTimeout(() => { npcSpeak(n, f[2], 3.4); gesture(n, "laugh", 1.6); }, 900);
+    say(HOME.dog.bub, "Тяв! 😳", 2);
+  });
+  A(16, 24.5, 1.6, "🪑", "Посидеть на скамейке", () => !((busy("readbench") || busy("tea")) && busy("read")), () => joinSeat(busy("read") ? "benchL" : "benchP", "rest", "🌳 Тень дуба, птички поют… Пошевели джойстиком — встанешь"));
+  A(28.5, 29.8, 1.4, "☀️", "Полежать на шезлонге", null, () => joinSeat("lounger2", "rest", "☀️ Загораем! Пошевели джойстиком — встанешь"));
+  A(33.5, 9.2, 1.5, "📬", () => mailNew() ? "Проверить почту — есть письмо!" : "Проверить почту", null, () => {
+    if (!mailNew()) { dlgOpen({ who: "📭 Почтовый ящик", t: "Пусто. Новое письмо приходит каждое утро.", a: [["Хорошо", null]] }); return; }
+    const i = (FAM.d.mailN || 0) % LETTERS.length; FAM.d.mailN = (FAM.d.mailN || 0) + 1; FAM.d.mailDay = dayKey(); famSave();
+    dlgOpen({ who: LETTERS[i][0], t: LETTERS[i][1], a: [["Как здорово! 💛", () => domChore("mail")]] });
+  });
+  A(8, 21.6, 2.6, "🥕", "Собрать урожай", () => FAM.d.harvest !== dayKey(), () => {
+    FAM.d.harvest = dayKey(); famSave();
+    const n = 3 + Math.floor(Math.random() * 5), what = pick(["морковок 🥕", "помидорок 🍅", "огурчиков 🥒", "кабачков"]);
+    caption("🧺 Собрала " + n + " " + what + "!", 3000); domSay("Какой урожай!"); PL.gest = { k: "clap", t: 1.2 };
+    const L = HOME.npcs[1]; if (L.act !== "sleep") setTimeout(() => npcSpeak(L, "Вот это урожай! Сварим вкусный суп 🍲"), 900);
+    domChore("harvest");
+  });
+}
+function readBook(i) {
+  const b = BOOKS[i % BOOKS.length];
+  dlgOpen({ who: "📚 " + b[0], t: b[1], a: [["Ещё одну! 📖", () => readBook(i + 1)], ["Спасибо, интересно", null]] });
+}
+function pianoOpen() {
+  const a = Object.keys(NOTE).map((n) => ["🎹 " + n, () => { domNote(NOTE[n], 0, 1.4, .2); PL.gest = { k: "hi5", t: .25 }; }, true]);
+  for (const k in TUNES) a.push([k, () => { const d = domTune(k, .16); DOM.playT = d; caption("🎶 Играем " + k.slice(2), 2400); setTimeout(() => famReact("piano"), d * 1000 + 300); }, true]);
+  a.push(["Встать из-за пианино", () => { if (PL.seat && PL.seat.key === "piano") standUp(); }]);
+  dlgOpen({ who: "🎹 Пианино", t: "Нажимай клавиши — получится музыка!", a, keys: 1 });
+}
+/* лечь в кровать в детской; вечером и ночью — уснуть до утра */
+function sleepKid() {
+  const h = HOME.hour || 12, night = h >= 20 || h < 6;
+  joinSeat("kidbed", "sleep", night ? "🌙 Спокойной ночи…" : "😴 Полежим… Пошевели джойстиком — встанешь");
+  PL.sleep = true;
+  if (!night) return;
+  const L = HOME.npcs[1]; if (L.act !== "sleep") npcSpeak(L, "Спокойной ночи, солнышко! Сладких снов 🌙", 3);
+  DOM.sleepT = 7;
+  setTimeout(() => { DOM.fade.style.opacity = "1"; }, 1600);
+  setTimeout(() => {
+    if (SKY.auto) SKY.t = 7.15 / 24; else setTime("dawn");
+    uiSync(); HOME.clock = -1; HOME.win = null; HOME.day = (HOME.day || 0) + 1; DOM.lastH = null;
+    const hh = famHour(0); for (const n of HOME.npcs) npcSetAct(n, schedAct(n.id, hh), true);
+    DOM.fade.style.opacity = "0"; caption("☀️ Доброе утро! Новый день", 3200); PL.sleep = false;
+    setTimeout(() => { const n = nearN(30); if (n) { npcSpeak(n, pick(["Доброе утро, соня! ☀️", "Проснулась? Завтрак скоро! 🥞"]), 3.4); gesture(n, "wave", 2); } }, 1500);
+  }, 4400);
+}
+/* ── кадр ── */
+function domUpdate(dt, h) {
+  const H0 = PLOTS.home, t = U.uTime.value;
+  // новый день — новое письмо (часы семьи прошли 7:00)
+  if (DOM.lastH != null && DOM.lastH < 7 && h >= 7 && h < 8) HOME.day = (HOME.day || 0) + 1;
+  DOM.lastH = h;
+  DOM.flag.rotation.z = lerp(DOM.flag.rotation.z, mailNew() ? 0 : -1.5, Math.min(1, dt * 4));
+  // холодильник: дверца открыта, пока выбираешь
+  if (UI.dlg && DOM.fridgeT > 0) DOM.fridgeT = 4; else DOM.fridgeT -= dt;
+  DOM.fridge.rotation.y = lerp(DOM.fridge.rotation.y, DOM.fridgeT > 0 ? -1.7 : 0, Math.min(1, dt * 6));
+  // чайник
+  if (DOM.kettle > 0) {
+    DOM.kettle -= dt;
+    DOM.kettleM.position.y = .91 + (DOM.kettle < 2.5 ? Math.abs(Math.sin(t * 30)) * .012 : 0);
+    if (DOM.kettle <= 0) {
+      domWhistle(); caption("☕ Чай готов!", 2600); domChore("tea");
+      const n = nearN(20); if (n) setTimeout(() => { npcSpeak(n, pick(REACT.tea), 3); gesture(n, "nod", 1.5); }, 1100);
+    }
+  }
+  DOM.steam.forEach((s, i) => {
+    const on = DOM.kettle > 0 && DOM.kettle < 3.5;
+    s.visible = on;
+    if (on) { const p = ((t * .7 + i / 4) % 1); s.position.set(7.3 + Math.sin(t * 2 + i) * .06, 1.2 + p * .6, 4.55); s.scale.setScalar(.6 + p * 1.2); s.material.opacity = .6 * (1 - p); }
+  });
+  // блинчики: подбрасываются и ложатся стопкой на стол
+  if (DOM.panT > 0) {
+    DOM.panT -= dt; const c = DOM.cake; c.visible = DOM.panT > .5;
+    const fl = (9 - DOM.panT) % 3; c.position.y = .03 + (fl > 2.3 ? Math.sin((fl - 2.3) / .7 * PI) * .5 : 0); c.rotation.x = fl > 2.3 ? (fl - 2.3) / .7 * PI : 0;
+    c.material = lam(fl < 1.2 ? 0xf3d27a : 0xe0a040);
+    if (DOM.panT <= 0) { DOM.stack.visible = true; DOM.stackT = 90; caption("🥞 Блинчики готовы — стопка на столе!", 3000); famReact("cook"); }
+  }
+  if (DOM.stackT > 0) { DOM.stackT -= dt; if (DOM.stackT <= 0) DOM.stack.visible = false; }
+  // камин: вечером горит сам; разожгла или потушила — до следующего дня по-твоему
+  if (DOM.fireUser != null && DOM.fireDay !== dayKey()) DOM.fireUser = null;
+  const auto = (h >= 19.5 || h < 6.5) && HOME.npcs.some((n) => n.act !== "sleep");
+  DOM.fireOn = DOM.fireUser != null ? DOM.fireUser : auto;
+  DOM.fire.visible = DOM.fireOn;
+  if (DOM.fireOn) DOM.flames.forEach((m, i) => { const f = .7 + Math.abs(Math.sin(t * (7 + i * 1.3) + i * 2)) * .6; m.scale.set(1, f, 1); m.position.y = .12 + (f - 1) * .14; });
+  // качели: сама раскачивается, пока сидишь; слезла — затихают
+  const sw = PL.seat && PL.seat.key === "swing";
+  DOM.sAmp = lerp(DOM.sAmp, sw ? .72 : 0, Math.min(1, dt * (sw ? .35 : .6)));
+  DOM.sT += dt * 2.05;
+  const th = Math.sin(DOM.sT) * DOM.sAmp, L = 2.18;
+  DOM.swing.rotation.x = th;
+  if (sw) {
+    PL.seat.z = H0.z + 28 - Math.sin(th) * L; PL.seat.y = H0.y + 2.7 - Math.cos(th) * L + .05 - .78 + .02;
+    if (DOM.sAmp > .55) famReact("swing");
+  }
+  // батут: прыгает сама, кнопка прыжка — выше
+  const dx = PL.pos.x - (H0.x + 31.5), dz = PL.pos.z - (H0.z + 15.5), onT = Math.hypot(dx, dz) < 1.2 && Math.abs(PL.pos.y - H0.y) < .4;
+  if (onT && PL.onGround && !PL.seat && !PL.fly && PL.vel.y <= .1) {
+    PL.vel.y = IN.jump ? 15.5 : 11.5; PL.onGround = false; DOM.tN++; DOM.tDip = .25;
+    if (DOM.tN % 4 === 3) famReact("jump");
+  }
+  if (!onT && Math.hypot(dx, dz) > 3) DOM.tN = 0;
+  DOM.tDip = Math.max(0, (DOM.tDip || 0) - dt); DOM.tmat.position.y = .03 - DOM.tDip * .5;
+  // реплика девочки над головой
+  if (PL.bub) { PL.bubT -= dt; PL.bub.on = PL.bubT > 0 && PL.cam === 1; PL.bub.pos.set(PL.pos.x, (PL.seat ? PL.seat.y + .5 : PL.pos.y) + 2.25 + (PL.eyeLift || 0), PL.pos.z); }
+  // Люда играет на пианино — слышно, если ты рядом
+  const Lp = HOME.npcs[1];
+  if (Lp.act === "piano" && Lp.mode === "do" && Math.hypot(PL.pos.x - (H0.x + Lp.x), PL.pos.z - (H0.z + Lp.z)) < 10 && DOM.ac && DOM.ac.state === "running") {
+    DOM.npT = (DOM.npT || 0) - dt;
+    if (DOM.npT < 0) { const keys = Object.keys(TUNES); DOM.npT = domTune(keys[(DOM.npI = ((DOM.npI || 0) + 1) % keys.length)], .07) + 4; }
+  }
+  // реакции на полёт и плавание во дворе
+  if (inHome(PL.pos.x, PL.pos.z)) { if (PL.fly) famReact("fly"); else if (PL.swim) famReact("swim"); }
 }
 
 /* ══════ 59_talk.js ══════ */
-/* Разговоры с папой и Людой: окно с ответами на выбор, ветки по делам и заданиям. Задание папы — Песчаный храм
-   (Солнечный кристалл), задание Люды — Зеркальный сад (семена звёздного цветка): место появляется только после
-   разговора. Строка задания сверху, сумка находок 🎒, «посидеть с нами» за столом и у телевизора (недолго). */
-const TALK = { n: null, seatT: 0 };
+/* Разговоры с папой и Людой — как в Роблоксе (Андрей 30.11: «диалоги разнообразить и сделать их как в Роблоксе»):
+   реплика печатается по буквам в облачке над головой, внизу — ответы кнопками; твой ответ появляется облачком над
+   девочкой. Лицо и руки собеседника живут вместе с речью (смеётся, удивляется, думает, машет).
+   Что есть: задания (папа — Песчаный храм, Люда — Зеркальный сад), загадки, шутки, истории, вопросы тебе
+   (ответы запоминаются и потом вспоминаются), «дай пять», танец, обнимашки, дела по дому, посидеть за столом и у телевизора. */
+const TALK = { n: null, seatT: 0, full: "", ty: 0, len: 0 };
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
+const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
-/* ── окно разговора ── */
+/* ── окно разговора: { who, t, a: [[текст, fn, оставить_открытым]], n — кто говорит (облачко над ним), keys — клавиши в ряд } ── */
 function dlgOpen(o) {
   const D = $("dlg");
   D.querySelector(".dn").textContent = o.who || "";
-  D.querySelector(".dt").textContent = o.t || "";
-  const A = D.querySelector(".da"); A.innerHTML = "";
-  (o.a || [["Понятно!", null]]).forEach(([txt, fn], i) => {
-    const b = document.createElement("button"); b.type = "button"; b.className = "dopt";
+  D.dataset.full = o.t || "";
+  TALK.full = Array.from(o.t || ""); TALK.ty = o.n ? 0 : 1e9; TALK.len = TALK.full.length; TALK.sp = o.n || null;
+  D.querySelector(".dt").textContent = o.n ? "" : (o.t || "");
+  if (TALK.sp) { TALK.sp.bub.e.classList.add("big"); TALK.sp.speakT = 0; }
+  const A = D.querySelector(".da"); A.innerHTML = ""; A.classList.toggle("keys", !!o.keys);
+  (o.a || [["Понятно!", null]]).forEach(([txt, fn, keep], i) => {
+    const b = document.createElement("button"); b.type = "button"; b.className = "dopt"; b.style.animationDelay = (o.n ? 120 : 0) + i * 45 + "ms";
     b.innerHTML = "<i>" + (i + 1) + "</i><span></span>"; b.querySelector("span").textContent = txt;
-    b.addEventListener("click", (e) => { e.stopPropagation(); dlgClose(); if (fn) fn(); });
+    b.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (keep) { if (fn) fn(); return; }
+      const sp = TALK.sp;
+      dlgClose();
+      if (sp && txt.length < 60) domSay(txt.replace(/^\d+\s/, ""));   // твой ответ — облачком над девочкой
+      if (fn) fn();
+    });
     A.appendChild(b);
   });
   D.hidden = false; UI.dlg = true;
@@ -3291,15 +3969,27 @@ function dlgOpen(o) {
 }
 function dlgClose() {
   $("dlg").hidden = true; UI.dlg = false;
+  if (TALK.sp) { TALK.sp.bub.e.classList.remove("big"); say(TALK.sp.bub, ""); TALK.sp = null; }
   setTimeout(() => { if (!UI.dlg && TALK.n) { TALK.n.talk = false; TALK.n.sayT = 4; TALK.n = null; } }, 0);
 }
 function dlgState() {
   if (!UI.dlg) return null;
   const D = $("dlg");
-  return { who: D.querySelector(".dn").textContent, t: D.querySelector(".dt").textContent, a: Array.from(D.querySelectorAll(".dopt span")).map((e) => e.textContent) };
+  return { who: D.querySelector(".dn").textContent, t: D.dataset.full || D.querySelector(".dt").textContent, a: Array.from(D.querySelectorAll(".dopt span")).map((e) => e.textContent) };
 }
-/* сказать от лица папы или Люды и дать ответы */
-function npcSay(n, t, a) { dlgOpen({ who: n.name, t, a }); }
+/* чувство по словам реплики: смех, радость, удивление, вопрос, сон, раздумье */
+function exOf(t) {
+  if (/😄|😂|😅|Ха-ха|ха-ха|Хи-хи/.test(t)) return { e: "happy", m: "grin", g: "laugh", gt: 1.4 };
+  if (/Ого|Вот это да|Ух ты|Ой!|😮|Вау/.test(t)) return { e: "wide", m: "o", b: 1, g: "wow", gt: 1.2 };
+  if (/Не-а|Неправильно|Почти/.test(t)) return { e: "open", m: "flat", b: -1, g: "shake", gt: 1 };
+  if (/Хм|Подумай|Загадка/.test(t)) return { e: "half", m: "flat", lx: .8, g: "think", gt: 1.8 };
+  if (/😴|💤|Ммм…/.test(t)) return { e: "half", m: "flat" };
+  if (/Ура|🎉|Браво|Молодец|Умница|Правильно|Горжусь|❤️|🤗|💛|Спасибо/.test(t)) return { e: "happy", m: "grin", g: /Правильно|Браво|Молодец|Умница/.test(t) ? "clap" : null, gt: 1.6 };
+  if (/\?\s*\S*$/.test(t)) return { e: "open", m: "smile", b: 1 };
+  return { e: "open", m: "smile" };
+}
+/* сказать от лица папы или Люды и дать ответы; ex — чувство (иначе по словам) */
+function npcSay(n, t, a, ex) { TALK.n = n; n.talk = true; n.sayT = 99; npcEmote(n, ex || exOf(t), 3 + t.length * .04); dlgOpen({ who: n.name, t, a, n }); }
 
 /* куда переносить: вход в место (дом — у калитки, загадки — у входа, лицом внутрь) */
 function placeEntry(k) {
@@ -3316,6 +4006,14 @@ const QUEST = {
   a: { who: "P", k: "desert", item: "crystal", title: "Задание папы", where: "Песчаный храм в пустыне, к юго-востоку от дома", what: "Солнечный кристалл" },
   b: { who: "L", k: "cherry", item: "seeds", title: "Задание Люды", where: "Зеркальный сад в роще сакуры, к юго-западу от дома", what: "семена звёздного цветка" },
 };
+/* дела по дому: что просят, где сделать */
+const CHORES = {
+  feed: { t: "Покорми, пожалуйста, Чинка — миска на кухне, у стола.", s: "🦴 Покорми Чинка (миска на кухне)" },
+  tea: { t: "Поставь чайник на кухне — попьём чаю вместе.", s: "🫖 Поставь чайник на кухне" },
+  mail: { t: "Сходи к почтовому ящику у калитки — вдруг пришло письмо?", s: "📬 Проверь почту у калитки" },
+  harvest: { t: "Собери урожай на грядках за домом — суп сварим!", s: "🥕 Собери урожай на грядках" },
+  fire: { t: "Разожги камин в гостиной — будет тепло и уютно.", s: "🔥 Разожги камин в гостиной" },
+};
 function questTake(q) {
   const key = q === "a" ? "qa" : "qb", Q = QUEST[q];
   if (FAM.d[key] >= 1) return;
@@ -3329,6 +4027,7 @@ function questNow() {
   if (d.qa === 1) out.push(d.it.crystal ? ["a", "🔆 Отнеси Солнечный кристалл папе"] : ["a", "🏜️ Папа: добудь Солнечный кристалл в Песчаном храме"]);
   if (d.qb === 1) out.push(d.it.seeds ? ["b", "🌱 Отнеси семена Люде"] : ["b", "🌸 Люда: принеси семена из Зеркального сада"]);
   if (d.qb >= 3 && !d.planted) out.push(["b", "🌱 Посади семена с Людой у грядок"]);
+  if (d.chore && CHORES[d.chore.k]) out.push(["c", CHORES[d.chore.k].s]);
   return out;
 }
 function questHint(flash) {
@@ -3345,10 +4044,11 @@ function questInfo() {
   const lines = q.map((x) => x[1]).join("\n");
   const a = [];
   for (const [id] of q) {
-    const Q = QUEST[id], key = id === "a" ? "qa" : "qb";
+    const Q = QUEST[id]; if (!Q) continue;
+    const key = id === "a" ? "qa" : "qb";
     if (FAM.d[key] === 1 && !FAM.d.it[Q.item]) a.push(["Перенеси меня: " + PLOTS[Q.k].n, () => goPlace(Q.k)]);
   }
-  if (q.some((x) => FAM.d.it[QUEST[x[0]].item] || (x[0] === "b" && FAM.d.qb >= 3))) a.push(["Перенеси меня домой", () => goPlace("home")]);
+  if (q.some((x) => (QUEST[x[0]] && FAM.d.it[QUEST[x[0]].item]) || (x[0] === "b" && FAM.d.qb >= 3) || x[0] === "c")) a.push(["Перенеси меня домой", () => goPlace("home")]);
   a.push(["Хорошо", null]);
   dlgOpen({ who: "Задания", t: lines, a });
 }
@@ -3367,13 +4067,14 @@ function bagOpen() {
   dlgOpen({ who: "🎒 Сумка", t: t + (left > 0 && got.length ? "\n\nЕщё не найдено: " + left : got.length === 4 ? "\n\nВсё собрано! 🏆" : ""), a: [["Закрыть", null]] });
 }
 
-/* ── разговоры ── */
+/* ── что говорят ── */
 const DOING_P = {
   run: "Бегаю! Пять кругов вокруг дома — и я как новенький.", swim: "Плаваю! Вода сегодня — просто чудо.",
   eat: "Кушаем! Люда так вкусно приготовила.", work: "Работаю. Пара писем — и я свободен.",
   garden: "Копаю грядки. Скоро будут свои кабачки!", ball: "Играю с Чинком в мячик — он не устаёт никогда!",
   read: "Читаю под дубом. Тут тень и тишина.", readsofa: "Читаю перед сном. Хорошая книга про путешествия.",
   tv: "Смотрим мультик. Только недолго, глазкам надо отдыхать.", walkdog: "Гуляем с Чинком. Ему надо всё обнюхать!",
+  dishes: "Мою посуду. Кто готовил — тот отдыхает, а я мою!",
 };
 const DOING_L = {
   yoga: "Делаю зарядку. Хочешь со мной потянуться?", cook: "Готовлю! Сегодня будет очень вкусно.",
@@ -3382,67 +4083,188 @@ const DOING_L = {
   readbench: "Читаю под дубом. Книжка про художников.", swim: "Плаваю! Вода тёплая-тёплая.",
   draw: "Рисую картину — закат над нашей деревней.", sunbathe: "Греюсь на солнышке у бассейна.",
   garden2: "Помогаю папе в саду. Вместе веселее!", tea: "Пью чай с мятой и смотрю на закат.",
-  readsofa: "Читаю перед сном.", tv: "Смотрим мультик. Немножко — и спать.",
+  readsofa: "Читаю перед сном.", tv: "Смотрим мультик. Немножко — и спать.", piano: "Играю на пианино. Хочешь, научу тебя «Звёздочку»?",
+  readfire: "Читаю у камина. Дрова так уютно потрескивают…",
 };
 const STORY_P = [
   "Знаешь, почему водопад шумит? Он всё время рассказывает реке, что видел наверху. 😄",
   "Когда я был маленьким, я строил шалаш из веток. Он продержался целых два дня!",
   "Если долго смотреть на звёзды ночью, можно увидеть, как пролетает спутник. Попробуй!",
   "Говорят, на северной горе есть лёд, который никогда не тает. Интересно, правда?",
+  "Однажды я поймал рыбу вот такую! Ну ладно… вот такую. Ну хорошо, маленькую. Но очень гордую! 😄",
+  "Ты знала, что Чинк в первый день у нас спрятался в мой ботинок? Так и спал там до утра.",
 ];
 const STORY_L = [
   "Сакура цветёт так красиво, будто розовый снег идёт. Я её часто рисую.",
-  "Чинк сегодня утащил мой носок и спрятал под диван. Хитрюга! 🐶",
+  "Чинк сегодня утащил мой носок и спрятал… не знаю куда. Хитрюга! 🐶",
   "Мне кажется, ночью звёзды светят специально для нас.",
   "Я мечтаю, чтобы у нашего дома росли цветы, которые светятся ночью…",
+  "Когда я была маленькой, я думала, что луна ходит за мной. Я шла — и она шла! 🌙",
+  "Знаешь, какой мой любимый звук? Как дождик стучит по крыше, когда в доме тепло.",
 ];
+const JOKES = [
+  "Что сказал ноль восьмёрке? — Классный поясок! 😄", "Какой рукой лучше размешивать чай? — Ложкой! 😄",
+  "Что растёт вверх ногами? — Сосулька! 😄", "Кто ходит сидя? — Шахматист! 😄",
+  "Почему у жирафа длинная шея? Потому что голова далеко от туловища! 😄", "Почему Чинк сидит у холодильника? Ждёт, когда колбаса скажет «Гав»! 😄",
+  "Что будет, если кот съест клубок ниток? Котята родятся в свитерах! 😄", "Почему облака не падают? Они держатся за ручки с ветром! 😄",
+];
+const RIDDLES = [
+  ["Зимой и летом одним цветом. Что это?", "Ёлка", ["Солнце", "Снеговик"], "Её наряжают на Новый год 🎄"],
+  ["Сидит девица в темнице, а коса на улице.", "Морковка", ["Принцесса", "Мышка"], "Растёт на грядке, оранжевая 🥕"],
+  ["Без окон, без дверей — полна горница людей.", "Огурец", ["Автобус", "Шкаф"], "Зелёный, с пупырышками 🥒"],
+  ["Не лает, не кусает, а в дом не пускает.", "Замок", ["Кот", "Забор"], "Его открывают ключом 🔑"],
+  ["Два кольца, два конца, посередине гвоздик.", "Ножницы", ["Очки", "Велосипед"], "Ими режут бумагу ✂️"],
+  ["Течёт, течёт — не вытечет; бежит, бежит — не выбежит.", "Река", ["Кран", "Мячик"], "В ней плавают рыбки 🐟"],
+  ["Висит груша — нельзя скушать.", "Лампочка", ["Игрушка", "Луна"], "Она светит в комнате 💡"],
+  ["Маленький, удаленький, сквозь землю прошёл, красну шапочку нашёл.", "Гриб", ["Червяк", "Крот"], "Его ищут в лесу с корзинкой 🍄"],
+  ["Кто приходит, кто уходит — все её за ручку водят.", "Дверь", ["Мама", "Сумка"], "Через неё входят в дом 🚪"],
+  ["Что можно увидеть с закрытыми глазами?", "Сон", ["Солнце", "Радугу"], "Это бывает ночью в кроватке 🌙"],
+];
+/* вопросы тебе: ответ запоминается (FAM.d.likes) и потом вспоминается в разговорах */
+const ASK = [
+  { k: "color", q: "А какой твой любимый цвет?", a: ["Розовый", "Фиолетовый", "Голубой", "Жёлтый", "Зелёный"], r: (v) => v + "! Красивый цвет. Я запомню 😊" },
+  { k: "food", q: "Что ты любишь кушать больше всего?", a: ["Блинчики", "Мороженое", "Яблоки", "Макароны"], r: (v) => v + "? Ммм! Буду иногда готовить специально для тебя 😋" },
+  { k: "animal", q: "Какие животные тебе нравятся больше всех?", a: ["Собачки", "Котики", "Лошадки", "Дельфины"], r: (v) => v === "Собачки" ? "Собачки! Чинк будет очень рад это слышать 🐶" : v + "! Ой, какие они милые 💛" },
+  { k: "dream", q: "Кем ты хочешь стать, когда вырастешь?", a: ["Художницей", "Космонавтом", "Врачом", "Учительницей", "Путешественницей"], r: (v) => "Ого, " + v.toLowerCase() + "! У тебя обязательно получится. Горжусь тобой!" },
+  { k: "season", q: "Какое время года самое лучшее?", a: ["Лето", "Зима", "Весна", "Осень"], r: (v) => v + " — отличный выбор! " + ({ "Лето": "Можно купаться весь день ☀️", "Зима": "Снежки и горки! ⛄", "Весна": "Всё цветёт 🌷", "Осень": "Листья шуршат 🍁" }[v] || "") },
+];
+const MINE = { P: "А я люблю синий цвет, борщ и, конечно, собак — Чинк мой лучший друг. А в детстве я мечтал стать капитаном корабля! ⚓", L: "А я люблю сиреневый цвет, клубнику и котиков. И лето — потому что можно рисовать на улице весь день! 🎨" };
+
 function backTo(n) { return ["Ещё вопрос…", () => talkTo(n)]; }
+const DREAM = { "Художницей": "наша будущая художница", "Космонавтом": "наш будущий космонавт", "Врачом": "наш будущий доктор", "Учительницей": "наша будущая учительница", "Путешественницей": "наша будущая путешественница" };
+const ANIM = { "Собачки": "собачек", "Котики": "котиков", "Лошадки": "лошадок", "Дельфины": "дельфинов" };
+function likesLine(P) {
+  const l = FAM.d.likes || {}, v = [];
+  if (l.color) v.push(P ? "Кстати, сегодня закат был почти " + l.color.toLowerCase() + " — твой любимый цвет!" : "Я сегодня видела цветок — " + l.color.toLowerCase() + ", как ты любишь!");
+  if (l.dream && DREAM[l.dream]) v.push(P ? "Как поживает " + DREAM[l.dream] + "? 😊" : "А вот и " + DREAM[l.dream] + "!");
+  if (l.animal === "Собачки") v.push("Чинк говорит, ты его лучший друг!");
+  return v.length && Math.random() < .45 ? " " + pick(v) : "";
+}
 
 function talkTo(n) {
   if (!FAM.d) return;
   TALK.n = n;
-  const P = n.id === "P", d = FAM.d;
+  const P = n.id === "P", d = FAM.d, H0 = PLOTS.home;
+  // повернуться к собеседнику — облачко и лицо видно
+  if (!PL.seat) { const dx = H0.x + n.x - PL.pos.x, dz = H0.z + n.z - PL.pos.z; PL.yaw = Math.atan2(-dx, -dz); PL.rot = Math.atan2(dx, dz); PL.pitch = -.1; }
   if (n.act === "sleep") {
     npcSay(n, P ? "Ммм… дочка? Уже ночь, все спят… 😴 Утром поговорим, хорошо?" : "Ммм… солнышко, сейчас ночь… Давай утром? Спокойной ночи 💤",
-      [["Спокойной ночи! 🌙", () => say(n.bub, "Сладких снов… 💤", 3)], ["Можно я посмотрю на звёзды?", () => npcSay(n, P ? "Конечно… Только недалеко. Хрр…" : "Конечно… Они сегодня яркие… 💫", [["Хорошо", null]])]]);
+      [["Спокойной ночи! 🌙", () => npcSpeak(n, "Сладких снов… 💤", 3)], ["Можно я посмотрю на звёзды?", () => npcSay(n, P ? "Конечно… Только недалеко. Хрр…" : "Конечно… Они сегодня яркие… 💫", [["Хорошо", null]])],
+        ["Пойду лягу в свою кроватку", () => caption("🛏 Твоя кровать — в детской, рядом с кухней", 3000)]], { e: "half", m: "flat" });
     return;
   }
-  n.talk = true; n.sayT = 99;
   const A = [];
-  const greet = P ? pick(["Привет, солнышко! 👋", "О, дочка! Как ты?", "Привет-привет! Рад тебя видеть!"]) : pick(["Привет, моя хорошая! 🤗", "Солнышко пришло! Как дела?", "Привет! Я так рада, что ты зашла!"]);
+  const h = HOME.hour || 12;
+  const hi = h < 11 ? (P ? "Доброе утро, солнышко! ☀️" : "Доброе утро, моя хорошая! ☀️") : h >= 18 ? (P ? "Добрый вечер, дочка! 🌇" : "Добрый вечер, солнышко! 🌇") : null;
+  const greet = hi || (P ? pick(["Привет, солнышко! 👋", "О, дочка! Как ты?", "Привет-привет! Рад тебя видеть!"]) : pick(["Привет, моя хорошая! 🤗", "Солнышко пришло! Как дела?", "Привет! Я так рада, что ты зашла!"]));
   const doing = (P ? DOING_P : DOING_L)[n.act] || "";
   // задания
   const Q = P ? QUEST.a : QUEST.b, key = P ? "qa" : "qb", st = d[key], got = !!d.it[Q.item];
   if (st === 0) A.push([P ? "Пап, есть для меня дело?" : "Люда, тебе нужна помощь?", () => questOffer(n)]);
   else if (st === 1 && got) A.push([P ? "Пап, я нашла кристалл! 🔆" : "Люда, вот семена! 🌱", () => questDone(n)]);
   else if (st === 1) A.push([P ? "Напомни, что надо сделать в храме" : "Напомни про Зеркальный сад", () => questHelp(n)]);
-  else if (!P && st >= 3 && !d.planted) A.push(["Давай посадим семена!", () => npcSay(n, "Давай! Пойдём к грядкам у забора — там клумба. Подойди к ней и нажми «Посадить».", [["Иду! 🌱", () => say(n.bub, "Я с тобой!", 3)]])]);
-  // присоединиться
-  if (n.act === "eat" && !PL.seat) A.push(["Можно с вами поесть? 🍽", () => { say(n.bub, "Конечно! Садись скорей", 2.5); joinSeat("chairY", "eat"); }]);
-  if (n.act === "tv" && !PL.seat) A.push(["Можно с вами посмотреть? 📺", () => npcSay(n, P ? "Можно, но только одну серию — и гулять!" : "Садись! Только недолго, договорились?", [["Договорились! 📺", () => joinSeat("sofa3", "tv")], ["Нет, лучше погуляю", null]])]);
-  if (n.act === "run") A.push(["Можно с тобой побегать? 🏃‍♀️", () => npcSay(n, "Конечно! Беги по дорожке вокруг дома — догоняй! Кто быстрее?", [["Наперегонки! 💨", () => say(n.bub, "На старт… внимание… марш!", 3)]])]);
-  if (n.act === "swim") A.push(["Можно с вами поплавать? 🏊‍♀️", () => npcSay(n, P ? "Прыгай! Вода отличная. Только с бортика аккуратно." : "Ныряй! Тут тепло-тепло.", [["Плюх! 💦", null]])]);
-  if (n.act === "garden" || n.act === "garden2" || n.act === "water") A.push(["Можно помочь в саду? 🌿", () => gardenHelp(n)]);
-  if (n.act === "draw") A.push(["Покажи, что рисуешь 🎨", () => npcSay(n, "Смотри — это закат над нашей деревней. Ещё немного неба добавлю… Нравится?", [["Очень красиво! 😍", () => { say(n.bub, "Спасибо, солнышко! ❤️", 3); }], ["Нарисуй Чинка!", () => { say(n.bub, "Ха-ха, обязательно! Следующая — с Чинком 🐶", 3.5); }]])]);
-  if (n.act === "yoga") A.push(["Давай вместе зарядку! 🧘‍♀️", () => npcSay(n, "Давай! Руки вверх — потянулись… вдох… и выдох. Молодец!", [["Потянулась! 🙆‍♀️", () => say(n.bub, "Умница! Теперь бодрость на весь день", 3)]])]);
-  if (n.act === "work") A.push(["Пап, ты долго ещё работать?", () => npcSay(n, "Совсем чуть-чуть. Хочешь — сходи пока в загадку у водопада, а потом расскажешь мне!", [["Хорошо!", null], ["Отправь меня к водопаду 💦", () => goPlace("fall")]])]);
-  // поговорить
-  A.push(["Как дела?", () => npcSay(n, doing || "Всё хорошо! А у тебя?", [
-    ["Расскажи что-нибудь интересное", () => npcSay(n, pick(P ? STORY_P : STORY_L), [backTo(n), ["Пока! 👋", () => bye(n)]])],
-    ["Что ещё есть интересного вокруг?", () => aroundInfo(n)],
-    [P ? "Обнять папу 🤗" : "Обнять Люду 🤗", () => hug(n)],
-  ])]);
+  else if (!P && st >= 3 && !d.planted) A.push(["Давай посадим семена!", () => npcSay(n, "Давай! Пойдём к грядкам за домом — там клумба. Подойди к ней и нажми «Посадить».", [["Иду! 🌱", () => npcSpeak(n, "Я с тобой!", 3)]])]);
+  // присоединиться к делу
+  if (n.act === "eat" && !PL.seat) A.push(["Можно с вами поесть? 🍽", () => { npcSpeak(n, "Конечно! Садись скорей", 2.5); joinSeat("chairY", "eat"); }]);
+  else if (n.act === "tv" && !PL.seat) A.push(["Можно с вами посмотреть? 📺", () => npcSay(n, P ? "Можно, но только одну серию — и гулять!" : "Садись! Только недолго, договорились?", [["Договорились! 📺", () => joinSeat("sofa3", "tv")], ["Нет, лучше погуляю", null]])]);
+  else if (n.act === "run") A.push(["Можно с тобой побегать? 🏃‍♀️", () => npcSay(n, "Конечно! Беги по дорожке вокруг двора — догоняй! Кто быстрее?", [["Наперегонки! 💨", () => { npcSpeak(n, "На старт… внимание… марш!", 3); gesture(n, "point", 1.2); }]])]);
+  else if (n.act === "swim") A.push(["Можно с вами поплавать? 🏊‍♀️", () => npcSay(n, P ? "Прыгай! Вода отличная. Только с бортика аккуратно." : "Ныряй! Тут тепло-тепло.", [["Плюх! 💦", null]])]);
+  else if (n.act === "garden" || n.act === "garden2" || n.act === "water") A.push(["Можно помочь в саду? 🌿", () => gardenHelp(n)]);
+  else if (n.act === "draw") A.push(["Покажи, что рисуешь 🎨", () => npcSay(n, "Смотри — это закат над нашей деревней. Ещё немного неба добавлю… Нравится?", [["Очень красиво! 😍", () => { npcSpeak(n, "Спасибо, солнышко! ❤️", 3); gesture(n, "wave", 1.5); }], ["Нарисуй Чинка!", () => { npcSpeak(n, "Ха-ха, обязательно! Следующая — с Чинком 🐶", 3.5); gesture(n, "laugh", 1.5); }]])]);
+  else if (n.act === "yoga") A.push(["Давай вместе зарядку! 🧘‍♀️", () => npcSay(n, "Давай! Руки вверх — потянулись… вдох… и выдох. Молодец!", [["Потянулась! 🙆‍♀️", () => { PL.gest = { k: "dance", t: 1.2 }; npcSpeak(n, "Умница! Теперь бодрость на весь день", 3); }]])]);
+  else if (n.act === "work") A.push(["Пап, ты долго ещё работать?", () => npcSay(n, "Совсем чуть-чуть. Хочешь — сходи пока в загадку у водопада, а потом расскажешь мне!", [["Хорошо!", null], ["Отправь меня к водопаду 💦", () => goPlace("fall")]])]);
+  else if (n.act === "piano") A.push(["Научи меня играть! 🎹", () => npcSay(n, "С удовольствием! Слушай: до-до-соль-соль-ля-ля-соль… Это «Звёздочка». Когда я закончу, садись за пианино и попробуй сама!", [["Попробую! 🎶", () => { domTune("🎵 «Звёздочка»", .14); gesture(n, "nod", 1.5); }]])]);
+  else if (n.act === "cook") A.push(["Что готовишь? 🍳", () => npcSay(n, pick(["Суп с фрикадельками! Хочешь попробовать?", "Сырники! Только тсс, это сюрприз для папы 🤫", "Пирог с яблоками. Скоро будет пахнуть на весь дом!"]), [["Ммм, вкусно! 😋", () => { npcSpeak(n, "Подожди чуть-чуть, скоро обед!", 3); }], ["Можно помочь?", () => npcSay(n, "Конечно! Испеки блинчики на плите — сковородка уже горячая 🥞", [["Иду печь! 🥞", null]])]])]);
+  // поиграть, поболтать, помочь
+  A.push(["Давай поиграем! 🎲", () => playMenu(n)]);
+  A.push(["Давай поболтаем 💬", () => chatMenu(n)]);
+  A.push([d.chore ? "Про дело по дому… 🧹" : "Чем помочь по дому? 🧹", () => choreAsk(n)]);
   A.push(["Пока! 👋", () => bye(n)]);
-  npcSay(n, greet + (doing ? " " + doing : ""), A.slice(0, 5));
+  npcSay(n, greet + (doing ? " " + doing : "") + likesLine(P), A);
 }
-function bye(n) { say(n.bub, n.id === "P" ? pick(["Пока, солнышко!", "Беги, гуляй! 👋", "Возвращайся к ужину!"]) : pick(["Пока, моя хорошая! 💛", "Будь осторожна!", "Приходи скорее!"]), 3); }
+function bye(n) { npcSpeak(n, n.id === "P" ? pick(["Пока, солнышко!", "Беги, гуляй! 👋", "Возвращайся к ужину!"]) : pick(["Пока, моя хорошая! 💛", "Будь осторожна!", "Приходи скорее!"]), 3); gesture(n, "wave", 2); PL.gest = { k: "wave", t: 1.6 }; }
 function hug(n) {
-  n.hug = 2.4; say(n.bub, n.id === "P" ? "Иди сюда, обниму! 🤗" : "Обнимашки! ❤️", 3);
+  n.hug = 2.4; npcSpeak(n, n.id === "P" ? "Иди сюда, обниму! 🤗" : "Обнимашки! ❤️", 3); npcEmote(n, { e: "happy", m: "grin" }, 3);
   HOME.dog.happy = 3; say(HOME.dog.bub, "Тяв! И меня! 🐶", 2.5);
+}
+/* ── игры ── */
+function playMenu(n) {
+  npcSay(n, pick(["Давай! Во что играем?", "Ура, играем! Что выберешь?", "Я готов! Что будем делать?"]), [
+    ["Загадай загадку 🧩", () => riddle(n)],
+    ["Расскажи шутку 😄", () => joke(n)],
+    ["Дай пять! ✋", () => hi5(n)],
+    ["Давай потанцуем! 💃", () => dance(n)],
+    ["Назад", () => talkTo(n)],
+  ]);
+}
+function riddle(n, i) {
+  const d = FAM.d;
+  if (i == null) { i = (d.rid || 0) % RIDDLES.length; d.rid = (d.rid || 0) + 1; famSave(); }
+  const [q, ok, bad, hint] = RIDDLES[i];
+  const right = () => { d.ridOk = (d.ridOk || 0) + 1; famSave(); domClap(); npcSay(n, pick(["Правильно! Ты у меня умница! 🎉", "Браво! С первого раза! 👏", "Правильно! Вот это голова! 🧠"]) + " Отгадано загадок: " + d.ridOk + ".", [["Ещё загадку! 🧩", () => riddle(n)], ["Хватит, спасибо", () => talkTo(n)]], { e: "happy", m: "grin", g: "clap", gt: 2 }); };
+  const wrong = () => npcSay(n, "Не-а, не угадала 😄 Подсказка: " + hint, [["Попробую ещё раз", () => riddle(n, i)], ["Сдаюсь… Что это?", () => npcSay(n, "Это " + ok.toLowerCase() + "! Хитрая загадка, правда? 😄", [["Ещё одну! 🧩", () => riddle(n)], ["Назад", () => talkTo(n)]])]]);
+  npcSay(n, "Загадка: " + q, shuffle([[ok, right], [bad[0], wrong], [bad[1], wrong]]));
+}
+function joke(n) {
+  const d = FAM.d, i = (d.jk || 0) % JOKES.length; d.jk = (d.jk || 0) + 1; famSave();
+  npcSay(n, JOKES[i], [["Ха-ха! 😂", () => { PL.gest = { k: "clap", t: 1.2 }; gesture(n, "laugh", 1.6); npcSpeak(n, pick(["Хи-хи, я сам смеюсь!", "Правда смешно? 😄", "Ха-ха-ха!"]), 2.6); }], ["Ещё шутку!", () => joke(n)], ["Назад", () => talkTo(n)]]);
+}
+function hi5(n) {
+  gesture(n, "hi5", 1.2); PL.gest = { k: "hi5", t: 1.2 };
+  setTimeout(() => { domClap(); npcSpeak(n, pick(["Е-е-е! ✋", "Пять! Вот это хлопок! ✋", "Ай, сильная рука! 😄"]), 2.6); npcEmote(n, { e: "happy", m: "grin" }, 2.5); }, 380);
+}
+function dance(n) {
+  const t = domTune("🎶 Гамма вверх-вниз", .12) + .5;
+  gesture(n, "dance", t); PL.gest = { k: "dance", t };
+  const o = HOME.npcs.find((q) => q !== n && q.act !== "sleep" && !q.talk);
+  if (o && Math.hypot(o.x - n.x, o.z - n.z) < 8) { gesture(o, "dance", t); npcSpeak(o, "И я с вами! 💃", 2.5); }
+  HOME.dog.happy = t; say(HOME.dog.bub, "Тяв-тяв! 🎶", 2.5);
+  npcSpeak(n, pick(["Танцуем! 💃", "Раз-два-три, раз-два-три! 🕺", "Музыка! 🎶"]), 3);
+}
+/* ── поболтать ── */
+function chatMenu(n) {
+  const P = n.id === "P", doing = (P ? DOING_P : DOING_L)[n.act] || "Всё хорошо! А у тебя?";
+  npcSay(n, pick(["О чём поболтаем?", "Давай! Я тебя слушаю 😊", "С удовольствием!"]), [
+    ["Как дела?", () => npcSay(n, doing, [["А у меня всё супер! 😊", () => { npcSpeak(n, "Вот и замечательно! 💛", 2.6); gesture(n, "nod", 1.4); }], backTo(n)])],
+    ["Спроси меня что-нибудь ❓", () => askMe(n)],
+    ["Расскажи историю 📖", () => npcSay(n, pick(P ? STORY_P : STORY_L), [["Ещё историю!", () => npcSay(n, pick(P ? STORY_P : STORY_L), [backTo(n), ["Пока! 👋", () => bye(n)]])], backTo(n)])],
+    ["Что вокруг интересного? 🗺", () => aroundInfo(n)],
+    [P ? "Обнять папу 🤗" : "Обнять Люду 🤗", () => hug(n)],
+    ["Назад", () => talkTo(n)],
+  ]);
+}
+function askMe(n) {
+  const d = FAM.d; d.likes = d.likes || {};
+  const q = ASK.find((x) => !d.likes[x.k]);
+  if (!q) {
+    const l = d.likes;
+    npcSay(n, "Я всё про тебя помню! Ты любишь " + l.color.toLowerCase() + " цвет, " + l.food.toLowerCase() + ", " + (ANIM[l.animal] || l.animal.toLowerCase()) + " и " + l.season.toLowerCase() + " — и хочешь стать " + l.dream.toLowerCase() + ". Правильно? 😊", [
+      ["Правильно! А что любишь ты?", () => npcSay(n, MINE[n.id], [backTo(n)])], ["Давай заново спросишь", () => { d.likes = {}; famSave(); askMe(n); }], backTo(n)]);
+    return;
+  }
+  npcSay(n, q.q, q.a.map((v) => [v, () => { d.likes[q.k] = v; famSave(); npcSay(n, q.r(v), [["Спроси ещё! ❓", () => askMe(n)], backTo(n)]); }]));
+}
+/* ── дела по дому ── */
+function choreAsk(n) {
+  const d = FAM.d, c = d.chore;
+  if (c) {
+    if (c.who === n.id) npcSay(n, "Ты ещё не сделала: " + CHORES[c.k].t.charAt(0).toLowerCase() + CHORES[c.k].t.slice(1) + " Справишься?", [["Уже бегу! 🏃‍♀️", null], ["Давай другое дело", () => { d.chore = null; famSave(); questHint(); choreAsk(n); }]]);
+    else npcSay(n, "Ты уже помогаешь " + (c.who === "P" ? "папе" : "Люде") + ". Сначала доделай, а потом приходи ко мне! 😊", [["Хорошо!", null]]);
+    return;
+  }
+  const h = HOME.hour || 12, ks = ["feed", "tea"];
+  if (mailNew()) ks.push("mail");
+  if (d.harvest !== dayKey() && h > 7 && h < 20) ks.push("harvest");
+  if (h >= 17 && !DOM.fireOn) ks.push("fire");
+  const k = pick(ks);
+  npcSay(n, (n.id === "P" ? "Есть дело! " : "Ой, спасибо, что спросила! ") + CHORES[k].t, [
+    ["Сделаю! 💪", () => { d.chore = { k, who: n.id }; famSave(); questHint(true); caption("🧹 Дело по дому: " + CHORES[k].s.slice(3), 3200); npcSpeak(n, "Ты моя помощница! ❤️", 2.6); gesture(n, "nod", 1.4); }],
+    ["Может, потом", () => npcSpeak(n, "Хорошо, как захочешь 😊", 2.6)],
+  ]);
 }
 function gardenHelp(n) {
   npcSay(n, n.id === "P" ? "Конечно! Вот тут сорняки — выдёргивай, а я буду копать. Вдвоём быстрее!" : "Ура, помощница! Полей вот эти помидорки — аккуратно, под корешок.", [
-    ["Помогаю! 🌿", () => { caption("🌿 Вы вместе поработали в саду", 2600); say(n.bub, pick(["Спасибо! Ты моя лучшая помощница", "Вот это работа! Молодец", "Теперь урожай будет ещё больше!"]), 3.5); }],
+    ["Помогаю! 🌿", () => { caption("🌿 Вы вместе поработали в саду", 2600); npcSpeak(n, pick(["Спасибо! Ты моя лучшая помощница", "Вот это работа! Молодец", "Теперь урожай будет ещё больше!"]), 3.5); gesture(n, "clap", 1.5); }],
     ["Я потом", null],
   ]);
 }
@@ -3451,7 +4273,7 @@ function aroundInfo(n) {
   const t = [];
   if (!d.it.pearl) t.push("У Большого водопада есть грот с четырьмя огнями — говорят, там спрятана жемчужина.");
   if (!d.it.flake) t.push("На северной горе есть ледяная комната. Лёд там скользкий — глыба едет, пока не упрётся.");
-  if (!t.length) t.push("Ты уже всё вокруг разведала! Теперь ты настоящий исследователь 🏅");
+  t.push(pick(["А ещё с холмов за домом далеко-далеко видно — до самых гор!", "А на почту каждое утро приходит новое письмо — загляни в ящик у калитки.", "А в детской в шкафу есть разные кофточки — можешь переодеться!", "А батут во дворе подбрасывает до облаков! Нажми прыжок — будет ещё выше."]));
   if (!d.it.pearl) a.push(["Отправь меня к водопаду 💦", () => goPlace("fall")]);
   if (!d.it.flake) a.push(["Отправь меня к ледяной загадке ❄️", () => goPlace("snow")]);
   a.push(backTo(n));
@@ -3463,9 +4285,9 @@ function questOffer(n) {
     ? "Есть одно важное дело! Далеко в пустыне, к юго-востоку от дома, стоит старый Песчаный храм. В его тайной комнате спрятан Солнечный кристалл. Но дверь откроется, только если поставить три каменных столба на золотые плиты. Возьмёшься?"
     : "Есть одна мечта… Я хочу посадить у дома звёздные цветы — они светятся ночью. Их семена прячет волшебный лотос в Зеркальном саду, в роще сакуры к юго-западу. Лотос просыпается только от солнечного луча — его надо направить зеркалами. Принесёшь семена?";
   npcSay(n, t, [
-    [P ? "Конечно, возьмусь! 💪" : "Конечно, принесу! 🌸", () => { questTake(q); npcSay(n, P ? "Вот это моя дочка! Храм теперь отмечен на карте 🗺. Принеси кристалл — поставим его на полку." : "Спасибо, солнышко! Сад теперь на карте 🗺. Как принесёшь — посадим вместе.", [["Перенеси меня туда сейчас", () => goPlace(Q.k)], ["Сама дойду по карте", () => say(n.bub, "Удачи! 🍀", 3)]]); }],
-    ["А это трудно?", () => npcSay(n, P ? "Немножко. Столбы можно только толкать, тянуть нельзя. Надо подумать, прежде чем толкать. Если запутаешься — рычаг у входа вернёт всё как было." : "Чуть-чуть. Каждое зеркало поворачивается: луч идёт то налево, то направо. Попробуй — увидишь, куда он бежит.", [[P ? "Беру задание!" : "Беру задание!", () => { questTake(q); npcSay(n, P ? "Отлично! Храм на карте 🗺." : "Ура! Сад на карте 🗺.", [["Перенеси меня туда сейчас", () => goPlace(Q.k)], ["Сама дойду", null]]); }], ["Может, потом", () => say(n.bub, "Хорошо, я подожду 😊", 3)]])],
-    ["Может, потом", () => say(n.bub, P ? "Хорошо, приходи, когда захочешь" : "Конечно, когда будет время 😊", 3)],
+    [P ? "Конечно, возьмусь! 💪" : "Конечно, принесу! 🌸", () => { questTake(q); npcSay(n, P ? "Вот это моя дочка! Храм теперь отмечен на карте 🗺. Принеси кристалл — поставим его на полку над камином." : "Спасибо, солнышко! Сад теперь на карте 🗺. Как принесёшь — посадим вместе.", [["Перенеси меня туда сейчас", () => goPlace(Q.k)], ["Сама дойду по карте", () => npcSpeak(n, "Удачи! 🍀", 3)]], { e: "happy", m: "grin", g: "clap" }); }],
+    ["А это трудно?", () => npcSay(n, P ? "Немножко. Столбы можно только толкать, тянуть нельзя. Надо подумать, прежде чем толкать. Если запутаешься — рычаг у входа вернёт всё как было." : "Чуть-чуть. Каждое зеркало поворачивается: луч идёт то налево, то направо. Попробуй — увидишь, куда он бежит.", [["Беру задание!", () => { questTake(q); npcSay(n, P ? "Отлично! Храм на карте 🗺." : "Ура! Сад на карте 🗺.", [["Перенеси меня туда сейчас", () => goPlace(Q.k)], ["Сама дойду", null]]); }], ["Может, потом", () => npcSpeak(n, "Хорошо, я подожду 😊", 3)]], { e: "half", m: "flat", g: "think" })],
+    ["Может, потом", () => npcSpeak(n, P ? "Хорошо, приходи, когда захочешь" : "Конечно, когда будет время 😊", 3)],
   ]);
 }
 function questHelp(n) {
@@ -3473,32 +4295,43 @@ function questHelp(n) {
   npcSay(n, P
     ? "Храм в пустыне, к юго-востоку. Внутри три столба и три золотые плиты. Толкай столбы, чтобы каждый встал на плиту. Подсказка: сначала подумай, какой столб к какой плите ближе. Застряла — дёрни рычаг у входа."
     : "Сад в роще сакуры, к юго-западу. Луч выходит из кристалла слева. Поворачивай зеркала и смотри, куда бежит луч. Камни с цветами свет не пропускают. Когда луч коснётся лотоса — он раскроется.",
-    [["Перенеси меня туда", () => goPlace(Q.k)], ["Спасибо, я сама!", () => say(n.bub, "Ты справишься! 💪", 3)]]);
+    [["Перенеси меня туда", () => goPlace(Q.k)], ["Спасибо, я сама!", () => npcSpeak(n, "Ты справишься! 💪", 3)]], { e: "open", m: "smile", g: "point" });
 }
 function questDone(n) {
   const P = n.id === "P", key = P ? "qa" : "qb";
   FAM.d[key] = 3; famSave(); homeShelf(); hug(n); questHint(); bagSync();
   if (P) {
-    caption("🔆 Кристалл теперь на полке в доме", 4200);
-    npcSay(n, "Вот это да! Настоящий Солнечный кристалл! Ты у меня самая умная и смелая. Поставим его на полку у книжного шкафа — пусть все видят! 🏆", [["Ура! 🎉", () => say(n.bub, "Горжусь тобой! ❤️", 3.5)], ["А есть ещё загадки?", () => aroundInfo(n)]]);
+    caption("🔆 Кристалл теперь на полке над камином", 4200);
+    npcSay(n, "Вот это да! Настоящий Солнечный кристалл! Ты у меня самая умная и смелая. Поставим его на полку над камином — пусть все видят! 🏆", [["Ура! 🎉", () => { npcSpeak(n, "Горжусь тобой! ❤️", 3.5); gesture(n, "clap", 2); }], ["А есть ещё загадки?", () => aroundInfo(n)]], { e: "wide", m: "grin", b: 1, g: "wow" });
   } else {
     caption("🌱 Теперь посади семена с Людой у грядок", 4200);
-    npcSay(n, "Ой! Настоящие семена звёздного цветка! Спасибо, моя хорошая! 💛 Пойдём посадим их вместе — у грядок, вдоль забора есть клумба. Подойди к ней и нажми «Посадить».", [["Пойдём! 🌱", () => say(n.bub, "Бегу за лейкой!", 3)]]);
+    npcSay(n, "Ой! Настоящие семена звёздного цветка! Спасибо, моя хорошая! 💛 Пойдём посадим их вместе — за домом, у грядок, есть клумба. Подойди к ней и нажми «Посадить».", [["Пойдём! 🌱", () => npcSpeak(n, "Бегу за лейкой!", 3)]], { e: "wide", m: "grin", b: 1, g: "wow" });
   }
 }
 
-/* ── посидеть с семьёй: телевизор недолго, обед — пока едят ── */
+/* ── кадр: печать реплики по буквам, облачко над головой, посидеть с семьёй ── */
 function talkUpdate(dt) {
   if (UI.dlg) { IN.mx = IN.mz = 0; IN.jump = IN.jumpHit = false; }
+  const D = $("dlg"), sp = TALK.sp;
+  if (UI.dlg && sp) {
+    if (TALK.ty < TALK.len) {
+      TALK.ty = Math.min(TALK.len, TALK.ty + dt * 42);
+      const s = TALK.full.slice(0, Math.floor(TALK.ty)).join("");
+      say(sp.bub, s, 1); D.querySelector(".dt").textContent = s;
+      sp.speakT = .2;
+    } else if (sp.bub.txt !== D.dataset.full) { say(sp.bub, D.dataset.full, 1); D.querySelector(".dt").textContent = D.dataset.full; }
+    sp.bub.t = 1;
+    D.classList.toggle("iw", !!sp.bub.vis);
+  } else D.classList.remove("iw");
   if (!PL.seat) { TALK.seatT = 0; return; }
   TALK.seatT += dt;
   const [Pp, Ll] = HOME.npcs, act = PL.seat.act;
-  if (act === "tv" && TALK.seatT > 70) {
-    say(Ll.bub, "Всё, мультик кончился! Пойдём на улицу 🌿", 3.5); say(Pp.bub, "Глазкам отдых!", 3);
+  if (act === "tv" && TALK.seatT > 70 && !HOME.tvUser) {
+    npcSpeak(Ll, "Всё, мультик кончился! Пойдём на улицу 🌿", 3.5); npcSpeak(Pp, "Глазкам отдых!", 3);
     standUp(); caption("📺 Посмотрели — теперь гулять!", 2600);
-  } else if (act === "tv" && TALK.seatT > 6 && !HOME.npcs.some((n) => n.act === "tv")) { standUp(); }
+  } else if (act === "tv" && TALK.seatT > 6 && !HOME.tvUser && !HOME.npcs.some((n) => n.act === "tv")) { standUp(); }
   else if (act === "eat" && TALK.seatT > 6 && !HOME.npcs.some((n) => n.act === "eat")) {
-    say(Ll.bub, "Спасибо всем, было очень вкусно! 😋", 3); standUp(); caption("🍽 Обед закончился", 2200);
+    npcSpeak(Ll, "Спасибо всем, было очень вкусно! 😋", 3); standUp(); caption("🍽 Обед закончился", 2200);
   }
 }
 
@@ -3507,12 +4340,14 @@ function talkInit() {
   $("bBag").addEventListener("click", bagOpen);
   const D = $("dlg");
   for (const el of [D, $("qHint"), $("bAct")]) el.addEventListener("touchstart", (e) => e.stopPropagation(), { passive: true });
+  D.querySelector(".dw").addEventListener("click", () => { if (TALK.sp && TALK.ty < TALK.len) TALK.ty = TALK.len; });   // нажала на окно — дочитать сразу
   addEventListener("keydown", (e) => {
     if (!UI.dlg) return;
     const bs = D.querySelectorAll(".dopt");
     const k = e.code.startsWith("Digit") ? +e.code.slice(5) : 0;
     if (k >= 1 && k <= bs.length) { e.preventDefault(); bs[k - 1].click(); }
     else if (e.code === "Escape") { e.preventDefault(); dlgClose(); }
+    else if (e.code === "Space" && TALK.sp && TALK.ty < TALK.len) { e.preventDefault(); TALK.ty = TALK.len; }
   });
   questHint(); bagSync();
 }
@@ -3548,9 +4383,9 @@ function avatarInit(scene) {
   const SK = 0xf2c7a5, HAIR = 0x4a2a1a, TOP = 0x9a7cff, TOP2 = 0xff7fb8, PANTS = 0x2d3a6b, SHOE = 0xffffff;
   parts.legL = new THREE.Group(); parts.legL.position.set(-.13, .78, 0); g.add(parts.legL); box(.2, .7, .22, PANTS, 0, -.35, 0, parts.legL); box(.22, .14, .3, SHOE, 0, -.72, .04, parts.legL);
   parts.legR = new THREE.Group(); parts.legR.position.set(.13, .78, 0); g.add(parts.legR); box(.2, .7, .22, PANTS, 0, -.35, 0, parts.legR); box(.22, .14, .3, SHOE, 0, -.72, .04, parts.legR);
-  const torso = box(.5, .56, .28, TOP, 0, 1.06, 0); box(.52, .1, .3, TOP2, 0, .82, 0);
-  parts.armL = new THREE.Group(); parts.armL.position.set(-.33, 1.3, 0); g.add(parts.armL); box(.15, .5, .17, TOP, 0, -.2, 0, parts.armL); box(.13, .13, .14, SK, 0, -.5, 0, parts.armL);
-  parts.armR = new THREE.Group(); parts.armR.position.set(.33, 1.3, 0); g.add(parts.armR); box(.15, .5, .17, TOP, 0, -.2, 0, parts.armR); box(.13, .13, .14, SK, 0, -.5, 0, parts.armR);
+  const torso = box(.5, .56, .28, TOP, 0, 1.06, 0), hem = box(.52, .1, .3, TOP2, 0, .82, 0);
+  parts.armL = new THREE.Group(); parts.armL.position.set(-.33, 1.3, 0); g.add(parts.armL); const slL = box(.15, .5, .17, TOP, 0, -.2, 0, parts.armL); box(.13, .13, .14, SK, 0, -.5, 0, parts.armL);
+  parts.armR = new THREE.Group(); parts.armR.position.set(.33, 1.3, 0); g.add(parts.armR); const slR = box(.15, .5, .17, TOP, 0, -.2, 0, parts.armR); box(.13, .13, .14, SK, 0, -.5, 0, parts.armR);
   const head = new THREE.Group(); head.position.y = 1.56; g.add(head); parts.head = head;
   const face = box(.42, .42, .4, SK, 0, 0, 0, head);
   box(.46, .14, .44, HAIR, 0, .2, -.01, head); box(.46, .5, .14, HAIR, 0, -.06, -.2, head); box(.08, .42, .38, HAIR, -.23, 0, -.02, head); box(.08, .42, .38, HAIR, .23, 0, -.02, head);
@@ -3558,9 +4393,10 @@ function avatarInit(scene) {
   parts.tail = new THREE.Group(); parts.tail.position.set(0, .05, -.27); head.add(parts.tail); box(.16, .4, .12, HAIR, 0, -.2, 0, parts.tail);
   // живая внешность (55_look.js): лицо картинкой, кофта со звёздочкой, ткань, джинсы, пряди
   const look = { skin: SK, hairC: HAIR, pants: PANTS, shoe: SHOE, cloth: [TOP, TOP2], eye: 0x5a3a2e, brow: 0x3a2014, lips: 0xd9707e, blush: 0xffa0b0, bangs: 1, lashes: 1 };
-  headFace(face, look);
+  PL.faceM = headFace(face, look); PL.faceSt = {};
   const sf = shirtFront(TOP, TOP2), sc = figMat(TOP, "cloth"); torso.material = [sc, sc, sc, sc, sf, sc]; torso.userData.keep = 1;
   figSkin(g, look);
+  PL.outfit = { torso, hem, sl: [slL, slR], top: TOP, top2: TOP2 };   // переодеться в детской (58b_dom.js)
   g.traverse((o) => { o.castShadow = false; o.receiveShadow = false; });
   g.visible = false; scene.add(g);
   // мягкая тень под ногами (своя: большая тень солнца перерисовывается редко, чтобы не дёргалось)
@@ -3708,7 +4544,22 @@ function cameraUpdate(cam, dt) {
       A.position.y = seat.y; P.legL.rotation.x = P.legR.rotation.x = -1.5; P.armL.rotation.set(-.35, 0, 0); P.armR.rotation.set(-.35, 0, 0);
       if (seat.act === "eat") { const c = (t % 3.4) / 3.4; P.armR.rotation.x = c < .3 ? -1.6 - Math.sin(c / .3 * Math.PI) * .9 : -.9; P.armL.rotation.x = -.8; }
       P.tail.rotation.x = .2;
+      if (seat.lie) { A.rotation.order = "YXZ"; A.rotation.x = -Math.PI / 2; A.position.y = seat.y + .2; P.legL.rotation.x = P.legR.rotation.x = 0; P.armL.rotation.set(0, 0, -.15); P.armR.rotation.set(0, 0, .15); }
     }
+    // разгон и наклон вперёд на бегу, жесты (помахать, дай пять, танец — 59_talk.js), живое лицо (55_look.js)
+    A.rotation.order = "YXZ";
+    if (!seat || !seat.lie) A.rotation.x = lerp(A.rotation.x, PL.onGround && !seat ? clamp(hv / 7.3, 0, 1) * .14 : 0, Math.min(1, dt * 6));
+    const G = PL.gest;
+    if (G && G.t > 0) {
+      G.t -= dt; const s = Math.sin(t * 9);
+      if (G.k === "wave") P.armR.rotation.set(-2.9, 0, .25 + s * .35);
+      else if (G.k === "hi5") P.armR.rotation.set(-2.5, 0, .15);
+      else if (G.k === "clap") { const c = Math.abs(Math.sin(t * 8)) * .35; P.armL.rotation.set(-1.4, 0, .25 + c); P.armR.rotation.set(-1.4, 0, -.25 - c); }
+      else if (G.k === "dance") { P.armL.rotation.set(-2.6 + s * .4, 0, -.3); P.armR.rotation.set(-2.6 - s * .4, 0, .3); P.legL.rotation.x = Math.max(0, s) * .5; P.legR.rotation.x = Math.max(0, -s) * .5; A.position.y += Math.abs(s) * .08; A.rotation.y += Math.sin(t * 2.2) * .5; }
+    }
+    if (PL.faceM) faceLive(PL.faceSt, PL.faceM, dt, (PL.talkT || 0) > 0,
+      PL.sleep ? { e: "closed", m: "flat" } : PL.swim ? { m: "o" } : PL.fly ? { e: "happy", m: "grin" } : !PL.onGround ? { e: "wide", m: "grin", b: 1 } : G && G.t > 0 ? { e: "happy", m: "grin" } : {});
+    if (PL.talkT > 0) PL.talkT -= dt;
     // тень под ногами — на земле под ней, бледнее, чем выше
     const gy = Math.max(hAt(p.x, p.z), wAt(p.x, p.z) > hAt(p.x, p.z) ? wAt(p.x, p.z) - .1 : 0);
     let fy = gy; for (let y = Math.floor(p.y + .1); y > gy && y > p.y - 12; y--) if (SOLID[blockAt(p.x, y - 1, p.z)]) { fy = y; break; }
@@ -4337,7 +5188,9 @@ Object.assign(Z, {
     pick(i) { const b = document.querySelectorAll("#dlg .dopt")[i]; if (!b) return null; b.click(); return dlgState(); }, dlg: () => dlgState(),
     acts: () => HOME.npcs.map((n) => n.id + ":" + n.act + ":" + n.mode + ":" + n.x.toFixed(1) + "," + n.z.toFixed(1)), dog: () => HOME.dog.mode,
     hour: () => HOME.hour, go: (k) => { goPlace(k); return [PL.pos.x, PL.pos.y, PL.pos.z]; }, act: () => (ACT.cur ? (typeof ACT.cur.txt === "function" ? ACT.cur.txt() : ACT.cur.txt) : null),
-    doAct: () => { if (!ACT.cur) return null; const a = ACT.cur; ACT.cur = null; a.go(); return dlgState(); }, seat: () => PL.seat && PL.seat.act },
+    doAct: () => { if (!ACT.cur) return null; const a = ACT.cur; ACT.cur = null; a.go(); return dlgState(); }, seat: () => PL.seat && PL.seat.act,
+    DOM, actGo(s) { const a = ACT.list.find((q) => String(typeof q.txt === "function" ? q.txt() : q.txt).includes(s)); if (!a) return "нет"; a.go(); return dlgState() || "ok"; },
+    face: (id) => { const n = HOME.npcs.find((q) => q.id === id); return n.M.P.faceM.userData.face.key; } },
   puz: { PZ, solve(k) { const s = PZ.sites[k]; if (!s) return "нет"; if (s.push) { s.push.forEach((q, i) => pusherMoveTo(q, s.plates[i].gx, s.plates[i].gy, true)); pushCheck(k); }
       if (k === "fall") { s.lit = [1, 1, 1, 1]; leverLamps(); } if (k === "cherry") { s.st = this.mirSolution()[0].split("").map(Number); mirBeam(); } return !!s.solved; },
     mirSolution() { const r = []; for (let m = 0; m < 64; m++) { const st = [0, 1, 2, 3, 4, 5].map((i) => (m >> i) & 1); if (mirPath(st).hit) r.push(st.join("")); } return r; } },
