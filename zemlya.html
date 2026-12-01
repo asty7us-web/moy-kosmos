@@ -14,8 +14,8 @@
 <meta name="format-detection" content="telephone=no,date=no,address=no">
 <link rel="icon" href="assets/ic192.webp" type="image/webp">
 <link rel="modulepreload" href="assets/mir/three.module.min.js">
-<link rel="preload" href="assets/zemlya/map.bin?v=20261201-0254" as="fetch" crossorigin>
-<!-- «Большая земля» — отдельный мир из кубиков сайта «Мой космос». Сборка 20261201-0254.
+<link rel="preload" href="assets/zemlya/map.bin?v=20261201-0453" as="fetch" crossorigin>
+<!-- «Большая земля» — отдельный мир из кубиков сайта «Мой космос». Сборка 20261201-0453.
      Мир построен генератором zemlya_gen.py так же, как в ролике: зерно → материк → плиты и хребты → вода моет горы →
      реки, озёра, водопады → пояса климата → деревни. Вход — тот же ключ, что на основной странице. -->
 <script>try{if(!localStorage.getItem("doch.k"))location.replace("./")}catch(e){location.replace("./")}</script>
@@ -94,7 +94,13 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.6;stroke
 .bub span{display:none;max-width:210px;padding:6px 11px;border-radius:14px;background:#fffaf0;color:var(--ink);border:2px solid var(--ink);box-shadow:0 3px 0 rgba(59,50,38,.45);font:700 13px/1.25 var(--text);text-align:center}
 .bub.talk span{display:block}
 #bAct{position:fixed;left:50%;bottom:calc(var(--sab) + 172px);transform:translateX(-50%);z-index:6;display:flex;align-items:center;gap:8px;padding:10px 18px 10px 12px;border-radius:20px;background:#ffe9a8;color:var(--ink);border:2px solid var(--ink);box-shadow:0 4px 0 var(--ink);font:800 14px var(--disp);max-width:86vw;white-space:nowrap;animation:pop .2s ease-out}
-#bAct[hidden],#qHint[hidden],#bBag[hidden]{display:none}
+#bAct[hidden],#qHint[hidden],#bBag[hidden],#bLove[hidden]{display:none}
+#bLove{position:fixed;right:calc(var(--sar) + 18px);bottom:calc(var(--sab) + 204px);z-index:6;display:flex;align-items:center;gap:6px;padding:9px 14px 9px 10px;border-radius:22px;background:linear-gradient(180deg,#ffd1dd,#ff9db8);color:var(--ink);border:2px solid var(--ink);box-shadow:0 4px 0 var(--ink);font:800 13px var(--disp);white-space:nowrap;animation:pop .2s ease-out}
+#bLove i{font-style:normal;font-size:22px;line-height:1;animation:lvBeat 1.1s ease-in-out infinite}
+#bLove:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+@keyframes lvBeat{0%,60%,100%{transform:scale(1)}20%{transform:scale(1.22)}40%{transform:scale(1.05)}}
+@media (orientation:landscape) and (max-height:500px){#bLove{bottom:calc(var(--sab) + 170px)}}
+@media (pointer:fine){#bLove{bottom:calc(var(--sab) + 28px)}}
 #bAct i{font-style:normal;font-size:22px;line-height:1}
 #bAct span{overflow:hidden;text-overflow:ellipsis}
 #bAct:active{transform:translate(-50%,3px);box-shadow:0 1px 0 var(--ink)}
@@ -153,6 +159,7 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.6;stroke
 <div id="cap" aria-live="polite"></div>
 <button id="qHint" type="button" hidden><span></span></button>
 <button id="bAct" type="button" hidden><i></i><span></span></button>
+<button id="bLove" type="button" hidden><i>❤️</i><span>Люблю</span></button>
 <div id="joy"><div id="joyK"></div></div>
 <div id="look"></div>
 <button class="rb" id="bJump" type="button" aria-label="Прыжок"><svg viewBox="0 0 24 24"><path d="M12 19V6M6 11l6-6 6 6"/></svg></button>
@@ -249,7 +256,7 @@ const BI = { OCEAN: 0, BEACH: 1, SNOW: 2, TAIGA: 3, FOREST: 4, AUTUMN: 5, CHERRY
 
 async function loadMap() {
   loadStage("Читаю зерно мира…", .04);
-  const r = await fetch("assets/zemlya/map.bin?v=20261201-0254");
+  const r = await fetch("assets/zemlya/map.bin?v=20261201-0453");
   if (!r.ok) throw new Error("карта мира не загрузилась (" + r.status + ")");
   const buf = await r.arrayBuffer();
   loadStage("Рисую карту…", .12);
@@ -777,8 +784,7 @@ function buildPlots(put, x0, z0, X1, Z1) {
   for (let i = HL.rowI[0]; i <= HL.rowI[1]; i++) at(i, HL.bed2, -1, ID.podzol, 1);
   // столбы бельевой верёвки
   for (const i of [22, 27]) { at(i, 13, 0, ID.post, 1); at(i, 13, 1, ID.post, 1); }
-  // дуб у скамейки
-  buildTree({ x: X + HL.tree[0], y: Y, z: Z + HL.tree[1], t: "oak", s: 4242 }, put);
+  // дуб у скамейки — живое дерево из сетки (48_derevya.js, treesInit)
 }
 
 /* ══════ 14_tropy.js ══════ */
@@ -1317,9 +1323,9 @@ function chunkData(cx, cz) {
     if (!id && !hard) return;
     vox[k] = id;
   };
-  // деревья
+  // деревья: из кубиков остались только кактусы и сухие кусты, остальные — живые деревья из сетки (48_derevya.js, 01.12)
   const gx0 = Math.floor((x0 - 7) / TG), gx1 = Math.floor((x0 + PX + 7) / TG), gz0 = Math.floor((z0 - 7) / TG), gz1 = Math.floor((z0 + PX + 7) / TG);
-  for (let gz = gz0; gz <= gz1; gz++) for (let gx = gx0; gx <= gx1; gx++) { const T = treeOf(gx, gz); if (T) buildTree(T, put); }
+  for (let gz = gz0; gz <= gz1; gz++) for (let gx = gx0; gx <= gx1; gx++) { const T = treeOf(gx, gz); if (T && (T.t === "cactus" || T.t === "deadbush")) buildTree(T, put); }
   // деревни
   const M = MAP.meta;
   for (const o of M.houses) {
@@ -2736,6 +2742,949 @@ function kitDebug(cmd, a) {
   kitGo(w, cmd, cmd === "nyrok" ? 1e9 : 14); return w.st;
 }
 
+/* ══════ 48_derevya.js ══════ */
+/* Живые деревья (Андрей 01.12: «поменять архитектуру ствола и веток… росли к свету и сужались по реальному правилу толщины
+   древесины, внизу корневые лапы, берёзы, ивы, ели с узнаваемыми силуэтами… отдельный лист, банк из 35 листьев на вид… объём…
+   поверхностное рассеивание»). Вместо деревьев из кубиков — деревья из сетки:
+   • ветка растёт шагами и на каждом шаге тянется к свету: вверх и наружу из кроны (в глубине кроны — сильнее), тонкие концы
+     под своим весом провисают (у берёзы и ивы — сильно); силуэт держит оболочка кроны своего вида: дуб — широкий шатёр,
+     берёза — узкий овал, ива — купол с плетями почти до земли, ель — конус ярусами, клён — овал, сакура — низкий зонт,
+     акация — плоский зонт;
+   • толщина — по правилу Леонардо (модель трубок): сечение ветки равно сумме сечений веток над ней, r ~ (число концов)^(1/2,2);
+   • у земли корневые лапы: ствол расходится наплывами к 4–6 корням, корни уходят в землю;
+   • листья — каждый отдельно: банк из 35 рисунков на вид (дуб, берёза, ива, клён, вишня, цветы сакуры, акация, хвоя ели);
+     лист сложен по жилке и загнут (объём), повёрнут к свету; солнце светит сквозь лист (как подповерхностное рассеивание),
+     в глубине кроны листья темнее; ветер качает дерево и треплет листья.
+   В браузере нет «меш-шейдеров»: то же даёт образец дерева одним буфером + рисование всех таких деревьев одним вызовом.
+   Далеко — тот же образец, листьев меньше и они крупнее (3 ступени); за кусками мира — пятна крон дальней земли (25_mat).
+   Тени — упрощённые копии на слое 1 (их видит только камера тени), перерисовываются вместе с тенью мира.
+   Кактусы и сухие кусты остались кубиками (30_chunks). Проверка: __zem.dv(). */
+const DV = {
+  tpl: new Map(), want: new Set(), chunks: new Map(), extra: [], group: null, sgroup: null,
+  mL: null, mB: {}, dL: null, atlas: null, cells: null, uTr: { value: 1 },
+  near: 42, mid: 95, far: 175, ver: IS_TOUCH ? 3 : 5, leafK: IS_TOUCH ? .5 : 1, rows: IS_TOUCH ? 2 : 3, cell: IS_TOUCH ? 64 : 128,
+  cam: { x: 1e9, y: 0, z: 0, fx: 0, fy: 0, fz: 0 }, t: 9, vis: 0, genMs: 0, nGen: 0,
+  fr: new THREE.Frustum(), pm: new THREE.Matrix4(), pc: new THREE.PerspectiveCamera(), dir: new THREE.Vector3(), sp: new THREE.Sphere(),
+};
+const h3 = (x, y, z) => Math.sqrt(x * x + y * y + z * z), h2 = (x, z) => Math.sqrt(x * x + z * z);
+function drng(s) {
+  s = (s >>> 0) || 1;
+  return () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+
+/* ── виды: f — лиственное (b) или хвойное (c); lf — рисунки листьев; H — высота, м; R0 — радиус ствола у земли; cr — радиус
+   кроны (доля высоты); yb — низ кроны; env — оболочка; limbs — главные ветки; dep — сколько порядков ветвления;
+   kd — веток на метр по порядкам; ang — угол отхода, °; up/out — тяга к свету вверх/наружу; dr — провисание; wig — извилистость;
+   nL — листьев; ls — длина листа, м; lw — ширина/длина; fl — корневые лапы ── */
+const DSP = (() => {
+  const oak = { f: "b", lf: 0, bk: "oak", pal: "oak", H: [8.5, 11], R0: .32, cr: .56, yb: .28, env: "oak", limbs: [3, 5], la: [28, 62], dep: 4,
+    kd: [0, 1.25, 1.75, 2.3], ang: [38, 62], up: .045, out: .075, dr: .022, wig: .15, nL: 3800, ls: [.36, .48], lw: .62, fl: 1 };
+  const maple = { f: "b", lf: 3, bk: "maple", pal: "mapleR", H: [9, 12], R0: .3, cr: .44, yb: .3, env: "maple", limbs: [3, 5], la: [22, 48], dep: 4,
+    kd: [0, 1.2, 1.7, 2.2], ang: [34, 55], up: .065, out: .05, dr: .02, wig: .12, nL: 2700, ls: [.36, .48], lw: 1, fl: .75 };
+  const spruce = { f: "c", lf: 7, bk: "spruce", pal: "spruce", H: [10, 14], R0: .27, cr: .26, yb: .06, nL: 2500, ls: [.5, .66], lw: .56, fl: .7 };
+  return {
+    oak, bigoak: Object.assign({}, oak, { H: [12, 15], R0: .56, cr: .64, yb: .22, limbs: [4, 6], la: [40, 72], nL: 5600, kd: [0, 1.05, 1.5, 2] }),
+    birch: { f: "b", lf: 1, bk: "birch", pal: "birch", H: [10, 14], R0: .17, cr: .23, yb: .3, env: "birch", exc: 1, limbs: [10, 14], la: [28, 46], dep: 3,
+      kd: [0, 2.2, 2.8], ang: [30, 50], up: .05, out: .03, dr: .15, wig: .1, nL: 2400, ls: [.22, .3], lw: .72, fl: .5 },
+    willow: { f: "b", lf: 2, bk: "willow", pal: "willow", H: [8, 10.5], R0: .38, cr: .56, yb: .26, env: "willow", limbs: [3, 5], la: [25, 55], dep: 3,
+      kd: [0, 1.4, 1.9], ang: [30, 52], up: .07, out: .06, dr: .03, wig: .12, weep: 1, nL: 6000, ls: [.3, .42], lw: .2, fl: .85 },
+    maple_r: maple, maple_o: Object.assign({}, maple, { pal: "mapleO" }),
+    bigmaple: Object.assign({}, maple, { pal: "mapleM", H: [13, 16], R0: .46, cr: .5, limbs: [4, 6], nL: 4000, kd: [0, 1, 1.45, 1.9] }),
+    cherry: { f: "b", lf: 4, bk: "cherry", pal: "cherry", H: [5.5, 7.5], R0: .22, cr: .68, yb: .3, env: "cherry", limbs: [3, 5], la: [35, 65], dep: 4,
+      kd: [0, 1.4, 1.9, 2.4], ang: [42, 68], up: .035, out: .09, dr: .03, wig: .16, nL: 2900, ls: [.24, .32], lw: .9, fl: .6, bl: .74 },
+    acacia: { f: "b", lf: 6, bk: "acacia", pal: "acacia", H: [6, 8], R0: .24, cr: .72, yb: .45, env: "acacia", limbs: [3, 5], la: [26, 50], dep: 4,
+      kd: [0, 1.7, 2.3, 2.8], ang: [32, 55], up: .02, out: .12, dr: 0, wig: .18, nL: 2100, ls: [.4, .52], lw: .7, fl: .5 },
+    bush: { f: "b", lf: 0, bk: "oak", pal: "bush", H: [1.6, 2.4], R0: .07, cr: .85, yb: 0, env: "bush", bush: 1, limbs: [5, 8], la: [15, 55], dep: 3,
+      kd: [0, 2.6, 3.2], ang: [28, 55], up: .05, out: .08, dr: .02, wig: .2, nL: 750, ls: [.2, .27], lw: .62, fl: 0 },
+    spruce, tallspruce: Object.assign({}, spruce, { H: [17, 22], R0: .38, cr: .2, yb: .24, nL: 2900 }),
+    snowspruce: Object.assign({}, spruce, { H: [8, 11], snow: 1, nL: 2100 }),
+  };
+})();
+function dEll(y, c, a, b) { const t = (y - c) / (y < c ? a : b); return t * t >= 1 ? 0 : Math.sqrt(1 - t * t); }
+const DENV = {
+  oak: (y) => dEll(y, .4, .48, .62), birch: (y) => Math.pow(dEll(y, .34, .4, .68), .85), willow: (y) => dEll(y, .5, .56, .52),
+  maple: (y) => dEll(y, .45, .52, .57), cherry: (y) => Math.pow(dEll(y, .4, .46, .62), .62), bush: (y) => dEll(y, .3, .34, .72),
+  acacia: (y) => Math.max(y < .64 ? .12 + y * 1.4 : 0, Math.pow(dEll(y, .8, .3, .2), .4)),   // воронка веток к плоскому зонту
+};
+/* цвет листвы (sRGB): от рисунка листа берётся только светлота — цвет даёт вид дерева, у каждого листа свой оттенок */
+const DPAL = {
+  oak: ["#4d7a28", "#5c8a2c", "#3e6a24", "#6a9434", "#557f2a", "#47722a"], bush: ["#557f2c", "#64903a", "#4a7428", "#6e9a3c"],
+  birch: ["#79a238", "#88b043", "#6c9530", "#97b84c", "#80a83c"], willow: ["#8aa448", "#9db45a", "#7b973e", "#acc06c", "#93ac50"],
+  mapleR: ["#c2361e", "#d2481c", "#a8281a", "#de621f", "#b83c1a", "#c95020"], mapleO: ["#e08a1e", "#eba02a", "#d4721a", "#f2b63c", "#c9641c"],
+  mapleM: ["#c8361e", "#de6a1f", "#e8962a", "#b42c1a", "#d65020"], cherry: ["#5a8834", "#4f7a2e", "#668f3a"],
+  blossom: ["#fff2f6", "#ffe8f0", "#fff8fa", "#ffeef4"], acacia: ["#6c8a2e", "#7c9636", "#62802a", "#86a03e"],
+  spruce: ["#2c5a33", "#27512f", "#336238", "#23472a", "#2f5c3a"],
+};
+const DPALC = {};
+for (const k in DPAL) DPALC[k] = DPAL[k].map((h) => { const c = new THREE.Color(h); return [c.r, c.g, c.b]; });
+
+/* ── банк листьев: 8 видов × 35 рисунков; цвет — светлота с жилками, прозрачность — форма; дыры, пятна, изгиб жилки ── */
+function dvAtlas() {
+  const C = DV.cell, COLS = 20, ROWS = 14, W = COLS * C, H = ROWS * C, M = Math.max(2, C >> 5);
+  const cc = document.createElement("canvas"); cc.width = W; cc.height = H;
+  const mc = document.createElement("canvas"); mc.width = W; mc.height = H;
+  const g = cc.getContext("2d"), m = mc.getContext("2d");
+  g.fillStyle = "rgb(178,178,178)"; g.fillRect(0, 0, W, H);   // под краем листа — его же светлота: вдали без тёмной каймы
+  const cells = [];
+  for (let k = 0; k < 8; k++) for (let v = 0; v < 35; v++) {
+    const i = k * 35 + v, x0 = (i % COLS) * C + M, y0 = ((i / COLS) | 0) * C + M, s = C - 2 * M;
+    cells.push([x0 / W, y0 / H, s / W, s / H]);
+    g.save(); m.save();
+    g.beginPath(); g.rect(x0 - M, y0 - M, C, C); g.clip(); m.beginPath(); m.rect(x0 - M, y0 - M, C, C); m.clip();
+    dvLeafDraw(k, v, drng(7919 * k + v * 131 + 17), g, m, x0, y0, s);
+    g.restore(); m.restore();
+  }
+  const a = g.getImageData(0, 0, W, H).data, b = m.getImageData(0, 0, W, H).data;
+  for (let i = 3; i < a.length; i += 4) a[i] = b[i];
+  const tex = new THREE.DataTexture(new Uint8Array(a.buffer), W, H, THREE.RGBAFormat);
+  tex.colorSpace = THREE.SRGBColorSpace; tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.magFilter = THREE.LinearFilter;
+  tex.anisotropy = 4; tex.needsUpdate = true;
+  DV.atlas = tex; DV.cells = cells;
+}
+function dvLeafDraw(k, v, rnd, g, m, x0, y0, s) {
+  const cx = x0 + s / 2, by = y0 + s;
+  const tone = 190 + rnd() * 40, edge = tone - 38 - rnd() * 20;
+  const lum = (l, a) => "rgba(" + (l | 0) + "," + (l | 0) + "," + (l | 0) + "," + (a == null ? 1 : a) + ")";
+  if (k === 5) {   // цветы сакуры: 1–3 цветка по 5 лепестков, в цвете
+    const n = 1 + Math.floor(rnd() * 2.6);
+    for (let f = 0; f < n; f++) {
+      const r = s * (n === 1 ? .44 : .27) * (.85 + rnd() * .2), fx = n === 1 ? cx : x0 + r + rnd() * (s - 2 * r), fy = n === 1 ? y0 + s * .5 : y0 + r + rnd() * (s - 2 * r);
+      const rot = rnd() * TAU, pink = rnd();
+      for (let p = 0; p < 5; p++) {
+        const a = rot + p * TAU / 5, px = fx + Math.cos(a) * r * .5, py = fy + Math.sin(a) * r * .5;
+        const path = new Path2D(); path.ellipse(px, py, r * .52, r * .34, a, 0, TAU);
+        const gr = g.createRadialGradient(fx, fy, r * .1, fx, fy, r);
+        gr.addColorStop(0, "rgb(236," + (120 + pink * 40 | 0) + ",160)"); gr.addColorStop(.55, "rgb(252,208,224)"); gr.addColorStop(1, "rgb(255,240,246)");
+        g.fillStyle = gr; g.fill(path); m.fillStyle = "#fff"; m.fill(path);
+        g.strokeStyle = "rgba(220,150,175,.5)"; g.lineWidth = Math.max(.6, s / 140); g.stroke(path);
+        // выемка на кончике лепестка
+        const nx = fx + Math.cos(a) * r * .98, ny = fy + Math.sin(a) * r * .98;
+        m.save(); m.globalCompositeOperation = "destination-out"; m.beginPath(); m.arc(nx, ny, r * .1, 0, TAU); m.fill(); m.restore();
+      }
+      g.fillStyle = "rgb(250,200,80)"; g.beginPath(); g.arc(fx, fy, r * .16, 0, TAU); g.fill();
+      m.beginPath(); m.arc(fx, fy, r * .16, 0, TAU); m.fill();
+      g.fillStyle = "rgb(200,90,60)";
+      for (let t = 0; t < 9; t++) { const a = rnd() * TAU, d = r * (.12 + rnd() * .2); g.beginPath(); g.arc(fx + Math.cos(a) * d, fy + Math.sin(a) * d, Math.max(.8, s / 110), 0, TAU); g.fill(); }
+    }
+    return;
+  }
+  if (k === 7) {   // хвоя ели: веточка, иголки в обе стороны и вперёд
+    const n = 24 + Math.floor(rnd() * 12), bend = (rnd() - .5) * s * .12, lw = Math.max(1.2, s / 46);
+    const tw = (t) => [cx + bend * t * t, by - t * s * .98];
+    m.strokeStyle = "#fff"; m.lineCap = "round"; g.lineCap = "round";
+    g.strokeStyle = lum(tone - 70); g.lineWidth = lw * 1.4; m.lineWidth = lw * 1.4;
+    g.beginPath(); m.beginPath();
+    for (let i = 0; i <= 12; i++) { const [x, y] = tw(i / 12); i ? (g.lineTo(x, y), m.lineTo(x, y)) : (g.moveTo(x, y), m.moveTo(x, y)); }
+    g.stroke(); m.stroke();
+    for (let i = 0; i < n; i++) {
+      const t = .04 + .94 * i / n, [x, y] = tw(t), L = s * (.2 + .12 * rnd()) * (1 - t * .45);
+      for (const sd of [-1, 1]) {
+        const a = -Math.PI / 2 + sd * (.75 + rnd() * .35), ex = x + Math.cos(a) * L, ey = y + Math.sin(a) * L;
+        const gr = g.createLinearGradient(x, y, ex, ey); gr.addColorStop(0, lum(tone - 40)); gr.addColorStop(1, lum(tone + 15));
+        g.strokeStyle = gr; g.lineWidth = lw; m.lineWidth = lw;
+        g.beginPath(); g.moveTo(x, y); g.lineTo(ex, ey); g.stroke(); m.beginPath(); m.moveTo(x, y); m.lineTo(ex, ey); m.stroke();
+      }
+      if (rnd() < .6) {   // иголки вперёд (к зрителю) — короткие
+        const a = -Math.PI / 2 + (rnd() - .5) * .6, L2 = L * .45;
+        g.strokeStyle = lum(tone - 10); g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * L2, y + Math.sin(a) * L2); g.stroke();
+        m.beginPath(); m.moveTo(x, y); m.lineTo(x + Math.cos(a) * L2, y + Math.sin(a) * L2); m.stroke();
+      }
+    }
+    return;
+  }
+  if (k === 6) {   // акация: перистый лист — стержень и пары мелких листочков
+    const n = 6 + Math.floor(rnd() * 4), lw = Math.max(1, s / 70);
+    g.strokeStyle = lum(tone - 50); g.lineWidth = lw; m.strokeStyle = "#fff"; m.lineWidth = lw;
+    g.beginPath(); g.moveTo(cx, by); g.lineTo(cx, y0 + s * .06); g.stroke(); m.beginPath(); m.moveTo(cx, by); m.lineTo(cx, y0 + s * .06); m.stroke();
+    for (let i = 0; i <= n; i++) {
+      const t = .12 + .82 * i / n, y = by - t * s, L = s * (.2 + rnd() * .05) * (1 - Math.abs(t - .45) * .5), Wd = L * .36;
+      const sides = i === n ? [0] : [-1, 1];
+      for (const sd of sides) {
+        const a = sd ? -Math.PI / 2 + sd * (1.05 + rnd() * .2) : -Math.PI / 2, px = cx + Math.cos(a) * L * .55, py = y + Math.sin(a) * L * .55;
+        const p = new Path2D(); p.ellipse(px, py, L * .5, Wd * .5, a, 0, TAU);
+        g.fillStyle = lum(tone + (rnd() - .5) * 24); g.fill(p); m.fillStyle = "#fff"; m.fill(p);
+        g.strokeStyle = lum(tone - 30, .6); g.lineWidth = Math.max(.6, s / 160); g.beginPath(); g.moveTo(cx, y); g.lineTo(cx + Math.cos(a) * L * .95, y + Math.sin(a) * L * .95); g.stroke();
+      }
+    }
+    return;
+  }
+  // лист с контуром: дуб, берёза, ива, клён, вишня
+  const bend = (rnd() - .5) * .22, asym = (rnd() - .5) * .12;
+  const mid = (t) => cx + bend * t * t * s * .5;
+  let path = new Path2D(), veins = [];
+  const t0 = .07;   // черешок
+  if (k === 3) {   // клён: лопасти по кругу
+    const R = s * .47, ox = cx, oy = y0 + s * .5, lob = [[0, 1], [.9, .86], [-.9, .86], [1.85, .52], [-1.85, .52]];
+    const tw = 1.7 + rnd() * .5, teeth = 14 + Math.floor(rnd() * 8);
+    for (let i = 0; i <= 140; i++) {
+      const th = -Math.PI + TAU * i / 140;
+      let r = .3;
+      for (const [a, l] of lob) { const c = Math.cos((th - a - asym) * tw); if (c > 0) r = Math.max(r, l * (.25 + .75 * Math.pow(c, .55))); }
+      r *= 1 - .07 * Math.abs(Math.sin(th * teeth));
+      const x = ox + Math.sin(th) * r * R, y = oy - Math.cos(th) * r * R;
+      i ? path.lineTo(x, y) : path.moveTo(x, y);
+    }
+    path.closePath();
+    for (const [a, l] of lob) veins.push([[ox, oy], [ox + Math.sin(a + asym) * l * R * .92, oy - Math.cos(a + asym) * l * R * .92]]);
+    veins.push([[ox, oy], [cx, by]]);
+  } else {
+    const nl = 3 + Math.floor(rnd() * 3), ph = rnd() * .5, ser = k === 1 ? 24 + rnd() * 10 : k === 4 ? 30 + rnd() * 8 : k === 2 ? 40 : 0;
+    const hw = (t, sd) => {
+      const u = (t - t0) / (1 - t0);
+      if (u <= 0 || u >= 1) return 0;
+      let w;
+      if (k === 0) { const env = Math.pow(Math.sin(Math.PI * Math.pow(u, 1.12)), .72); w = env * (.56 + .44 * Math.pow(Math.abs(Math.sin(Math.PI * (u * nl + ph + (sd > 0 ? 0 : .18)))), .65)); }
+      else if (k === 1) w = u < .33 ? Math.pow(Math.sin(u / .33 * Math.PI / 2), .8) : Math.pow(1 - (u - .33) / .67, 1.05);
+      else if (k === 2) w = Math.pow(Math.sin(Math.PI * u), .85) * (1 - .25 * u);
+      else w = Math.pow(Math.sin(Math.PI * Math.pow(u, .82)), .9) * (u > .8 ? 1 - (u - .8) * 1.4 : 1);
+      if (ser) { const f = u * ser; w *= 1 - (k === 2 ? .03 : .075) * (f - Math.floor(f)); }
+      return Math.max(0, w) * (1 + sd * asym);
+    };
+    const N = 80;
+    for (let i = 0; i <= N; i++) { const t = t0 + (1 - t0) * i / N, x = mid(t) + hw(t, 1) * s * .48, y = by - t * s; i ? path.lineTo(x, y) : path.moveTo(x, y); }
+    for (let i = N; i >= 0; i--) { const t = t0 + (1 - t0) * i / N; path.lineTo(mid(t) - hw(t, -1) * s * .48, by - t * s); }
+    path.closePath();
+    veins.push([[mid(0), by], [mid(1), y0]]);
+    const nv = k === 2 ? 9 : k === 0 ? nl * 2 : 7 + Math.floor(rnd() * 3);
+    for (let i = 1; i <= nv; i++) {
+      const t = t0 + (1 - t0) * (i - .4) / (nv + .3), t2 = Math.min(.98, t + (k === 2 ? .06 : .13));
+      for (const sd of [-1, 1]) veins.push([[mid(t), by - t * s], [mid(t2) + sd * hw(t2, sd) * s * .43, by - t2 * s]]);
+    }
+  }
+  // заливка: светлее у жилки, темнее к краю, пятна
+  const gr = g.createRadialGradient(cx, y0 + s * .45, s * .05, cx, y0 + s * .45, s * .6);
+  gr.addColorStop(0, lum(tone + 12)); gr.addColorStop(1, lum(edge));
+  g.fillStyle = gr; g.fill(path);
+  g.save(); g.clip(path);
+  for (let i = 0; i < 7; i++) { g.fillStyle = lum(tone + (rnd() - .5) * 60, .12); g.beginPath(); g.arc(x0 + rnd() * s, y0 + rnd() * s, s * (.05 + rnd() * .14), 0, TAU); g.fill(); }
+  if (v % 5 === 2) { g.fillStyle = "rgba(120,90,40,.35)"; g.beginPath(); g.arc(x0 + s * (.3 + rnd() * .4), y0 + s * (.25 + rnd() * .5), s * (.04 + rnd() * .06), 0, TAU); g.fill(); }
+  for (const [[ax, ay], [bx, byy]] of veins) {
+    g.strokeStyle = lum(tone + 30, .55); g.lineWidth = Math.max(.7, s / (veins.length > 2 && ax === veins[0][0][0] && ay === veins[0][0][1] ? 60 : 120));
+    g.beginPath(); g.moveTo(ax, ay); g.lineTo(bx, byy); g.stroke();
+  }
+  g.restore();
+  g.strokeStyle = lum(edge - 25, .7); g.lineWidth = Math.max(.6, s / 150); g.stroke(path);
+  m.fillStyle = "#fff"; m.fill(path);
+  // черешок
+  g.strokeStyle = lum(tone - 40); g.lineWidth = Math.max(1, s / 55); m.strokeStyle = "#fff"; m.lineWidth = Math.max(1, s / 55);
+  const pe = k === 3 ? y0 + s * .5 : by - t0 * s;
+  g.beginPath(); g.moveTo(cx, by); g.lineTo(k === 3 ? cx : mid(t0), pe); g.stroke(); m.beginPath(); m.moveTo(cx, by); m.lineTo(k === 3 ? cx : mid(t0), pe); m.stroke();
+  // погрызенные листья
+  if (v % 7 === 3) {
+    m.save(); m.globalCompositeOperation = "destination-out";
+    for (let i = 0; i < 2; i++) { m.beginPath(); m.arc(cx + (rnd() - .5) * s * .5, y0 + s * (.25 + rnd() * .5), s * (.03 + rnd() * .05), 0, TAU); m.fill(); }
+    m.restore();
+  }
+}
+
+/* ── кора: рисунок + рельеф (карта нормалей из светлоты), бесшовно по кругу и вдоль ── */
+function dvBark(kind) {
+  const W = IS_TOUCH ? 128 : 256, H = W * 2, cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+  const g = cv.getContext("2d"), rnd = drng(kind.length * 977 + kind.charCodeAt(0) * 31);
+  const S = { oak: ["#5e5044", 1.6], birch: ["#e6e2da", .5], spruce: ["#6a4834", 1.2], willow: ["#6a6052", 1.5], maple: ["#7a6a5c", .9], cherry: ["#6a3a30", .7], acacia: ["#665444", 1.3] }[kind];
+  g.fillStyle = S[0]; g.fillRect(0, 0, W, H);
+  const wrap = (f) => { for (const ox of [-W, 0, W]) for (const oy of [-H, 0, H]) { g.save(); g.translate(ox, oy); f(); g.restore(); } };
+  const sc = W / 256;
+  if (kind === "oak" || kind === "willow" || kind === "acacia" || kind === "maple") {
+    /* кора пластинами: вытянутые вверх пластины коры, между ними тёмные борозды, поперёк — трещины; у ивы пластины косые (ромбы) */
+    const P = { oak: [9, 20, 30, 130, .78], willow: [7, 16, 40, 110, .8], acacia: [8, 18, 24, 80, .75], maple: [14, 30, 50, 170, .55] }[kind];
+    const base = new THREE.Color(S[0]), dark = base.clone().multiplyScalar(P[4] < .6 ? .62 : .38);
+    g.fillStyle = "#" + dark.getHexString(); g.fillRect(0, 0, W, H);
+    const cols = Math.round(W / ((P[0] + P[1]) * .5 * sc));
+    for (let c = 0; c < cols; c++) {
+      const x0 = (c + rnd() * .5) * W / cols;
+      let y = rnd() * H;
+      const end = y + H;
+      while (y < end) {
+        const len = (P[2] + rnd() * (P[3] - P[2])) * sc, w = (P[0] + rnd() * (P[1] - P[0])) * sc, sl = kind === "willow" ? (c % 2 ? 1 : -1) * len * .35 : (rnd() - .5) * 6 * sc;
+        const l = .78 + rnd() * .38, xo = (rnd() - .5) * 4 * sc, gap = (1.5 + rnd() * 4) * sc;
+        const col = "rgb(" + Math.min(255, base.r * 255 * l | 0) + "," + Math.min(255, base.g * 255 * l | 0) + "," + Math.min(255, base.b * 255 * l | 0) + ")";
+        const yy = y;
+        wrap(() => {
+          const gr = g.createLinearGradient(x0 + xo - w / 2, 0, x0 + xo + w / 2, 0);
+          gr.addColorStop(0, "rgba(255,240,220,.16)"); gr.addColorStop(.45, "rgba(0,0,0,0)"); gr.addColorStop(1, "rgba(0,0,0,.28)");
+          g.beginPath();
+          g.moveTo(x0 + xo - w / 2, yy + 2 * sc); g.lineTo(x0 + xo + w / 2, yy); g.lineTo(x0 + xo + w / 2 + sl, yy + len); g.lineTo(x0 + xo - w / 2 + sl, yy + len - 2 * sc); g.closePath();
+          g.fillStyle = col; g.fill(); g.fillStyle = gr; g.fill();
+        });
+        y += len + gap;
+      }
+    }
+  } else if (kind === "birch") {
+    for (let i = 0; i < 18; i++) { const x = rnd() * W, y = rnd() * H, rx = (14 + rnd() * 30) * sc, ry = (6 + rnd() * 14) * sc; wrap(() => { g.fillStyle = "rgba(190,184,172,.45)"; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, TAU); g.fill(); }); }
+    for (let i = 0; i < 70; i++) {
+      const x = rnd() * W, y = rnd() * H, w = (8 + rnd() * 36) * sc, h = (1.2 + rnd() * 3) * sc, a = (rnd() - .5) * .1;
+      wrap(() => { g.fillStyle = "rgba(28,24,22,.85)"; g.beginPath(); g.ellipse(x, y, w / 2, h / 2, a, 0, TAU); g.fill(); });
+    }
+    for (let i = 0; i < 6; i++) {
+      const x = rnd() * W, y = rnd() * H, r = (6 + rnd() * 12) * sc, rs = Array.from({ length: 10 }, () => r * (.6 + rnd() * .6));
+      wrap(() => { g.fillStyle = "rgba(40,34,30,.8)"; g.beginPath(); for (let a = 0; a < 10; a++) { const rr = rs[a], aa = a / 10 * TAU; a ? g.lineTo(x + Math.cos(aa) * rr * 1.6, y + Math.sin(aa) * rr) : g.moveTo(x + rr * 1.6, y); } g.fill(); });
+    }
+  } else if (kind === "spruce") {
+    for (let i = 0; i < 260; i++) {
+      const x = rnd() * W, y = rnd() * H, rx = (8 + rnd() * 10) * sc, ry = (5 + rnd() * 7) * sc, l = 70 + rnd() * 50, a = (rnd() - .5) * .5;
+      wrap(() => { g.fillStyle = "rgb(" + (l + 40 | 0) + "," + (l | 0) + "," + (l * .7 | 0) + ")"; g.strokeStyle = "rgba(30,20,14,.8)"; g.lineWidth = 1.4 * sc; g.beginPath(); g.ellipse(x, y, rx, ry, a, 0, TAU); g.fill(); g.stroke(); });
+    }
+  } else if (kind === "cherry") {
+    for (let i = 0; i < 26; i++) { const y = rnd() * H, x = rnd() * W, w = (20 + rnd() * 50) * sc, h = (2 + rnd() * 2) * sc; wrap(() => { g.fillStyle = "rgba(190,150,120,.55)"; g.fillRect(x, y, w, h); }); }
+    for (let i = 0; i < 12; i++) { const y = rnd() * H, h = (6 + rnd() * 12) * sc; wrap(() => { g.fillStyle = "rgba(255,220,200,.06)"; g.fillRect(0, y, W, h); }); }
+  }
+  const im = g.getImageData(0, 0, W, H), d = im.data;
+  for (let i = 0; i < d.length; i += 4) { const n = (rnd() - .5) * 22; d[i] = clamp(d[i] + n, 0, 255); d[i + 1] = clamp(d[i + 1] + n, 0, 255); d[i + 2] = clamp(d[i + 2] + n, 0, 255); }
+  g.putImageData(im, 0, 0);
+  // нормали из светлоты (тёмное — глубже)
+  const hgt = new Float32Array(W * H);
+  for (let i = 0; i < W * H; i++) hgt[i] = (d[i * 4] * .3 + d[i * 4 + 1] * .55 + d[i * 4 + 2] * .15) / 255;
+  const nc = document.createElement("canvas"); nc.width = W; nc.height = H;
+  const ng = nc.getContext("2d"), nd = ng.createImageData(W, H), q = nd.data, st = S[1] * 3;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const hl = hgt[y * W + (x - 1 + W) % W], hr = hgt[y * W + (x + 1) % W], hu = hgt[((y - 1 + H) % H) * W + x], hd = hgt[((y + 1) % H) * W + x];
+    let nx = (hl - hr) * st, ny = (hd - hu) * st, nz = 1; const l = h3(nx, ny, nz); nx /= l; ny /= l; nz /= l;
+    const o = (y * W + x) * 4; q[o] = (nx * .5 + .5) * 255; q[o + 1] = (ny * .5 + .5) * 255; q[o + 2] = (nz * .5 + .5) * 255; q[o + 3] = 255;
+  }
+  ng.putImageData(nd, 0, 0);
+  const map = new THREE.CanvasTexture(cv), nrm = new THREE.CanvasTexture(nc);
+  map.colorSpace = THREE.SRGBColorSpace;
+  for (const t of [map, nrm]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; }
+  return { map, nrm };
+}
+
+/* ── рост дерева ── */
+function dvGen(key, vi) {
+  const S = DSP[key], seed = (hash2(key.length * 131 + key.charCodeAt(0) * 7 + key.charCodeAt(key.length - 1), vi * 17 + 3, 77) * 4294967296) >>> 0;
+  const rnd = drng(seed), H = lerp(S.H[0], S.H[1], rnd());
+  const T = { key, S, H, B: [], L: [], rnd };
+  if (S.f === "c") dvConifer(T); else dvBroad(T);
+  dvRoots(T);
+  dvPipe(T);
+  dvShade(T);
+  return T;
+}
+function dvBasis(d) {   // два перпендикуляра к направлению
+  let ux = -d[2], uy = 0, uz = d[0], l = h3(ux, uy, uz);
+  if (l < 1e-3) { ux = 1; uy = 0; uz = 0; l = 1; }
+  ux /= l; uz /= l;
+  return [[ux, uy, uz], [d[1] * uz - d[2] * uy, d[2] * ux - d[0] * uz, d[0] * uy - d[1] * ux]];
+}
+function dvTurn(d, ang, az) {   // направление под углом ang к d, вокруг него на az
+  const [u, v] = dvBasis(d), ca = Math.cos(ang), sa = Math.sin(ang), cz = Math.cos(az), sz = Math.sin(az);
+  const x = d[0] * ca + (u[0] * cz + v[0] * sz) * sa, y = d[1] * ca + (u[1] * cz + v[1] * sz) * sa, z = d[2] * ca + (u[2] * cz + v[2] * sz) * sa;
+  const l = h3(x, y, z); return [x / l, y / l, z / l];
+}
+function dvTrunk(T, top, lean) {
+  const S = T.S, rnd = T.rnd, sc = Math.max(.55, S.R0 * 3.2);
+  const ys = [-.9, -.35, 0, .1, .24, .42, .66, .95].map((v) => v * sc).filter((v) => v < top * .6);
+  for (let y = ys[ys.length - 1] + .5; y < top - .2; y += .5) ys.push(y);
+  ys.push(top);
+  const lx = (rnd() - .5) * lean, lz = (rnd() - .5) * lean, b = { p: [], dep: 0, kids: [] };
+  let wx = 0, wz = 0;
+  for (const y of ys) {
+    const yy = Math.max(0, y);
+    if (yy > 1) { wx += (rnd() - .5) * .05; wz += (rnd() - .5) * .05; }
+    b.p.push([lx * yy + wx, y, lz * yy + wz]);
+  }
+  T.B.push(b);
+  return b;
+}
+function dvBroad(T) {
+  const S = T.S, H = T.H, rnd = T.rnd, CR = S.cr * H, yb = S.yb * H, env = DENV[S.env], sc = H / 10;
+  T.CR = CR; T.yb = yb;
+  const inside = (x, y, z) => {
+    const yr = (y - yb) / (H - yb); if (yr > 1) return false;
+    return h2(x, z) < (yr < 0 ? Math.max(env(0), .35) : env(yr)) * CR;
+  };
+  const reach = (p, d, mx) => { const st = .2 * Math.max(.5, sc); for (let s = st; s < mx; s += st) if (!inside(p[0] + d[0] * s, p[1] + d[1] * s, p[2] + d[2] * s)) return s; return mx; };
+  const B = T.B;
+  const top = S.exc ? H * .97 : S.bush ? .12 : yb + H * (.04 + rnd() * .06);
+  const tr = dvTrunk(T, top, S.bush ? 0 : .1);
+  const segL = [0, .42, .3, .22, .15];
+  const grow = (par, at, p, d, len, dep) => {
+    const b = { p: [p], dep, kids: [] }, id = B.length; B.push(b); B[par].kids.push([id, at]);
+    const seg = Math.max(.1, segL[dep] * Math.max(.6, sc)), n = Math.max(2, Math.ceil(len / seg)), sl = len / n;
+    let [x, y, z] = p, [dx, dy, dz] = d;
+    for (let i = 1; i <= n; i++) {
+      const t = i / n, hr = h2(x, z) + 1e-3, ox = x / hr, oz = z / hr;
+      const shade = 1 - Math.min(1, hr / (CR * .8));   // в глубине кроны темно — тянется наружу сильнее
+      const o = S.out * (.55 + shade);
+      dx += ox * o + (rnd() - .5) * S.wig; dz += oz * o + (rnd() - .5) * S.wig;
+      dy += S.up * (1 + shade * .6) - S.dr * dep * t * (dep >= S.dep ? 1.6 : 1) + (rnd() - .5) * S.wig * .5;
+      const l = h3(dx, dy, dz); dx /= l; dy /= l; dz /= l;
+      x += dx * sl; y += dy * sl; z += dz * sl;
+      if (y < .3) { y = .3; dy = Math.abs(dy); }
+      if (i > 1 && !inside(x, y, z)) { b.p.push([x, y, z]); break; }
+      b.p.push([x, y, z]);
+    }
+    b.len = (b.p.length - 1) * sl;
+    if (dep >= S.dep) return id;
+    // дети по ветке, по спирали через 137,5°
+    const nk = Math.round(b.len * S.kd[dep] * (.85 + rnd() * .3));
+    let az = rnd() * TAU;
+    for (let k = 0; k < nk; k++) {
+      const t = (dep === 1 ? .22 : .12) + (.97 - (dep === 1 ? .22 : .12)) * (k + rnd() * .7) / nk;
+      const fi = t * (b.p.length - 1), i0 = Math.min(b.p.length - 2, Math.floor(fi)), f = fi - i0, A = b.p[i0], Bp = b.p[i0 + 1];
+      const pp = [lerp(A[0], Bp[0], f), lerp(A[1], Bp[1], f), lerp(A[2], Bp[2], f)];
+      let sd = [Bp[0] - A[0], Bp[1] - A[1], Bp[2] - A[2]]; const sl2 = h3(sd[0], sd[1], sd[2]) || 1; sd = sd.map((q) => q / sl2);
+      az += 2.4 + (rnd() - .5) * .5;
+      const cd = dvTurn(sd, lerp(S.ang[0], S.ang[1], rnd()) * Math.PI / 180, az);
+      const rem = b.len * (1 - t);
+      let L = dep + 1 >= S.dep ? lerp(.3, .75, rnd()) * Math.max(.6, Math.sqrt(sc)) * (S.bush ? .6 : 1) : Math.min(rem * (dep === 1 ? .78 : .62), reach(pp, cd, CR * 2) * (.75 + rnd() * .3));
+      if (L < .12) continue;
+      grow(id, Math.min(b.p.length - 1, i0 + (f > .5 ? 1 : 0)), pp, cd, L, dep + 1);
+    }
+    return id;
+  };
+  // главные ветки
+  const nl = Math.round(lerp(S.limbs[0], S.limbs[1] + .99, rnd()) - .49), last = tr.p.length - 1;
+  let az = rnd() * TAU;
+  for (let k = 0; k < nl; k++) {
+    let at, p;
+    if (S.exc) {   // берёза: ствол до верха, ветки по нему снизу вверх
+      const y = yb + (H * .93 - yb) * (k + rnd() * .6) / nl;
+      at = 1; while (at < last && tr.p[at][1] < y) at++;
+      p = tr.p[at];
+    } else { at = Math.max(1, last - Math.floor(rnd() * Math.min(3, last))); p = tr.p[at]; }
+    az += TAU / nl * (.8 + rnd() * .4) + (S.exc ? 2.4 - TAU / nl : 0);
+    const ang = lerp(S.la[0], S.la[1], rnd()) * Math.PI / 180;
+    const d = [Math.sin(ang) * Math.cos(az), Math.cos(ang), Math.sin(ang) * Math.sin(az)];
+    let L = reach(p, d, CR * 2.2) * (.82 + rnd() * .22);
+    if (S.exc) L = Math.min(L, (H - p[1]) * .7 + .8);
+    if (L < .4) continue;
+    grow(0, at, p, d, L, 1);
+  }
+  if (!S.exc && !S.bush) {   // лидер: одна ветка почти вверх — у дуба и клёна крона не проваливается в середине
+    const p = tr.p[last], d = dvTurn([0, 1, 0], .15 + rnd() * .2, rnd() * TAU);
+    grow(0, last, p, d, reach(p, d, H) * .9, 1);
+  }
+  // ива: плети — с веток второго порядка свисают до земли
+  if (S.weep) {
+    const n0 = B.length;
+    for (let bi = 1; bi < n0; bi++) {
+      const b = B[bi]; if (b.dep < 2 && !(b.dep === 1 && b.len < CR * .6)) continue;
+      for (let i = 1; i < b.p.length; i += 1) {
+        if (rnd() > .62) continue;
+        const p = b.p[i], hr = h2(p[0], p[2]) + 1e-3;
+        const s = { p: [p], dep: S.dep + 1, kids: [], weep: 1 }, id = B.length; B.push(s); b.kids.push([id, i]);
+        let [x, y, z] = p, dx = p[0] / hr * .7 + (rnd() - .5) * .4, dy = .25, dz = p[2] / hr * .7 + (rnd() - .5) * .4;
+        const stop = .35 + rnd() * 1.6, maxL = 2.5 + rnd() * 3.5;
+        for (let l = 0; l < maxL && y > stop; l += .24) {
+          dy -= .32; dx *= .9; dz *= .9;
+          const q = h3(dx, dy, dz); dx /= q; dy /= q; dz /= q;
+          x += dx * .24; y += dy * .24; z += dz * .24;
+          s.p.push([x, y, z]);
+        }
+        if (s.p.length < 3) { B.pop(); b.kids.pop(); }
+      }
+    }
+  }
+  // листья: на последних веточках, на концах веток прошлого порядка и на плетях ивы
+  const bear = [];
+  for (const b of B) {
+    if (b.root || b.dep === 0) continue;
+    const w = b.weep ? 1.25 : b.dep >= S.dep ? 1 : b.dep === S.dep - 1 ? .6 : b.dep === S.dep - 2 && b.dep > 0 ? .22 : 0;
+    if (w) bear.push([b, w, b.weep ? .15 : b.dep >= S.dep ? 0 : b.dep === S.dep - 1 ? .2 : .65]);
+  }
+  dvPlaceLeaves(T, bear, S.nL);
+}
+function dvConifer(T) {
+  const S = T.S, H = T.H, rnd = T.rnd, R = S.cr * H, yb = S.yb * H, sc = H / 12, B = T.B;
+  T.CR = R; T.yb = yb;
+  const tr = dvTrunk(T, H, .04);
+  const near = (y) => { let i = 1; while (i < tr.p.length - 1 && tr.p[i][1] < y) i++; return i; };
+  const bear = [];
+  let y = yb + rnd() * .3, wi = 0;
+  while (y < H - .35) {
+    const yr = (y - yb) / (H - yb), L0 = R * Math.pow(1 - yr, .92) + .22, n = 5 + Math.floor(rnd() * 3), ph = rnd() * TAU, at = near(y);
+    for (let k = 0; k < n; k++) {
+      const az = ph + k * TAU / n + (rnd() - .5) * .5, el = lerp(-.32, .42, yr) + (rnd() - .5) * .16, L = L0 * (.82 + rnd() * .3);
+      const p = tr.p[at], b = { p: [p], dep: 1, kids: [] }, id = B.length; B.push(b); tr.kids.push([id, at]);
+      let [x, yy, z] = p, dx = Math.cos(az) * Math.cos(el), dy = Math.sin(el), dz = Math.sin(az) * Math.cos(el);
+      const n2 = Math.max(2, Math.ceil(L / .3)), sl = L / n2;
+      for (let i = 1; i <= n2; i++) {
+        const t = i / n2;
+        dy += (t > .72 ? .07 : -.05 - (S.snow ? .03 : 0)) + (rnd() - .5) * .05; dx += (rnd() - .5) * .06; dz += (rnd() - .5) * .06;
+        const l = h3(dx, dy, dz); dx /= l; dy /= l; dz /= l;
+        x += dx * sl; yy += dy * sl; z += dz * sl; b.p.push([x, yy, z]);
+      }
+      b.len = L;
+      bear.push([b, .8, .12]);
+      // веточки второго порядка — в обе стороны почти в плоскости ветки
+      const nk = Math.max(1, Math.round(L / (.28 * Math.max(.7, sc))));
+      for (let j = 0; j < nk; j++) {
+        const t = .1 + .82 * (j + rnd() * .5) / nk, i0 = Math.min(b.p.length - 2, Math.floor(t * (b.p.length - 1)));
+        const A = b.p[i0], Bp = b.p[i0 + 1], d = [Bp[0] - A[0], Bp[1] - A[1], Bp[2] - A[2]], dl = h3(d[0], d[1], d[2]) || 1;
+        const sd = j % 2 ? 1 : -1, hx = -d[2] / dl * sd, hz = d[0] / dl * sd;
+        let cx = d[0] / dl * .62 + hx * .78, cy = d[1] / dl * .5 - .06, cz = d[2] / dl * .62 + hz * .78;
+        const cl = h3(cx, cy, cz); cx /= cl; cy /= cl; cz /= cl;
+        const L2 = (L * .42 * Math.pow(1 - t, .6) + .14) * (.8 + rnd() * .4), c = { p: [A], dep: 2, kids: [] }, cid = B.length;
+        B.push(c); b.kids.push([cid, i0]);
+        let [px, py, pz] = A; const m = Math.max(2, Math.ceil(L2 / .2)), s2 = L2 / m;
+        for (let i = 1; i <= m; i++) { cy -= .06; const q = h3(cx, cy, cz); px += cx / q * s2; py += cy / q * s2; pz += cz / q * s2; c.p.push([px, py, pz]); }
+        c.len = L2;
+        bear.push([c, 1, 0]);
+      }
+    }
+    y += lerp(.36, .55, rnd()) * Math.max(.75, sc); wi++;
+  }
+  // верхушка: веточки торчат вверх
+  const tb = { p: tr.p.slice(near(H - 1.3)), dep: 1, kids: [], top: 1 };
+  T.top = tb;
+  bear.push([tb, 1.6, 0]);
+  dvPlaceLeaves(T, bear, S.nL);
+}
+/* корни: 4–6 лап от ствола наружу и вниз; наплывы ствола смотрят на них */
+function dvRoots(T) {
+  const S = T.S, rnd = T.rnd; if (!S.fl) return;
+  const tr = T.B[0], n = 4 + Math.floor(rnd() * 3), sc = Math.max(.55, S.R0 * 3.2);
+  let at = 0; while (at < tr.p.length - 1 && tr.p[at][1] < .1 * sc) at++;
+  T.rootAz = [];
+  for (let k = 0; k < n; k++) {
+    const az = k / n * TAU + (rnd() - .5) * .7, c = Math.cos(az), s = Math.sin(az), L = (1.1 + rnd() * .9) * sc * S.fl * .9;
+    const b = { p: [], dep: 1, kids: [], root: 1, rr: [] }, m = 6;
+    for (let i = 0; i <= m; i++) {
+      const t = i / m, d = S.R0 * .4 + t * L;
+      b.p.push([c * d + tr.p[at][0], .32 * sc * (1 - t) - .38 * t * t * sc + .05, s * d + tr.p[at][2]]);
+      b.rr.push(S.R0 * (.5 - .44 * Math.pow(t, .8)) * (.85 + rnd() * .3));
+    }
+    T.rootAz.push(az);
+    T.B.push(b); tr.kids.push([T.B.length - 1, at]);
+  }
+}
+/* толщина по правилу трубок: сечение = сумма сечений выше; r = rКонца · (число концов)^(1/2,2) */
+function dvPipe(T) {
+  const B = T.B, E = 2.2;
+  for (let bi = B.length - 1; bi >= 0; bi--) {
+    const b = B[bi], n = b.p.length, add = new Float32Array(n), w = new Float32Array(n);
+    for (const [ki, at] of b.kids) if (!B[ki].root) add[at] += B[ki].w[0];
+    let acc = 1;
+    for (let i = n - 1; i >= 0; i--) { acc += add[i]; w[i] = acc; }
+    b.w = w;
+  }
+  const tr = B[0]; let i0 = 0; while (i0 < tr.p.length - 1 && tr.p[i0][1] < 0) i0++;
+  const rT = T.S.R0 / Math.pow(tr.w[i0], 1 / E);
+  for (const b of B) {
+    if (b.root) { b.r = b.rr; continue; }
+    b.r = Array.from(b.w, (w) => Math.max(.006, rT * Math.pow(w, 1 / E)));
+    const e = b.p.length - 1; b.r[e] *= .55;   // кончик — тоньше
+  }
+  T.rTip = rT;
+  // для столкновений: радиус ствола на высоте 1 м и докуда ствол без веток
+  let j = 0; while (j < tr.p.length - 1 && tr.p[j][1] < 1) j++;
+  T.r1 = tr.r[j];
+  T.ch = T.S.f === "c" ? Math.min(3, T.yb + 1.5) : T.S.exc ? 4 : Math.max(1.2, T.yb);
+}
+function dvPlaceLeaves(T, bear, nL) {
+  const S = T.S, rnd = T.rnd, L = T.L;
+  let tot = 0;
+  for (const [b, w, s0] of bear) {
+    let l = 0; for (let i = 1; i < b.p.length; i++) l += h3(b.p[i][0] - b.p[i - 1][0], b.p[i][1] - b.p[i - 1][1], b.p[i][2] - b.p[i - 1][2]);
+    b.len = l; tot += l * w * (1 - s0);
+  }
+  const dens = nL * DV.leafK / Math.max(1, tot);
+  let ph = 0;
+  for (const [b, w, s0] of bear) {
+    const P = b.p, seg = [];
+    let acc = 0; for (let i = 1; i < P.length; i++) { const l = h3(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1], P[i][2] - P[i - 1][2]); seg.push([acc, l]); acc += l; }
+    const step = 1 / (dens * w);
+    for (let s = acc * s0 + step * rnd(); s < acc; s += step * (.7 + rnd() * .6)) {
+      let i = 0; while (i < seg.length - 1 && seg[i][0] + seg[i][1] < s) i++;
+      const f = clamp((s - seg[i][0]) / (seg[i][1] || 1), 0, 1), A = P[i], Bp = P[i + 1];
+      const d = [Bp[0] - A[0], Bp[1] - A[1], Bp[2] - A[2]], dl = h3(d[0], d[1], d[2]) || 1; d[0] /= dl; d[1] /= dl; d[2] /= dl;
+      const p = [lerp(A[0], Bp[0], f), lerp(A[1], Bp[1], f), lerp(A[2], Bp[2], f)];
+      ph += 2.4;
+      const hr = h2(p[0], p[2]) + 1e-3, ox = p[0] / hr, oz = p[2] / hr;
+      let a, kind = S.lf, fold = .14 + rnd() * .3, curl = (rnd() - .68) * .5, sz = lerp(S.ls[0], S.ls[1], rnd()), wr = S.lw;
+      if (S.f === "c") {   // хвоя: веточка вдоль ветки, в стороны, чуть вверх
+        a = b.top ? dvTurn([0, 1, 0], .3 + rnd() * .5, ph) : dvTurn(d, (.25 + rnd() * .45), ph);
+        if (!b.top) { a[1] = a[1] * .5 + .08; }
+        fold = .06 + rnd() * .1; curl = (rnd() - .5) * .3;
+      } else if (b.weep) {
+        a = dvTurn(d, (.25 + rnd() * .35), ph);
+      } else {
+        a = dvTurn(d, (.7 + rnd() * .5), ph);
+        a = [a[0] + ox * .18, a[1] + .3, a[2] + oz * .18];
+      }
+      { const l = h3(a[0], a[1], a[2]); a = a.map((q) => q / l); }
+      if (S.bl && rnd() < S.bl) { kind = 5; wr = 1; sz *= 1.05; fold = .04; curl = 0; }
+      // лицо листа — к свету: вверх и наружу из кроны
+      let n0 = [ox * .45 + (rnd() - .5) * .6, .9 + (rnd() - .5) * .3, oz * .45 + (rnd() - .5) * .6];
+      if (b.weep) n0 = [ox * .9 + (rnd() - .5) * .6, .2 + rnd() * .4, oz * .9 + (rnd() - .5) * .6];
+      const dn = n0[0] * a[0] + n0[1] * a[1] + n0[2] * a[2];
+      let n = [n0[0] - a[0] * dn, n0[1] - a[1] * dn, n0[2] - a[2] * dn]; let nl = h3(n[0], n[1], n[2]);
+      if (nl < 1e-3) { n = dvBasis(a)[0]; nl = 1; }
+      n = n.map((q) => q / nl);
+      const pet = S.f === "c" ? 0 : .02 + rnd() * .03;
+      L.push({ p: [p[0] + a[0] * pet, p[1] + a[1] * pet, p[2] + a[2] * pet], a, n, s: sz, w: wr, kind, cell: kind * 35 + Math.floor(rnd() * 35), fold, curl, ph: rnd() });
+    }
+  }
+}
+/* тень внутри кроны и цвет каждого листа; нормаль для света — смесь своей и «от середины кроны» (мягкий объём) */
+function dvShade(T) {
+  const S = T.S, L = T.L, rnd = T.rnd; if (!L.length) return;
+  let cx = 0, cy = 0, cz = 0, y0 = 1e9, y1 = -1e9;
+  for (const f of L) { cx += f.p[0]; cy += f.p[1]; cz += f.p[2]; y0 = Math.min(y0, f.p[1]); y1 = Math.max(y1, f.p[1]); }
+  cx /= L.length; cy /= L.length; cz /= L.length;
+  const hs = Math.max(.5, (y1 - y0) * .5);
+  let rh = 0; for (const f of L) rh += h2(f.p[0] - cx, f.p[2] - cz); rh = Math.max(.5, rh / L.length * 1.45);
+  const pal = DPALC[S.pal], snow = new THREE.Color("#f4f8ff");
+  let rad = 0;
+  for (const f of L) {
+    const dx = (f.p[0] - cx) / rh, dy = (f.p[1] - cy) / hs, dz = (f.p[2] - cz) / rh, o = h3(dx, dy, dz);
+    rad = Math.max(rad, h2(f.p[0], f.p[2]) + f.s);
+    let ao = (.4 + .6 * smooth(.15, 1.05, o)) * (.72 + .28 * clamp((f.p[1] - y0) / (y1 - y0 + 1e-3), 0, 1));
+    if (S.f === "c") { const yr = clamp((f.p[1] - T.yb) / (T.H - T.yb), 0, 1), cr = T.CR * Math.pow(1 - yr, .92) + .22; ao = (.35 + .65 * smooth(.2, 1, h2(f.p[0], f.p[2]) / cr)) * (.8 + .2 * yr); }
+    let c = f.kind === 5 ? DPALC.blossom[Math.floor(rnd() * 4)] : pal[Math.floor(rnd() * pal.length)];
+    const j = .9 + rnd() * .2;
+    c = [c[0] * j * ao, c[1] * j * ao, c[2] * j * ao];
+    if (f.kind === 5) c = c.map((q) => Math.min(1, q * (1.25 + .1 * ao)));
+    if (S.snow && f.n[1] > .45 && rnd() < .72) { const k = .65 + rnd() * .3; c = [lerp(c[0], snow.r, k), lerp(c[1], snow.g, k), lerp(c[2], snow.b, k)]; }
+    f.c = c;
+    const cn = [dx, dy * .7 + .25, dz], cl = h3(cn[0], cn[1], cn[2]) || 1;
+    f.cn = [cn[0] / cl, cn[1] / cl, cn[2] / cl];
+    f.fx = Math.pow(clamp(f.p[1] / T.H, 0, 1), 1.4) * (.6 + .4 * Math.min(1, h2(f.p[0], f.p[2]) / (T.CR || 1)));
+  }
+  T.rad = Math.max(rad, T.CR || 1);
+}
+
+/* ── сетки образца: кора (трубки) и листья, 3 ступени подробности ── */
+function dvBarkGeo(T, lvl) {
+  const S = T.S, B = T.B, pos = [], nor = [], uv = [], col = [], aw = [], idx = [];
+  const minR = [0, .028, .075][lvl], sc = Math.max(.55, S.R0 * 3.2), birch = S.bk === "birch";
+  for (let bi = 0; bi < B.length; bi++) {
+    const b = B[bi]; if (bi && b.r[0] < (lvl === 0 && S.f === "c" ? .011 : minR)) continue;   // у ели веточки тоньше 1 см скрыты хвоей
+    if (b.root && lvl === 2) continue;
+    if (b.top) continue;
+    let n = b.p.length;
+    if (lvl) while (n > 2 && b.r[n - 1] < minR * .5) n--;
+    let ns = b.dep === 0 ? 14 : b.r[0] > .12 ? 9 : b.r[0] > .05 ? 6 : b.r[0] > .02 ? 4 : 3;
+    if (lvl === 1) ns = Math.max(3, Math.round(ns * .55)); else if (lvl === 2) ns = Math.max(3, Math.round(ns * .4));
+    if (IS_TOUCH) ns = Math.max(3, Math.round(ns * .75));
+    const ku = Math.max(1, Math.round(TAU * b.r[0] / .8)), base = pos.length / 3, ph = (bi * .618) % 1;
+    let N = null, vl = 0;
+    for (let i = 0; i < n; i++) {
+      const P = b.p[i], Pa = b.p[Math.max(0, i - 1)], Pb = b.p[Math.min(n - 1, i + 1)];
+      let t = [Pb[0] - Pa[0], Pb[1] - Pa[1], Pb[2] - Pa[2]]; const tl = h3(t[0], t[1], t[2]) || 1; t = t.map((q) => q / tl);
+      if (!N) N = dvBasis(t)[0];
+      else { const d = N[0] * t[0] + N[1] * t[1] + N[2] * t[2]; N = [N[0] - t[0] * d, N[1] - t[1] * d, N[2] - t[2] * d]; const l = h3(N[0], N[1], N[2]) || 1; N = N.map((q) => q / l); }
+      const Bv = [t[1] * N[2] - t[2] * N[1], t[2] * N[0] - t[0] * N[2], t[0] * N[1] - t[1] * N[0]];
+      if (i) vl += h3(P[0] - b.p[i - 1][0], P[1] - b.p[i - 1][1], P[2] - b.p[i - 1][2]);
+      const r = b.r[i];
+      for (let j = 0; j <= ns; j++) {
+        const th = j / ns * TAU, c = Math.cos(th), s = Math.sin(th);
+        const rx = N[0] * c + Bv[0] * s, ry = N[1] * c + Bv[1] * s, rz = N[2] * c + Bv[2] * s;
+        let rr = r;
+        if (b.dep === 0 && lvl < 2 && S.fl && T.rootAz) {   // наплывы к корням
+          const y = P[1], az = Math.atan2(rz, rx);
+          let lobe = 0; for (const a of T.rootAz) { let dd = Math.abs(((az - a + Math.PI) % TAU + TAU) % TAU - Math.PI); lobe += Math.exp(-(dd * dd) / .16); }
+          rr *= 1 + S.fl * Math.exp(-Math.max(0, y) / (.5 * sc)) * (.25 + .9 * Math.min(1, lobe)) * (y < 0 ? 1.1 : 1);
+        }
+        pos.push(P[0] + rx * rr, P[1] + ry * rr, P[2] + rz * rr);
+        nor.push(rx, ry, rz);
+        uv.push(j / ns * ku, vl / 1.6);
+        let k = 1, g = 1, bl = 1;
+        if (b.dep === 0 || b.root) k = .55 + .45 * smooth(-.4, 1.3 * sc, P[1]);
+        if (birch && (b.dep === 0 || b.root)) { const q = smooth(2.2, .1, P[1]) * (.55 + .45 * Math.sin(th * 5 + P[1] * 7) * Math.sin(th * 3 - P[1] * 4)); k *= 1 - .7 * Math.max(0, q); }
+        if (!birch && (b.dep === 0 || b.root) && P[1] < 1.6 && rz < -.2) { const q = smooth(1.6, 0, P[1]) * -rz * .5; g = 1 + q * .25; bl = 1 - q * .35; k *= 1 - q * .2; }   // мох с северной стороны
+        col.push(k, k * g, k * bl);
+        aw.push(Math.pow(clamp(P[1] / T.H, 0, 1), 1.6) * (1 + .3 * Math.min(3, b.dep)) * .7, ph);
+      }
+    }
+    for (let i = 0; i < n - 1; i++) for (let j = 0; j < ns; j++) {
+      const a = base + i * (ns + 1) + j, c = a + ns + 1;
+      idx.push(a, c, a + 1, a + 1, c, c + 1);
+    }
+  }
+  return dvGeo(pos, nor, uv, col, aw, idx, false);
+}
+function dvLeafGeo(T, lvl) {
+  const L = T.L, step = [1, 3, 8][lvl], grow = [1, 1.62, 2.55][lvl], rows = lvl ? 2 : DV.rows, cols = lvl ? 2 : 3;
+  const pos = [], nor = [], uv = [], col = [], aw = [], idx = [];
+  for (let i = lvl ? 1 : 0; i < L.length; i += step) {
+    const f = L[i], len = f.s * grow, hw = len * f.w * .5, a = f.a, n = f.n, cell = DV.cells[f.cell];
+    const sd = [n[1] * a[2] - n[2] * a[1], n[2] * a[0] - n[0] * a[2], n[0] * a[1] - n[1] * a[0]];
+    const base = pos.length / 3, fold = lvl ? 0 : f.fold, curl = lvl ? 0 : f.curl;
+    for (let r = 0; r < rows; r++) {
+      const t = r / (rows - 1);
+      for (let c = 0; c < cols; c++) {
+        const s = cols === 3 ? c - 1 : c * 2 - 1, as = Math.abs(s);
+        const off = fold * as * hw + curl * t * t * len;
+        pos.push(f.p[0] + a[0] * t * len + sd[0] * s * hw + n[0] * off, f.p[1] + a[1] * t * len + sd[1] * s * hw + n[1] * off, f.p[2] + a[2] * t * len + sd[2] * s * hw + n[2] * off);
+        const sg = Math.sign(s), k2 = 2 * curl * t;
+        let nx = n[0] - sd[0] * sg * fold - a[0] * k2, ny = n[1] - sd[1] * sg * fold - a[1] * k2, nz = n[2] - sd[2] * sg * fold - a[2] * k2;
+        let l = h3(nx, ny, nz) || 1;
+        nx = nx / l * .58 + f.cn[0] * .42; ny = ny / l * .58 + f.cn[1] * .42; nz = nz / l * .58 + f.cn[2] * .42;
+        l = h3(nx, ny, nz) || 1;
+        nor.push(nx / l, ny / l, nz / l);
+        uv.push(cell[0] + (s * .5 + .5) * cell[2], cell[1] + (1 - t) * cell[3]);
+        const sh = .86 + .14 * t;
+        col.push(f.c[0] * sh, f.c[1] * sh, f.c[2] * sh);
+        aw.push(f.fx, f.ph);
+      }
+    }
+    for (let r = 0; r < rows - 1; r++) for (let c = 0; c < cols - 1; c++) {
+      const q = base + r * cols + c;
+      idx.push(q, q + 1, q + cols, q + 1, q + cols + 1, q + cols);
+    }
+  }
+  return dvGeo(pos, nor, uv, col, aw, idx, true);
+}
+function dvGeo(pos, nor, uv, col, aw, idx, leaf) {
+  const g = new THREE.BufferGeometry(), nv = pos.length / 3;
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute("normal", new THREE.BufferAttribute(Int8Array.from(nor, (q) => Math.round(clamp(q, -1, 1) * 127)), 3, true));
+  g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+  g.setAttribute("color", new THREE.BufferAttribute(Uint8Array.from(col, (q) => Math.round(clamp(q, 0, 1) * 255)), 3, true));
+  g.setAttribute("aW", new THREE.BufferAttribute(Uint8Array.from(aw, (q) => Math.round(clamp(q, 0, 1) * 255)), 2, true));
+  g.setIndex(nv > 65535 ? new THREE.Uint32BufferAttribute(idx, 1) : new THREE.Uint16BufferAttribute(idx, 1));
+  g.computeBoundingSphere();
+  g.userData.leaf = leaf;
+  return g;
+}
+
+/* ── материалы: ветер, свет сквозь лист, туман и цвет как у всего мира ── */
+const DV_WIND = (leaf) => `
+  { float tph = instanceMatrix[3][0] * .071 + instanceMatrix[3][2] * .053;
+    float sw = (sin(uTime * .83 + tph) * .7 + sin(uTime * 1.71 + tph * 1.7 + aW.y * 2.) * .3) * uWind;
+    transformed.x += sw * aW.x * .34; transformed.z += cos(uTime * .67 + tph) * aW.x * .2 * uWind;
+    ${leaf ? "transformed += normal * sin(uTime * (4.5 + aW.y * 3.) + aW.y * 40.) * uWind * .035 * (.35 + aW.x);" : ""} }`;
+function dvMat(m, leaf) {
+  m.customProgramCacheKey = () => (leaf ? "dv-leaf" : "dv-bark");
+  m.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, U, { uTr: DV.uTr });
+    sh.vertexShader = sh.vertexShader
+      .replace("#include <common>", "#include <common>\n attribute vec2 aW; uniform float uTime; uniform float uWind; varying vec3 vWP;")
+      .replace("#include <begin_vertex>", "#include <begin_vertex>\n" + DV_WIND(leaf))
+      .replace("#include <project_vertex>", "#include <project_vertex>\n vWP = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;");
+    let fs = sh.fragmentShader
+      .replace("#include <common>", "#include <common>\n varying vec3 vWP; uniform float uTr;" + FOG_GLSL)
+      .replace("#include <tonemapping_fragment>", "gl_FragColor.rgb = zSat(zFog(gl_FragColor.rgb, vWP));\n #include <tonemapping_fragment>")
+      .replace("#include <fog_fragment>", "");
+    if (leaf) {
+      fs = fs
+        .replace("#include <alphatest_fragment>", `{ /* прозрачность с поправкой на уменьшенные копии рисунка: вдали листья не тают */
+          vec2 q = vMapUv * vec2(textureSize(map, 0)); vec2 qx = dFdx(q), qy = dFdy(q);
+          float lod = max(0.0, .5 * log2(max(dot(qx, qx), dot(qy, qy))));
+          if (diffuseColor.a * (1.0 + lod * .32) < .5) discard;
+          diffuseColor.a = 1.0; }`)
+        .replace("#include <normal_fragment_begin>", `float faceDirection = gl_FrontFacing ? 1.0 : - 1.0;
+          vec3 normal = normalize( vNormal ); vec3 nonPerturbedNormal = normal;`)
+        .replace("#include <lights_lambert_pars_fragment>", `varying vec3 vViewPosition;
+struct LambertMaterial { vec3 diffuseColor; float specularStrength; };
+/* лист: свет с видимой стороны (мягко) и сквозь лист — с обратной; против солнца просвет ярче (рассеяние в листе) */
+void RE_Direct_Lambert( const in IncidentLight directLight, const in vec3 geometryPosition, const in vec3 geometryNormal, const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in LambertMaterial material, inout ReflectedLight reflectedLight ) {
+  float nl = dot( geometryNormal, directLight.direction ), nv = dot( geometryNormal, geometryViewDir );
+  float sd = nv >= 0.0 ? 1.0 : - 1.0;
+  float fr = saturate( ( nl * sd + .3 ) / 1.3 ), bk = saturate( - nl * sd );
+  float vs = pow( saturate( dot( - geometryViewDir, directLight.direction ) ), 4.0 );
+  vec3 dc = BRDF_Lambert( material.diffuseColor );
+  reflectedLight.directDiffuse += directLight.color * ( dc * fr + dc * vec3( 1.08, 1.16, .55 ) * uTr * bk * ( .5 + 2.4 * vs ) );
+}
+void RE_IndirectDiffuse_Lambert( const in vec3 irradiance, const in vec3 geometryPosition, const in vec3 geometryNormal, const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in LambertMaterial material, inout ReflectedLight reflectedLight ) {
+  reflectedLight.indirectDiffuse += irradiance * BRDF_Lambert( material.diffuseColor );
+}
+#define RE_Direct RE_Direct_Lambert
+#define RE_IndirectDiffuse RE_IndirectDiffuse_Lambert`);
+    }
+    sh.fragmentShader = fs;
+  };
+  return m;
+}
+function dvMats() {
+  dvAtlas();
+  DV.mL = dvMat(new THREE.MeshLambertMaterial({ map: DV.atlas, vertexColors: true, side: THREE.DoubleSide, alphaTest: .5 }), true);
+  DV.dL = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: DV.atlas, alphaTest: .5, side: THREE.DoubleSide });
+  for (const k of ["oak", "birch", "spruce", "willow", "maple", "cherry", "acacia"]) {
+    const t = dvBark(k);
+    DV.mB[k] = dvMat(new THREE.MeshLambertMaterial({ map: t.map, normalMap: t.nrm, normalScale: new THREE.Vector2(1.4, 1.4), vertexColors: true }), false);
+  }
+}
+
+/* ── образцы и пачки ── */
+function dvTplKey(key, vi) { return key + "#" + vi; }
+function dvMake(key, vi) {
+  const J = { key, vi, s: 0, ms: 0 };
+  while (!dvStage(J));
+  return DV.tpl.get(dvTplKey(key, vi));
+}
+/* образец растёт по шагам: ветки → кора и листья трёх ступеней (7 шагов); в игре шаги идут по кадрам, чтобы не было рывка */
+function dvStage(J) {
+  const a = performance.now();
+  if (J.s === 0) { J.T = dvGen(J.key, J.vi); J.gB = []; J.gL = []; }
+  else { const l = (J.s - 1) >> 1; if ((J.s - 1) & 1) J.gL.push(dvLeafGeo(J.T, l)); else J.gB.push(dvBarkGeo(J.T, l)); }
+  { const d = performance.now() - a; J.ms += d; DV.maxStep = Math.max(DV.maxStep || 0, d); } J.s++;
+  if (J.s < 7) return false;
+  const T = J.T, S = T.S;
+  const o = { key: J.key, vi: J.vi, H: T.H, rad: T.rad || T.CR || 2, r1: S.bush ? 0 : T.r1, ch: T.ch, gB: J.gB, gL: J.gL, P: [null, null, null], sh: null };
+  o.nLeaf = T.L.length; o.nB = T.B.length;
+  DV.tpl.set(dvTplKey(J.key, J.vi), o);
+  DV.genMs += J.ms; DV.nGen++;
+  CH.dirtyShadow = true;
+  return true;
+}
+function dvStep(budget) {   // сколько успеем за кадр (первый шаг — всегда)
+  const t0 = performance.now();
+  for (;;) {
+    if (!DV.job) {
+      if (!DV.want.size) return false;
+      const k = DV.want.values().next().value; DV.want.delete(k);
+      if (DV.tpl.has(k)) continue;
+      const [key, vi] = k.split("#"); DV.job = { key, vi: +vi, s: 0, ms: 0 };
+    }
+    if (dvStage(DV.job)) { DV.job = null; return true; }
+    if (performance.now() - t0 > budget) return false;
+  }
+}
+function dvPool(o, lvl, shadow) {
+  let P = shadow ? o.sh : o.P[lvl];
+  if (!P) {
+    P = { cap: 0, n: 0, mb: null, ml: null, m: null, c: null };
+    if (shadow) o.sh = P; else o.P[lvl] = P;
+  }
+  return P;
+}
+function dvGrow(o, P, need, lvl, shadow) {
+  if (P.cap >= need) return;
+  const cap = Math.max(16, 1 << Math.ceil(Math.log2(need)));
+  const parent = shadow ? DV.sgroup : DV.group;
+  if (P.mb) { parent.remove(P.mb); parent.remove(P.ml); P.mb.dispose(); P.ml.dispose(); }
+  P.m = new THREE.InstancedBufferAttribute(new Float32Array(cap * 16), 16); P.m.setUsage(THREE.DynamicDrawUsage);
+  P.c = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3); P.c.setUsage(THREE.DynamicDrawUsage);
+  const gi = shadow ? 1 : lvl, mk = (geo, mat) => {
+    const im = new THREE.InstancedMesh(geo, mat, cap);
+    im.instanceMatrix = P.m; im.instanceColor = P.c; im.count = 0; im.frustumCulled = false;
+    if (shadow) { im.castShadow = true; im.receiveShadow = false; im.layers.set(1); if (geo.userData.leaf) im.customDepthMaterial = DV.dL; }
+    else { im.castShadow = false; im.receiveShadow = true; }
+    parent.add(im); return im;
+  };
+  P.mb = mk(o.gB[gi], DV.mB[DSP[o.key].bk]); P.ml = mk(o.gL[gi], DV.mL);
+  P.cap = cap;
+}
+function dvTree(T) {
+  const S = DSP[T.t]; if (!S) return null;
+  const x = T.x + .5, z = T.z + .5, s = T.s >>> 0;
+  const sc = .86 + ((s >>> 9) % 1000) / 1000 * .28, rot = ((s >>> 3) % 997) / 997 * TAU, c = Math.cos(rot) * sc, sn = Math.sin(rot) * sc;
+  const y = groundAt(x, z) - .06;
+  const b = .9 + ((s >>> 15) % 100) / 100 * .2, h = (((s >>> 21) % 100) / 100 - .5) * .08;
+  return { x, y, z, key: T.t, vi: s % DV.ver, sc, m: [c, 0, -sn, 0, 0, sc, 0, 0, sn, 0, c, 0, x, y, z, 1], col: [b * (1 + h), b, b * (1 - h)] };
+}
+function dvChunkTrees(cx, cz) {
+  const x0 = cx * CS, z0 = cz * CS, out = [];
+  for (let gz = Math.floor(z0 / TG) - 1; gz <= Math.floor((z0 + CS) / TG) + 1; gz++)
+    for (let gx = Math.floor(x0 / TG) - 1; gx <= Math.floor((x0 + CS) / TG) + 1; gx++) {
+      const T = treeOf(gx, gz);
+      if (!T || T.x < x0 || T.x >= x0 + CS || T.z < z0 || T.z >= z0 + CS) continue;
+      const t = dvTree(T); if (t) out.push(t);
+    }
+  for (const e of DV.extra) if (e.x >= x0 && e.x < x0 + CS && e.z >= z0 && e.z < z0 + CS) out.push(e);
+  return out;
+}
+function dvGet(t) {
+  const o = DV.tpl.get(dvTplKey(t.key, t.vi));
+  if (!o) { DV.want.add(dvTplKey(t.key, t.vi)); return null; }
+  if (t.cr == null) { t.cr = o.r1 * t.sc * 1.05; t.ch = o.ch * t.sc; }
+  return o;
+}
+
+function treesInit(scene) {
+  DV.group = new THREE.Group(); DV.sgroup = new THREE.Group(); scene.add(DV.group); scene.add(DV.sgroup);
+  SKY.sun.shadow.camera.layers.enable(1);
+  dvMats();
+  // дуб у скамейки во дворе (раньше — кубиками в 12_plots)
+  const p = PLOTS.home;
+  const e = dvTree({ x: p.x + HL.tree[0], z: p.z + HL.tree[1], t: "oak", s: 4242 }); e.vi = 0; e.y = p.y - .06; e.m[13] = e.y;
+  DV.extra.push(e);
+}
+function treesQ(q) {
+  DV.near = [20, 30, 44][q]; DV.mid = [55, 78, 100][q];
+  DV.cam.x = 1e9;
+}
+function dvSync() {
+  let ch = false;
+  for (const [k, c] of CH.map) if (!DV.chunks.has(k)) { DV.chunks.set(k, dvChunkTrees(c.cx, c.cz)); ch = true; }
+  if (DV.chunks.size > CH.map.size) for (const k of DV.chunks.keys()) if (!CH.map.has(k)) { DV.chunks.delete(k); ch = true; }
+  return ch;
+}
+/* при запуске: сразу вырастить образцы всех деревьев вокруг */
+async function treesBoot(cam) {
+  dvSync();
+  const need = new Set();
+  for (const L of DV.chunks.values()) for (const t of L) need.add(dvTplKey(t.key, t.vi));
+  let i = 0;
+  for (const k of need) {
+    if (!DV.tpl.has(k)) { const [key, vi] = k.split("#"); dvMake(key, +vi); }
+    if (++i % 4 === 0) { loadStage("Сажаю деревья… " + i + " из " + need.size, .9 + .06 * i / need.size); await nextFrame(); }
+  }
+  DV.want.clear();
+  treesUpdate(cam, 0, true); treesShadow();
+}
+const _dvd = new THREE.Vector3();
+function treesUpdate(cam, dt, force) {
+  DV.t += dt;
+  const ch = dvSync();
+  // новые виды — по одному образцу за кадр
+  if ((DV.want.size || DV.job) && dvStep(IS_TOUCH ? 5 : 7)) force = true;
+  cam.updateMatrixWorld(); cam.getWorldDirection(_dvd);
+  const cp = cam.position, C = DV.cam;
+  const mv = h3(cp.x - C.x, cp.y - C.y, cp.z - C.z), rot = _dvd.x * C.fx + _dvd.y * C.fy + _dvd.z * C.fz;
+  if (!force && !ch && mv < 1.2 && rot > .994 && DV.t < .6) return;
+  C.x = cp.x; C.y = cp.y; C.z = cp.z; C.fx = _dvd.x; C.fy = _dvd.y; C.fz = _dvd.z; DV.t = 0;
+  // поле зрения пошире настоящего: пока повернёшь — деревья уже на месте
+  const pc = DV.pc; pc.fov = Math.min(150, cam.fov + 26); pc.aspect = cam.aspect; pc.near = cam.near; pc.far = cam.far; pc.updateProjectionMatrix();
+  DV.pm.multiplyMatrices(pc.projectionMatrix, cam.matrixWorldInverse); DV.fr.setFromProjectionMatrix(DV.pm);
+  for (const o of DV.tpl.values()) for (const P of o.P) if (P) P.n = 0;
+  const far = Math.min(DV.far, CH.R * CS + 16), n2 = DV.near * DV.near, m2 = DV.mid * DV.mid, f2 = far * far;
+  let vis = 0;
+  const put = (t) => {
+    const dx = t.x - cp.x, dz = t.z - cp.z, d2 = dx * dx + dz * dz;
+    if (d2 > f2) return;
+    const o = dvGet(t); if (!o) return;
+    DV.sp.center.set(t.x, t.y + o.H * .5 * t.sc, t.z); DV.sp.radius = Math.max(o.H * .55, o.rad) * t.sc;
+    if (!DV.fr.intersectsSphere(DV.sp)) return;
+    const lvl = d2 < n2 ? 0 : d2 < m2 ? 1 : 2, P = dvPool(o, lvl, false);
+    if (P.n >= P.cap) {
+      const old = P.cap ? { m: P.m.array.slice(0, P.n * 16), c: P.c.array.slice(0, P.n * 3) } : null;
+      dvGrow(o, P, P.n + 1, lvl, false);
+      if (old) { P.m.array.set(old.m); P.c.array.set(old.c); }
+    }
+    P.m.array.set(t.m, P.n * 16); P.c.array.set(t.col, P.n * 3); P.n++; vis++;
+  };
+  for (const L of DV.chunks.values()) for (const t of L) put(t);
+  for (const o of DV.tpl.values()) for (const P of o.P) if (P && P.mb) {
+    P.mb.count = P.ml.count = P.n; P.mb.visible = P.ml.visible = P.n > 0;
+    if (P.n) { P.m.needsUpdate = true; P.c.needsUpdate = true; P.m.clearUpdateRanges(); P.m.addUpdateRange(0, P.n * 16); P.c.clearUpdateRanges(); P.c.addUpdateRange(0, P.n * 3); }
+  }
+  DV.vis = vis;
+}
+/* тени деревьев: все деревья вокруг середины тени, упрощённые — перед перерисовкой тени мира */
+function treesShadow() {
+  const C = SKY.shC; if (!C) return;
+  for (const o of DV.tpl.values()) if (o.sh) o.sh.n = 0;
+  for (const L of DV.chunks.values()) for (const t of L) {
+    const dx = t.x - C.x, dz = t.z - C.z; if (dx * dx + dz * dz > 118 * 118) continue;
+    const o = dvGet(t); if (!o) continue;
+    const P = dvPool(o, 1, true);
+    if (P.n >= P.cap) {
+      const old = P.cap ? { m: P.m.array.slice(0, P.n * 16), c: P.c.array.slice(0, P.n * 3) } : null;
+      dvGrow(o, P, P.n + 1, 1, true);
+      if (old) { P.m.array.set(old.m); P.c.array.set(old.c); }
+    }
+    P.m.array.set(t.m, P.n * 16); P.n++;
+  }
+  for (const o of DV.tpl.values()) { const P = o.sh; if (P && P.mb) { P.mb.count = P.ml.count = P.n; P.mb.visible = P.ml.visible = P.n > 0; if (P.n) P.m.needsUpdate = true; } }
+}
+/* стволы твёрдые: девочка обходит, а не проходит насквозь (кроны и плети — проходит) */
+function treeHit(x, y, z) {
+  const cx = Math.floor(x / CS), cz = Math.floor(z / CS);
+  for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) {
+    const L = DV.chunks.get(ckey(cx + a, cz + b)); if (!L) continue;
+    for (const t of L) {
+      if (!t.cr) { if (t.cr == null) dvGet(t); if (!t.cr) continue; }
+      const dx = x - t.x, dz = z - t.z, rr = t.cr + PW;
+      if (dx * dx + dz * dz < rr * rr && y < t.y + t.ch && y + PH > t.y) return true;
+    }
+  }
+  return false;
+}
+
 /* ══════ 50_grass.js ══════ */
 /* Густая трава и цветы вокруг игрока (как в ролике «густая трава»): пучки-крестики, качаются от ветра.
    Участки 16×16, одинаковые при каждом заходе (хеш места). */
@@ -3875,7 +4824,7 @@ function npcNew(id) {
     plate: bx(Pr, .28, .03, .28, 0xffffff, 0, 0, .05),
   };
   const H0 = PLOTS.home;
-  actAdd({ x: () => H0.x + n.x, y: () => H0.y, z: () => H0.z + n.z, r: 2.3, ico: "💬", txt: () => n.act === "sleep" ? (n.id === "P" ? "Тихонько позвать папу" : "Тихонько позвать Люду") : (n.id === "P" ? "Поговорить с папой" : "Поговорить с Людой"),
+  actAdd({ x: () => H0.x + n.x, y: () => (n.trip ? n.trip.gy : H0.y), z: () => H0.z + n.z, r: 2.3, ico: "💬", txt: () => n.act === "sleep" ? (n.id === "P" ? "Тихонько позвать папу" : "Тихонько позвать Люду") : (n.id === "P" ? "Поговорить с папой" : "Поговорить с Людой"),
     ok: () => HOME.near && !PL.seat, go: () => talkTo(n) });
   return n;
 }
@@ -3943,12 +4892,13 @@ function npcSpeak(n, s, sec) { say(n.bub, s, sec || 3.4); n.speakT = Math.min(2.
 const GFACE = { wave: { e: "happy", m: "smile" }, hi5: { e: "happy", m: "grin" }, clap: { e: "happy", m: "grin" }, dance: { e: "happy", m: "grin" }, laugh: { e: "happy", m: "grin" },
   shrug: { e: "open", m: "flat", b: 1 }, think: { e: "half", m: "flat", lx: .9 }, nod: { e: "happy", m: "smile" }, shake: { e: "open", m: "flat", b: -1 }, wow: { e: "wide", m: "o", b: 1 }, point: { e: "open", m: "smile" } };
 function npcUpdate(n, dt, h) {
-  const want = n.talk ? n.act : schedAct(n.id, h);
+  const want = n.talk || n.trip ? n.act : schedAct(n.id, h);
   if (want !== n.act) npcSetAct(n, want);
   n.t += dt;
   const A = ACTS[n.act], P = n.M.P, g = n.M.g, H0 = PLOTS.home;
   let pose = "stand", moving = 0;
-  if (n.mode === "go" && !n.talk) {
+  if (n.trip) { [moving, pose] = goraNpc(n, dt); if (n.talk && pose === "stand") moving = 0; }   // поход на гору (59b_gora.js)
+  else if (n.mode === "go" && !n.talk) {
     const last = n.pi >= n.path.length - 1, tgt = n.path[n.pi] || [n.spot[0], n.spot[1]];
     if (npcMove(n, tgt[0], tgt[1], n.act === "run" ? 3.2 : 1.6, dt, last)) { n.pi++; if (n.pi >= n.path.length) { n.mode = "do"; n.x = n.spot[0]; n.z = n.spot[1]; n.v = 0; } }
     moving = n.act === "run" ? 2 : 1;
@@ -3973,7 +4923,7 @@ function npcUpdate(n, dt, h) {
   n.tb += dt * (moving === 2 || n.act === "run" ? 2.6 : 1.1);
   const br = Math.sin(n.tb * 1.7);
   P.torso.scale.set(1 + br * .012, 1 + br * .02, 1 + br * .04); P.armL.position.y = P.armR.position.y = 1.32 + br * .008;
-  let y = H0.y, rx = 0, lie = false;
+  let y = n.trip ? n.trip.gy : H0.y, rx = 0, lie = false;
   if (moving === 1 || moving === 2) {
     const run = moving === 2, a = (run ? .95 : .62) * clamp(n.v / (run ? 3.2 : 1.6), .25, 1);
     n.ph += n.v * dt * (run ? 3.4 : 4.1);
@@ -4000,6 +4950,7 @@ function npcUpdate(n, dt, h) {
     const sh = n.spot[4] || .46, sk = n.sk;
     P.body.position.y = (sh - .78 * k) * sk; P.legL.rotation.x = -1.5 * sk; P.legR.rotation.x = -1.5 * sk;
     P.armL.rotation.x = -.35 * sk; P.armR.rotation.x = -.35 * sk;
+    if (n.trip) { P.armL.rotation.set(-.75, 0, -.35); P.armR.rotation.set(-.75, 0, .35); P.legL.rotation.set(-1.5, 0, .3); P.legR.rotation.set(-1.5, 0, -.3); P.head.rotation.x = -.12 + Math.sin(n.tb * .5) * .03; }   // медитирует: ноги скрестила, руки на коленях
     if (n.mode === "do" && !n.talk) {
       if (n.act === "eat") { const c = (t % 4) / 4; if (c < .3) P.armR.rotation.x = -1.6 - Math.sin(c / .3 * PI) * .9; else P.armR.rotation.x = -.9; P.armL.rotation.x = -.8; n.props.spoon.visible = true; if (c > .25 && c < .45) n.speakT = Math.max(n.speakT, .15); }
       if (n.act === "work") { P.armL.rotation.x = -1.2 + Math.sin(t * 14) * .06; P.armR.rotation.x = -1.2 - Math.sin(t * 14) * .06; P.head.rotation.x = .12; if (t % 9 < 1.2) { P.armR.rotation.set(-1.9, 0, .4); P.head.rotation.x = .02; } }
@@ -4053,7 +5004,7 @@ function npcUpdate(n, dt, h) {
   if (n.hug > 0) { n.hug -= dt; P.armL.rotation.set(-1.4, 0, .6); P.armR.rotation.set(-1.4, 0, -.6); }
   g.position.set(H0.x + n.x, y, H0.z + n.z); g.rotation.set(rx, n.yaw, 0);
   if (P.hairBack) P.hairBack.visible = !lie;
-  n.blob.visible = !lie; n.blob.position.set(H0.x + n.x, H0.y + .03, H0.z + n.z);
+  n.blob.visible = !lie; n.blob.position.set(H0.x + n.x, (n.trip ? n.trip.gy : H0.y) + .03, H0.z + n.z);
   n.bub.pos.set(H0.x + n.x, y + (lie ? .9 : n.sk > .5 ? 1.75 : 2.35), H0.z + n.z); n.bub.on = true;
   // лицо: чувство из разговора → жест → дело; моргает, говорит
   if (n.exT > 0) n.exT -= dt;
@@ -4066,7 +5017,7 @@ function npcUpdate(n, dt, h) {
   faceLive(n.fs, P.faceM, dt, n.speakT > 0, ex);
   // реплики время от времени
   n.sayT -= dt;
-  if (n.sayT < 0 && !n.talk) {
+  if (n.sayT < 0 && !n.talk && !n.trip) {
     n.sayT = 9 + Math.random() * 10;
     const d = Math.hypot(PL.pos.x - (H0.x + n.x), PL.pos.z - (H0.z + n.z));
     if (d < 16 && A.say.length) {
@@ -4215,8 +5166,9 @@ function joinSeat(spotKey, act, cap) {
   }
 }
 function standUp() {
-  const H0 = PLOTS.home, o = PL.seat.out; PL.seat = null; PL.sleep = false;
-  PL.pos.set(H0.x + o[0], H0.y + .02, H0.z + o[1]); PL.vel.set(0, 0, 0);
+  const H0 = PLOTS.home, S = PL.seat, o = S.out; PL.seat = null; PL.sleep = false;
+  PL.pos.set(H0.x + o[0], (S.gy == null ? H0.y : S.gy) + .02, H0.z + o[1]); PL.vel.set(0, 0, 0);
+  if (S.onUp) S.onUp();
 }
 
 /* реакции семьи на то, что делает девочка (батут, качели, переоделась, погладила Чинка…) */
@@ -4262,7 +5214,7 @@ function familyUpdate(dt, cam) {
   if (!HOME.ready) return;
   const H0 = PLOTS.home, cx = H0.x + 18, cz = H0.z + 18;
   const dist = Math.hypot(PL.pos.x - cx, PL.pos.z - cz);
-  const near = dist < 150;
+  const near = dist < 150 || GORA.on;
   const h = famHour(dt);
   HOME.hour = h;
   if (near !== HOME.near) {
@@ -4852,6 +5804,7 @@ function likesLine(P) {
 function talkTo(n) {
   if (!FAM.d) return;
   TALK.n = n;
+  if (n.trip) return goraTalk(n);   // в походе на гору — свой разговор (59b_gora.js)
   const P = n.id === "P", d = FAM.d, H0 = PLOTS.home;
   // повернуться к собеседнику — облачко и лицо видно
   if (!PL.seat) { const dx = H0.x + n.x - PL.pos.x, dz = H0.z + n.z - PL.pos.z; PL.yaw = Math.atan2(-dx, -dz); PL.rot = Math.atan2(dx, dz); PL.pitch = -.1; }
@@ -4883,6 +5836,8 @@ function talkTo(n) {
   else if (n.act === "work") A.push(["Пап, ты долго ещё работать?", () => npcSay(n, "Совсем чуть-чуть. Хочешь — сходи пока в загадку у водопада, а потом расскажешь мне!", [["Хорошо!", null], ["Отправь меня к водопаду 💦", () => goPlace("fall")]])]);
   else if (n.act === "piano") A.push(["Научи меня играть! 🎹", () => npcSay(n, "С удовольствием! Слушай: до-до-соль-соль-ля-ля-соль… Это «Звёздочка». Когда я закончу, садись за пианино и попробуй сама!", [["Попробую! 🎶", () => { domTune("🎵 «Звёздочка»", .14); gesture(n, "nod", 1.5); }]])]);
   else if (n.act === "cook") A.push(["Что готовишь? 🍳", () => npcSay(n, pick(["Суп с фрикадельками! Хочешь попробовать?", "Сырники! Только тсс, это сюрприз для папы 🤫", "Пирог с яблоками. Скоро будет пахнуть на весь дом!"]), [["Ммм, вкусно! 😋", () => { npcSpeak(n, "Подожди чуть-чуть, скоро обед!", 3); }], ["Можно помочь?", () => npcSay(n, "Конечно! Испеки блинчики на плите — сковородка уже горячая 🥞", [["Иду печь! 🥞", null]])]])]);
+  // поход на гору помедитировать (Андрей 01.12)
+  if (!P && h >= 7 && h < 20.5 && !PL.seat) A.push(["Пойдём на гору помедитируем? 🌄", () => goraStart(n)]);
   // поиграть, поболтать, помочь
   A.push(["Давай поиграем! 🎲", () => playMenu(n)]);
   A.push(["Давай поболтаем 💬", () => chatMenu(n)]);
@@ -5060,6 +6015,424 @@ function talkInit() {
   questHint(); bagSync();
 }
 
+/* ══════ 59b_gora.js ══════ */
+/* Поход с Людой на гору (Андрей 01.12: «пойти на гору помедитировать, а по дороге [болтают] и на красивый вид сядут, и там
+   будут вдалеке слова, те что в теме космос, — аффирмации. И Люда может сказать про аффирмации что-то интересное»).
+   В разговоре с Людой — «Пойдём на гору помедитируем 🌄». Место ищется само: ближайший холм у дома с видом вдаль,
+   куда можно дойти без воды и круч. Люда ведёт по тропинке, по дороге болтают (она — облачком, девочка отвечает),
+   отстанешь — ждёт и зовёт. Наверху — кнопка «Сесть рядом с Людой»: садятся, Люда ведёт дыхание, вдали в небе по одной
+   проявляются аффирмации (36 строк темы «Космос»), Люда рассказывает про них интересное. Встать — джойстиком; домой —
+   в разговоре с Людой. Ушла далеко или перенеслась по карте — Люда сама возвращается домой. Проверка: __zem.gora(). */
+const GORA = { on: false, st: "", n: null, route: [], ri: 0, spot: null, q: [], talkT: 0, wait: 0, t: 0, aff: [], affT: 0, affN: 0, order: [], com: [], sitP: null, lu: null, act: null };
+const AFF_K = [
+  "Всё складывается наилучшим образом для моего высшего блага", "Из этой ситуации выйдет только хорошее для меня", "Я в безопасности", "Вселенная любит меня",
+  "Жизнь моя полна чудес", "Я верю в себя", "Я притягиваю изобилие легко и с радостью", "Всё, что мне нужно, приходит ко мне вовремя",
+  "Каждый новый день приносит мне подарки", "Удача улыбается мне каждый день", "Мир полон возможностей, и они сами находят меня", "Я выбираю радость и спокойствие",
+  "Интересно, почему мне сегодня повезёт", "Сегодня со мной случится что-то хорошее", "Всё, за что я берусь, получается", "Мои желания сбываются легко",
+  "Я открыта всему новому и хорошему", "Меня любят просто за то, что я есть", "Я смелая", "Я умею дружить", "Мои мечты сбываются", "Я добрая и заботливая",
+  "Я могу научиться чему угодно", "Я красивая — снаружи и внутри", "Если у меня не получилось, я пробую снова", "Я умная и любопытная",
+  "Я сильная, и у меня всё получается", "Я радуюсь каждому новому дню", "Я особенная — такой, как я, больше нет", "Я говорю о своих чувствах, и меня слышат",
+  "Я дарю людям улыбки", "Моё сердце — как целая галактика", "Я могу всё, во что верю", "Я бережно отношусь к себе и к другим", "Я горжусь собой",
+  "Спасибо тебе, новый день, за радость",
+];   // те же 36 строк, что в «Космосе» (site\mir_src\js\65_stars.js)
+/* что Люда говорит про аффирмации: к своей строке — особое, к остальным — общее */
+const AFF_O = {
+  2: "Скажи про себя: «Я в безопасности» — и сделай медленный выдох. Чувствуешь, как плечи опустились? Так тело успокаивается.",
+  3: "Вселенная огромная — в ней миллиарды галактик. И всё равно в ней есть ты, единственная такая 💫",
+  12: "Хитрая аффирмация! Мозг начинает искать ответ — почему повезёт — и правда замечает хорошее вокруг.",
+  18: "Смелая — это не когда не страшно. Это когда страшно, а ты всё равно пробуешь. Вот это и есть смелость.",
+  19: "Знаешь секрет дружбы? Слушать. Когда человека слушают, он чувствует, что его любят.",
+  22: "Голова — как мышца: чем больше пробуешь новое, тем она сильнее. Даже взрослые так учатся!",
+  24: "Когда учишься кататься на велосипеде, все падают. Кто встаёт и пробует снова — тот и едет 🚲",
+  28: "На свете нет двух одинаковых снежинок. И двух одинаковых людей тоже нет. Ты — одна такая ❄️",
+  29: "Сказать «мне грустно» или «мне обидно» — это не слабость. Это смелость. И так тебя легче понять.",
+  31: "В нашей галактике больше ста миллиардов звёзд. Вот сколько места в сердце для любви 💖",
+  34: "Гордиться собой можно и за маленькое: убрала игрушки, помогла, не сдалась. Из маленького растёт большое.",
+  35: "Говорить «спасибо» утром — очень сильная привычка. Кто благодарит, тот чаще улыбается ☀️",
+};
+const AFF_GEN = [
+  "Аффирмации говорят так, будто это уже правда: не «я буду смелой», а «я смелая». Так мысль быстрее приживается.",
+  "Хорошая мысль, если повторять её каждый день, протаптывает в голове тропинку — как мы сейчас на горе.",
+  "Самое волшебное — сказать её вслух. Давай шёпотом вместе? Я начну… 🤫",
+  "Спортсмены перед стартом тоже говорят себе такие слова. Помогает не бояться.",
+  "Я люблю говорить аффирмацию утром у зеркала, пока чищу зубы 😊 Попробуй завтра!",
+  "Добрые слова себе — как солнышко для цветка: от них растёшь.",
+  "Можно придумать свою аффирмацию, написать на бумажке и положить под подушку.",
+  "Они как звёзды: днём их не видно, но они всё равно есть. Надо просто вспомнить ✨",
+  "Когда грустно, вспомни одну из них — и внутри станет теплее.",
+  "Даже улыбка — тоже аффирмация. Улыбнёшься, и настроение подтягивается следом.",
+];
+/* разговоры по дороге: [Люда, девочка, Люда ещё (можно пусто)] */
+const GORA_TALK = [
+  ["Чувствуешь, как пахнет травой? Чем выше, тем воздух свежее 🌬", "Ага, и ветерок приятный!", ""],
+  ["Я сюда хожу, когда хочу подумать о хорошем", "А о чём ты думаешь?", "О вас с папой. И о том, как мне с вами повезло 💛"],
+  ["Слышишь, птичка поёт? «Пинь-пинь-тррр» — это зяблик", "Красиво поёт!", "Он так зовёт подружку 🐦"],
+  ["Устала? Ещё чуть-чуть — и будет такой вид, что ахнешь!", "Не устала! Я сильная 💪", "Вот это моя девочка!"],
+  ["В гору сначала тяжело, а потом — раз! — и весь мир как на ладони. С мечтами так же", "Как это — с мечтами?", "Шаг за шагом — и дошла. Главное — не останавливаться"],
+  ["Смотри под ноги — тут камушки", "Я аккуратно!", ""],
+  ["Знаешь, почему горы кажутся синими издалека? Воздух между нами и горой чуть-чуть голубой", "Как море?", "Да, только воздушное 🌊"],
+  ["Когда медитируешь, главное — дышать медленно. Вдох — на четыре, выдох — на шесть", "Раз-два-три-четыре…", "Умница, вот так!"],
+  ["Облака сегодня как сахарная вата ☁️", "Я вижу облако-зайца!", "А вон то — как дракон!"],
+];
+const _gv = new THREE.Vector3();
+
+/* место: холм рядом с домом, вид вдаль; тропинка — прямая, без воды, домов, круч и стволов на пути; у места не лес и сад,
+   впереди открыто (деревья считаются по той же раскладке, что и в мире, — treeOf) */
+function goraTrees(x, z, r, f) {
+  let n = 0;
+  for (let gz = Math.floor((z - r) / TG); gz <= Math.floor((z + r) / TG); gz++)
+    for (let gx = Math.floor((x - r) / TG); gx <= Math.floor((x + r) / TG); gx++) {
+      const T = treeOf(gx, gz); if (!T) continue;
+      const dx = T.x + .5 - x, dz = T.z + .5 - z;
+      if (dx * dx + dz * dz < r * r && (!f || f(dx, dz))) n++;
+    }
+  return n;
+}
+function goraFind() {
+  const H0 = PLOTS.home, cx = H0.x + H0.s / 2, cz = H0.z + H0.s / 2, h0 = groundAt(cx, cz), S = MAP.size, d0 = H0.s * .71 + 4;
+  const wet = (x, z) => wAt(x, z) > hAt(x, z) || pinAt(x | 0, z | 0);
+  const dense = (b) => b === BI.FOREST || b === BI.CHERRY || b === BI.AUTUMN || b === BI.TAIGA || b === BI.OCEAN;
+  const C = [];
+  for (let R = 60; R <= 175; R += 8) for (let k = 0; k < 48; k++) {
+    const a = k / 48 * TAU, ca = Math.cos(a), sa = Math.sin(a), x = cx + ca * R, z = cz + sa * R;
+    if (x < 8 || z < 8 || x > S - 8 || z > S - 8 || wet(x, z)) continue;
+    const gy = groundAt(x, z);
+    let drop = 0; for (const f of [25, 45, 70, 100, 140]) drop += clamp(gy - groundY(x + ca * f, z + sa * f), -8, 14);
+    // впереди (вдаль) до 40 м и вокруг до 7 м — без деревьев
+    const near = goraTrees(x, z, 7), ahead = goraTrees(x + ca * 22, z + sa * 22, 21, (dx, dz) => Math.abs(dx * -sa + dz * ca) < 9 + Math.abs(dx * ca + dz * sa) * .4);
+    const sc = (gy - h0) * 1.6 + drop * .45 - R * .05 - near * 6 - ahead * 2.5 - (dense(bAt(x, z)) ? 15 : 0);
+    C.push({ sc, x, z, gy, a, R, ca, sa, h: gy - h0 });
+  }
+  C.sort((p, q) => q.sc - p.sc);
+  for (const c of C.slice(0, 80)) {   // путь проверяем у лучших: без воды и круч; стволы тропинка обходит
+    const r = goraRoute(c, cx, cz, d0, wet);
+    if (r) { c.route = r; return c; }
+  }
+  return null;
+}
+function goraRoute(c, cx, cz, d0, wet) {
+  const px = -c.sa, pz = c.ca, out = [];
+  let prev = null;
+  for (let d = d0; d < c.R + 1; d += 2) {
+    const last = d + 2 >= c.R + 1;
+    let x = last ? c.x : cx + c.ca * d, z = last ? c.z : cz + c.sa * d;
+    if (wet(x, z)) return null;
+    if (goraTrees(x, z, 1.3)) {   // ствол на пути — шаг в сторону
+      const o = [1.7, -1.7, 3, -3, 4.4, -4.4].find((k) => !wet(x + px * k, z + pz * k) && !goraTrees(x + px * k, z + pz * k, 1.3));
+      if (o != null) { x += px * o; z += pz * o; }
+    }
+    const y = groundAt(x, z);
+    if (prev != null && Math.abs(y - prev) > 1.3) return null;
+    prev = y; out.push([x, z]);
+  }
+  return out;
+}
+/* мягкое затемнение экрана: темно → fn() → светло */
+function goraFade(fn) {
+  let e = $("fadeG");
+  if (!e) { e = document.createElement("div"); e.id = "fadeG"; e.style.cssText = "position:fixed;inset:0;background:#0d1020;opacity:0;pointer-events:none;z-index:7;transition:opacity .45s"; document.body.appendChild(e); }
+  e.style.opacity = "1";
+  setTimeout(() => { try { fn(); } finally { setTimeout(() => (e.style.opacity = "0"), 250); } }, 480);
+}
+function goraW(n) { const H0 = PLOTS.home; return [H0.x + n.x, H0.z + n.z]; }
+function goraStart(n) {
+  const f = goraFind();
+  if (!f) { npcSay(n, "Ой, сегодня на горе туман… Давай в другой раз? ☁️", [["Давай в другой раз", null]], { e: "open", m: "flat" }); return false; }
+  const H0 = PLOTS.home, cx = H0.x + H0.s / 2, cz = H0.z + H0.s / 2, d0 = H0.s * .71 + 4;
+  const G = GORA;
+  G.route = f.route;
+  Object.assign(G, { on: false, st: "", n, spot: f, ri: 1, q: [], talkT: 5, wait: 0, t: 0, affN: 0, affT: 0, order: shuffle([...AFF_K.keys()]), com: shuffle(AFF_GEN), lines: shuffle(GORA_TALK) });
+  // где сядут: Люда слева, девочка справа (смотрят вдаль)
+  const px = -f.sa, pz = f.ca;
+  G.lu = [f.x + px * .85, f.z + pz * .85]; G.sitP = [f.x - px * .85, f.z - pz * .85];
+  G.yawM = Math.atan2(f.ca, f.sa);                     // поворот модели «лицом вдаль»
+  npcSay(n, "Пойдём! Я знаю место с чудесным видом — там хорошо медитировать. Иди за мной 🌄", [["Идём! 🥾", () => goraGo()], ["Давай потом", null]], { e: "happy", m: "grin" });
+  return true;
+}
+function goraGo() {
+  const G = GORA, n = G.n, f = G.spot, H0 = PLOTS.home;
+  G.on = true; G.st = "go";
+  goraFade(() => {
+    const [sx, sz] = G.route[0];
+    n.trip = { gy: groundAt(sx, sz) }; n.mode = "trip"; n.path = []; n.v = 0; n.x = sx - H0.x; n.z = sz - H0.z; n.yaw = G.yawM; n.sayT = 1e9; n.talk = false;
+    teleport(sx - f.ca * 3, sz - f.sa * 3, Math.atan2(-f.ca, -f.sa));
+    PL.rot = G.yawM;
+    caption("🌄 Идём на гору с Людой — иди за ней", 3200);
+  });
+}
+/* шаг Люды в походе: [движение, поза] (зовётся из npcUpdate) */
+function goraNpc(n, dt) {
+  const r = goraNpcStep(n, dt), [wx, wz] = goraW(n);
+  n.trip.gy = groundAt(wx, wz);   // высота — после шага, чтобы ноги стояли на земле
+  return r;
+}
+function goraNpcStep(n, dt) {
+  const G = GORA, H0 = PLOTS.home;
+  const [wx, wz] = goraW(n);
+  const dp = Math.hypot(PL.pos.x - wx, PL.pos.z - wz);
+  if (G.st === "go") {
+    if (dp > 10 && !G.wait) { G.wait = 1; npcSpeak(n, pick(["Догоняй! 😊", "Я тут, иди за мной!", "Не отставай, солнышко!"]), 2.6); gesture(n, "wave", 1.6); }
+    if (dp < 5) G.wait = 0;
+    if (G.wait) {
+      n.v = Math.max(0, n.v - dt * 4); n.turn = lerp(n.turn, 0, Math.min(1, dt * 5));
+      n.yaw = lerpAngle(n.yaw, Math.atan2(PL.pos.x - wx, PL.pos.z - wz), Math.min(1, dt * 4));
+      return [0, "stand"];
+    }
+    const tg = G.route[G.ri], last = G.ri >= G.route.length - 1;
+    if (npcMove(n, tg[0] - H0.x, tg[1] - H0.z, 2, dt, last)) { G.ri++; if (G.ri >= G.route.length) goraArrive(n); }
+    return [1, "stand"];
+  }
+  if (G.st === "lu") {   // к своему месту рядом
+    if (npcMove(n, G.lu[0] - H0.x, G.lu[1] - H0.z, 1.2, dt, true)) { G.st = "here"; }
+    return [1, "stand"];
+  }
+  n.v = Math.max(0, n.v - dt * 6); n.turn = lerp(n.turn, 0, Math.min(1, dt * 5));
+  if (G.st === "sit") { n.yaw = lerpAngle(n.yaw, G.yawM, Math.min(1, dt * 4)); return [0, "sit"]; }
+  n.yaw = lerpAngle(n.yaw, dp > 1.5 && dp < 12 ? Math.atan2(PL.pos.x - wx, PL.pos.z - wz) : G.yawM, Math.min(1, dt * 3));
+  return [0, "stand"];
+}
+function goraArrive(n) {
+  const G = GORA; G.st = "lu";
+  G.q.push({ at: .3, n, s: "Пришли! Смотри, какая красота… 🌄 Садись рядом со мной, помедитируем", g: "point" });
+  caption("🧘‍♀️ Подойди к Люде и нажми «Сесть рядом»", 4200);
+}
+function goraSit() {
+  const G = GORA, f = G.spot, H0 = PLOTS.home, n = G.n;
+  if (G.st === "lu") { const [lx, lz] = G.lu; n.x = lx - H0.x; n.z = lz - H0.z; }
+  const [x, z] = G.sitP, gy = groundAt(x, z);
+  PL.seat = { x, y: gy + .14 - .78, gy, z, rot: G.yawM, act: "med", key: "med", out: [x - f.ca * 1.3 - H0.x, z - f.sa * 1.3 - H0.z], onUp: goraUp };
+  PL.yaw = Math.atan2(-f.ca, -f.sa); PL.pitch = .1; PL.vel.set(0, 0, 0);
+  n.spot = [n.x, n.z, G.yawM, "sit", .14];
+  G.st = "sit"; G.t = 0; G.affT = 6;
+  caption("🧘‍♀️ Дыши медленно и смотри вдаль… Пошевели джойстиком — встанешь", 5000);
+  G.q.push({ at: .6, n, s: "Закрой глаза… Вдох… и медленный выдох… 🍃" }, { at: 4.2, n, s: "А теперь открой и посмотри на небо ✨" });
+}
+function goraUp() {
+  const G = GORA; if (!G.on) return;
+  G.st = "here"; G.affT = 1e9;
+  G.q.push({ at: .4, n: G.n, s: pick(["Отдохнула? Можно ещё посидеть — или пойдём домой", "Как хорошо тут… Скажи, когда пойдём домой"]) });
+}
+function goraHome() {
+  goraFade(() => { goraEnd(); goPlace("home"); });
+}
+function goraEnd() {
+  const G = GORA, n = G.n; if (!G.on) return;
+  G.on = false; G.st = ""; G.q = [];
+  if (PL.seat && PL.seat.key === "med") { PL.seat.onUp = null; standUp(); }
+  for (const a of G.aff) { R.scene.remove(a.s); a.s.material.map.dispose(); a.s.material.dispose(); }
+  G.aff = [];
+  if (n) { n.trip = null; n.sayT = 8; n.talk = false; n.mode = "do"; npcSetAct(n, schedAct(n.id, HOME.hour || 12), true); }
+}
+/* разговор с Людой в походе */
+function goraTalk(n) {
+  const G = GORA, A = [];
+  if (G.st === "here" || G.st === "lu") A.push(["Посидим ещё 🧘‍♀️", () => goraSit()]);
+  A.push(["Расскажи про аффирмации ✨", () => npcSay(n, "Аффирмация — это короткая добрая фраза про себя. Её повторяют, чтобы поверить в хорошее. " + pick(AFF_GEN), [["Интересно! 😊", null], ["Ещё! ✨", () => npcSay(n, pick(AFF_GEN), [["Спасибо, Люда 💛", null]])]])]);
+  A.push(["Пойдём домой 🏡", () => { npcSpeak(n, "Пойдём! Папа, наверное, уже соскучился 😊", 2.5); setTimeout(goraHome, 900); }]);
+  A.push(["Пока не пойдём", null]);
+  npcSay(n, G.st === "go" ? "Уже почти пришли! Что такое, солнышко?" : "Красиво тут, правда? 🌄", A);
+}
+/* аффирмация в небе: светлые буквы с золотым сиянием, далеко впереди */
+function goraAffMake(i) {
+  const G = GORA, f = G.spot, text = AFF_K[i];
+  const c = document.createElement("canvas"), W = 1400, Hh = 400; c.width = W; c.height = Hh;
+  const g = c.getContext("2d"), fs = text.length > 34 ? 78 : 96;
+  g.font = `800 ${fs}px Unbounded, Manrope, system-ui, sans-serif`; g.textAlign = "center"; g.textBaseline = "middle";
+  const words = text.split(" "), lines = [];
+  let cur = "";
+  for (const w of words) { const t = cur ? cur + " " + w : w; if (g.measureText(t).width > W * .9 && cur) { lines.push(cur); cur = w; } else cur = t; }
+  lines.push(cur);
+  const lh = fs * 1.18, y0 = Hh / 2 - (lines.length - 1) * lh / 2;
+  g.lineJoin = "round";
+  g.shadowColor = "rgba(40,20,110,.75)"; g.shadowBlur = 30; g.strokeStyle = "rgba(58,34,138,.92)"; g.lineWidth = fs * .2;   // космическая обводка — видно и на светлом небе
+  lines.forEach((l, k) => g.strokeText(l, W / 2, y0 + k * lh));
+  for (let pass = 0; pass < 2; pass++) {
+    g.shadowColor = pass ? "rgba(255,255,255,.7)" : "rgba(255,200,110,.95)"; g.shadowBlur = pass ? 5 : 22;
+    const gr = g.createLinearGradient(0, y0 - lh / 2, 0, y0 + lh * (lines.length - .5));
+    gr.addColorStop(0, "#fffef6"); gr.addColorStop(.55, "#ffeab0"); gr.addColorStop(1, "#ffc95c");
+    g.fillStyle = gr;
+    lines.forEach((l, k) => g.fillText(l, W / 2, y0 + k * lh));
+  }
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+  const m = new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, depthTest: false, fog: false, toneMapped: false, opacity: 0 });
+  const s = new THREE.Sprite(m); s.renderOrder = 5; s.frustumCulled = false;
+  const D = 140, side = ((G.affN % 3) - 1) * 30 + (Math.random() - .5) * 10, px = -f.sa, pz = f.ca;
+  const y = f.gy + 30 + (G.affN % 2) * 16 + Math.random() * 6;
+  s.position.set(f.x + f.ca * D + px * side, y, f.z + f.sa * D + pz * side);
+  s.scale.set(98, 28, 1);
+  R.scene.add(s);
+  return { s, t: 0, life: 17, i };
+}
+function goraUpdate(dt) {
+  const G = GORA; if (!G.on) return;
+  const n = G.n;
+  // ушла далеко / перенеслась — Люда возвращается домой
+  const [wx, wz] = goraW(n);
+  if (Math.hypot(PL.pos.x - wx, PL.pos.z - wz) > 70 && !PL.seat) { goraEnd(); return; }
+  G.t += dt;
+  // реплики по очереди
+  for (const c of G.q) { c.at -= dt; if (c.at <= 0 && !c.done) { c.done = 1; if (c.me) domSay(c.s, 3); else { npcSpeak(c.n, c.s, Math.max(3.4, c.s.length * .065)); if (c.g) gesture(c.n, c.g, 1.6); } } }
+  G.q = G.q.filter((c) => !c.done);
+  // болтают по дороге
+  if (G.st === "go" && !G.wait && !UI.dlg) {
+    G.talkT -= dt;
+    if (G.talkT < 0 && G.lines.length) {
+      G.talkT = 11 + Math.random() * 5;
+      const [a, b, c] = G.lines.shift();
+      G.q.push({ at: 0, n, s: a });
+      G.q.push({ at: Math.max(3, a.length * .06), me: 1, s: b });
+      if (c) G.q.push({ at: Math.max(3, a.length * .06) + 2.8, n, s: c, g: /💛|девочка/.test(c) ? "nod" : null });
+    }
+  }
+  // медитация: аффирмации проявляются по одной, Люда рассказывает
+  if (G.st === "sit") {
+    G.affT -= dt;
+    if (G.affT < 0) {
+      G.affT = 11;
+      const i = G.order[G.affN % G.order.length]; G.affN++;
+      G.aff.push(goraAffMake(i));
+      const say = AFF_O[i] || G.com[(G.affN - 1) % G.com.length];
+      G.q.push({ at: 3.2, n, s: say });
+      if (G.affN % 6 === 0) G.q.push({ at: 10.5, n, s: "Как хорошо… Посидим ещё, или пойдём домой? Позови меня, когда захочешь 🏡" });
+    }
+  }
+  for (const a of G.aff) {
+    a.t += dt;
+    const k = smooth(0, 2.6, a.t) * (1 - smooth(a.life - 3.5, a.life, a.t));
+    a.s.material.opacity = k * .95; a.s.position.y += dt * .35;
+    const p = 1 + Math.sin(a.t * 1.3) * .012; a.s.scale.set(98 * p, 28 * p, 1);
+  }
+  for (const a of G.aff) if (a.t >= a.life) { R.scene.remove(a.s); a.s.material.map.dispose(); a.s.material.dispose(); }
+  G.aff = G.aff.filter((a) => a.t < a.life);
+}
+function goraInit() {
+  GORA.act = actAdd({ x: () => (GORA.sitP ? GORA.sitP[0] : 0), y: () => (GORA.spot ? GORA.spot.gy : -99), z: () => (GORA.sitP ? GORA.sitP[1] : 0), r: 3.2, ico: "🧘‍♀️", txt: "Сесть рядом с Людой",
+    ok: () => GORA.on && (GORA.st === "lu" || GORA.st === "here") && !PL.seat, go: () => goraSit() });
+}
+
+/* ══════ 59c_lyubov.js ══════ */
+/* «Люблю» (Андрей 01.12: «чтобы со всеми можно было нажать „люблю“ и сердечки разными способами вылетали объёмно красиво»).
+   Рядом с папой, Людой или Чинком появляется кнопка ❤️ «Люблю» (на компьютере ещё клавиша L). Нажала — девочка прижимает
+   руки к сердцу и «отправляет» его, а сердечки вылетают каждый раз по-новому: фонтан, спираль вокруг, кольцо волной,
+   большое сердце, которое бьётся и рассыпается, дорожка-дуга к тому, кого любишь, и воздушные шарики.
+   Сердечки объёмные (выдавленная фигура со скруглёнными краями), блестят на солнце и сами чуть светятся; в ответ папа и
+   Люда обнимают и говорят ласковое, Чинк прыгает и виляет хвостом. Проверка: __zem.love(). */
+const LOVE = { geo: null, mats: [], pool: [], live: [], mode: -1, cd: 0, tgt: null, n: 0, last: "" };
+const LOVE_MODES = ["fontan", "spiral", "kolco", "bolshoe", "duga", "shariki"];
+const _lv = new THREE.Vector3(), _le = new THREE.Euler(0, 0, 0, "YXZ");
+
+function loveGeo() {
+  const s = new THREE.Shape();
+  s.moveTo(5, 5); s.bezierCurveTo(5, 5, 4, 0, 0, 0); s.bezierCurveTo(-6, 0, -6, 7, -6, 7); s.bezierCurveTo(-6, 11, -3, 15.4, 5, 19);
+  s.bezierCurveTo(12, 15.4, 16, 11, 16, 7); s.bezierCurveTo(16, 7, 16, 0, 10, 0); s.bezierCurveTo(7, 0, 5, 5, 5, 5);
+  const g = new THREE.ExtrudeGeometry(s, { depth: 3.2, bevelEnabled: true, bevelSegments: 4, steps: 1, bevelSize: 2.2, bevelThickness: 2.4, curveSegments: IS_TOUCH ? 8 : 14 });
+  g.center(); g.rotateZ(Math.PI); g.scale(.017, .017, .017); g.computeVertexNormals();
+  return g;
+}
+function loveInit() {
+  LOVE.geo = loveGeo();
+  for (const c of [0xff3b6b, 0xff6f91, 0xe8204f, 0xff8fb1, 0xffb3c7, 0xffc94d]) {
+    const col = new THREE.Color(c);
+    LOVE.mats.push(new THREE.MeshPhysicalMaterial({ color: col, emissive: col.clone().multiplyScalar(.28), roughness: .28, metalness: .05, clearcoat: 1, clearcoatRoughness: .18, sheen: .4, sheenColor: new THREE.Color(0xffd0dc) }));
+  }
+  const b = $("bLove");
+  const go = (e) => { e.preventDefault(); e.stopPropagation(); loveGo(); };
+  b.addEventListener("touchstart", go, { passive: false }); b.addEventListener("mousedown", go);
+  addEventListener("keydown", (e) => { if (e.code === "KeyL" && !UI.dlg && !b.hidden) { e.preventDefault(); loveGo(); } });
+}
+/* кто рядом: папа, Люда, Чинк (ближайший в 4,5 м) */
+function loveWho() {
+  if (!HOME.ready || !HOME.near || UI.dlg || UI.mapOn) return null;
+  const H0 = PLOTS.home, p = PL.pos, L = [];
+  for (const n of HOME.npcs) L.push({ n, dog: false, x: H0.x + n.x, y: (n.trip ? n.trip.gy : H0.y), z: H0.z + n.z, name: n.id === "P" ? "папу" : "Люду" });
+  const d = HOME.dog; if (d && d.M.g.visible) L.push({ n: d, dog: true, x: H0.x + d.x, y: H0.y, z: H0.z + d.z, name: "Чинка" });
+  let best = null, bd = 4.5;
+  for (const o of L) { const r = Math.hypot(o.x - p.x, o.z - p.z); if (r < bd && Math.abs(o.y - p.y) < 2.6) { bd = r; best = o; } }
+  return best;
+}
+function loveHeart(mi, sc) {
+  let m = LOVE.pool.pop();
+  if (!m) { m = new THREE.Mesh(LOVE.geo, LOVE.mats[0]); m.castShadow = false; m.receiveShadow = false; m.frustumCulled = false; R.scene.add(m); }
+  m.material = LOVE.mats[mi == null ? Math.floor(Math.random() * 5) : mi]; m.visible = true; m.scale.setScalar(.001);
+  const h = { m, p: new THREE.Vector3(), v: new THREE.Vector3(), t: 0, d: 0, life: 2.5, s: sc || 1, sp: (Math.random() - .5) * 5, ry: Math.random() * TAU, k: "fall", a: 0, r: 0, y0: 0, ph: Math.random() * TAU };
+  LOVE.live.push(h);
+  return h;
+}
+function loveGo() {
+  const o = loveWho(); if (!o || LOVE.cd > 0) return;
+  LOVE.cd = .7; LOVE.n++;
+  LOVE.mode = (LOVE.mode + 1 + Math.floor(Math.random() * 2)) % LOVE_MODES.length;
+  const k = LOVE_MODES[LOVE.mode]; LOVE.last = k;
+  const me = new THREE.Vector3(PL.pos.x, (PL.seat ? PL.seat.y + .78 : PL.pos.y) + 1.15, PL.pos.z);
+  const it = new THREE.Vector3(o.x, o.y + (o.dog ? .55 : 1.35), o.z);
+  const mid = me.clone().lerp(it, .5);
+  // девочка «отправляет» сердце
+  PL.gest = { k: "love", t: 1.6 }; PL.rot = Math.atan2(o.x - PL.pos.x, o.z - PL.pos.z);
+  domSay(pick(o.dog ? ["Чинк, я тебя люблю! 💕", "Ты мой самый лучший пёсик! 💖"] : o.n.id === "P" ? ["Папа, я тебя люблю! ❤️", "Папочка, люблю тебя! 💖"] : ["Люда, я тебя люблю! 💗", "Люблю тебя, Люда! ❤️"]), 2.4);
+  const R0 = () => (Math.random() - .5);
+  if (k === "fontan") {
+    for (let i = 0; i < 18; i++) { const h = loveHeart(null, .7 + Math.random() * .6); h.p.copy(mid); h.v.set(R0() * 2.6, 4.2 + Math.random() * 2.4, R0() * 2.6); h.d = i * .03; h.life = 2.6; h.k = "fall"; }
+  } else if (k === "spiral") {
+    for (let i = 0; i < 16; i++) { const h = loveHeart(i % 5, .65 + i * .03); h.k = "spiral"; h.c = it.clone(); h.c.y -= o.dog ? .4 : 1.1; h.a = i * .9; h.d = i * .09; h.life = 2.8; }
+  } else if (k === "kolco") {
+    for (let w = 0; w < 2; w++) for (let i = 0; i < 14; i++) { const h = loveHeart((i + w) % 2 ? 0 : 3, .75); h.k = "ring"; h.c = mid.clone(); h.a = i / 14 * TAU + w * .22; h.d = w * .35; h.life = 2.2; }
+  } else if (k === "bolshoe") {
+    const h = loveHeart(2, 3.2); h.k = "big"; h.c = mid.clone(); h.life = 2.3;
+  } else if (k === "duga") {
+    for (let i = 0; i < 12; i++) { const h = loveHeart(i % 3 ? 1 : 0, .6 + Math.random() * .3); h.k = "arc"; h.a0 = me.clone(); h.a1 = it.clone(); h.d = i * .11; h.life = 1.15; h.off = R0() * .5; }
+  } else {
+    for (let i = 0; i < 9; i++) { const h = loveHeart(i % 5, 1 + Math.random() * .5); h.k = "balloon"; h.p.copy(mid).add(_lv.set(R0() * 2.4, -.6 + Math.random() * .4, R0() * 2.4)); h.d = i * .18; h.life = 6; h.v.set(0, .75 + Math.random() * .35, 0); }
+  }
+  // ответ
+  setTimeout(() => {
+    if (o.dog) { const d = o.n; d.happy = 3; say(d.bub, pick(["Гав! 💕", "Тяв-тяв! 💖 *виляет хвостом*", "*лизнул в нос* 💗"]), 2.6); return; }
+    const n = o.n;
+    if (n.act === "sleep" && !n.trip) { npcSpeak(n, "Хрр… и я тебя… люблю… 💤", 3); return; }
+    if (n.sk < .5) n.hug = 2.2;
+    npcEmote(n, { e: "happy", m: "grin" }, 3);
+    npcSpeak(n, pick(n.id === "P" ? ["И я тебя люблю, солнышко! ❤️", "Люблю тебя больше всех на свете! 🤗", "Моя любимая дочка! 💖"] : ["И я тебя люблю, моя хорошая! 💗", "Люблю-люблю! Иди обниму 🤗", "Ты моё солнышко! 💖"]), 3.2);
+  }, 900);
+}
+function loveUpdate(dt, cam) {
+  if (LOVE.cd > 0) LOVE.cd -= dt;
+  // кнопка
+  const o = (LOVE.chk = (LOVE.chk || 0) - dt) < 0 ? (LOVE.chk = .2, loveWho()) : LOVE.o;
+  if (o !== LOVE.o) { LOVE.o = o; const b = $("bLove"); b.hidden = !o; if (o) b.querySelector("span").textContent = "Люблю " + o.name; }
+  if (!LOVE.live.length) return;
+  _le.set(0, Math.atan2(cam.position.x, cam.position.z), 0);
+  for (const h of LOVE.live) {
+    if (h.d > 0) { h.d -= dt; h.m.visible = false; continue; }
+    h.m.visible = true; h.t += dt;
+    const t = h.t, u = t / h.life;
+    let s = h.s * (t < .22 ? smooth(0, .22, t) * 1.15 : 1) * (1 - smooth(h.life - .35, h.life, t));
+    if (h.k === "fall") { h.v.y -= 5.2 * dt; h.v.multiplyScalar(1 - dt * .6); h.p.addScaledVector(h.v, dt); }
+    else if (h.k === "spiral") { const a = h.a + t * 3.4, r = .55 + t * .3; h.p.set(h.c.x + Math.cos(a) * r, h.c.y + t * 1.05, h.c.z + Math.sin(a) * r); }
+    else if (h.k === "ring") { const r = .4 + smooth(0, 1, u) * 3.2; h.p.set(h.c.x + Math.cos(h.a) * r, h.c.y - .4 + u * 1.6 + Math.sin(u * 9 + h.a * 3) * .08, h.c.z + Math.sin(h.a) * r); }
+    else if (h.k === "big") {
+      h.p.set(h.c.x, h.c.y + smooth(0, 1, t / 1.1) * 1.3, h.c.z);
+      const beat = Math.pow(Math.max(0, Math.sin(t * 9)), 6) * .22; s = h.s * smooth(0, .3, t) * (1 + beat);
+      if (t > h.life - .05 && !h.pop) {   // рассыпается на маленькие
+        h.pop = 1;
+        for (let i = 0; i < 14; i++) { const q = loveHeart(null, .55 + Math.random() * .4); q.p.copy(h.p); const a = i / 14 * TAU; q.v.set(Math.cos(a) * 2.6, 1.5 + Math.random() * 2.4, Math.sin(a) * 2.6); q.life = 1.8; }
+      }
+    }
+    else if (h.k === "arc") {
+      const e = smooth(0, 1, u), A = h.a0, B = h.a1;
+      h.p.set(lerp(A.x, B.x, e) + h.off * Math.sin(e * Math.PI), lerp(A.y, B.y, e) + Math.sin(e * Math.PI) * 1.3, lerp(A.z, B.z, e));
+      if (u > .8) s *= 1 + (u - .8) * 2.5;
+    }
+    else if (h.k === "balloon") { h.p.y += h.v.y * dt; h.p.x += Math.sin(t * 1.3 + h.ph) * .25 * dt; h.p.z += Math.cos(t * 1.1 + h.ph) * .25 * dt; }
+    h.m.position.copy(h.p);
+    // смотрит к камере, но качается и поворачивается боком — видно объём
+    const sw = h.k === "balloon" ? Math.sin(t * 1.6 + h.ph) * .25 : h.k === "big" ? Math.sin(t * 2) * .35 : h.ry + t * h.sp * .6;
+    _le.set(h.k === "balloon" ? Math.sin(t * 1.2 + h.ph) * .1 : 0, Math.atan2(cam.position.x - h.p.x, cam.position.z - h.p.z) + (h.k === "fall" || h.k === "ring" ? Math.sin(sw) * .9 : sw), h.k === "fall" ? Math.sin(t * 3 + h.ph) * .3 : 0);
+    h.m.rotation.copy(_le);
+    h.m.scale.setScalar(Math.max(.001, s));
+  }
+  for (const h of LOVE.live) if (h.t >= h.life) { h.m.visible = false; LOVE.pool.push(h.m); }
+  LOVE.live = LOVE.live.filter((h) => h.t < h.life);
+}
+
 /* ══════ 60_player.js ══════ */
 /* Игрок: ходьба с подъёмом на ступеньку сам (удобно с телефона), прыжок, плавание, полёт (двойной прыжок или 🕊️),
    вид из глаз или со стороны — тогда видна девочка из кубиков. */
@@ -5067,7 +6440,8 @@ const PL = { pos: new THREE.Vector3(), vel: new THREE.Vector3(), yaw: 0, pitch: 
   cam: 1, dist: 6.5, walk: 0, eyeLift: 0, avatar: null, parts: null, blob: null, rot: 0, lastPlace: "", moved: 0 };
 const PW = .3, PH = 1.75, EYE = 1.6;
 
-function collides(x, y, z) {
+function collides(x, y, z, noTree) {
+  if (!noTree && treeHit(x, y, z)) return true;           // стволы живых деревьев (48_derevya.js)
   const x0 = Math.floor(x - PW), x1 = Math.floor(x + PW - 1e-4), z0 = Math.floor(z - PW), z1 = Math.floor(z + PW - 1e-4);
   const y0 = Math.floor(y), y1 = Math.floor(y + PH - 1e-4);
   for (let by = y0; by <= y1; by++) for (let bz = z0; bz <= z1; bz++) for (let bx = x0; bx <= x1; bx++) if (SOLID[blockAt(bx, by, bz)]) return true;
@@ -5075,7 +6449,7 @@ function collides(x, y, z) {
 }
 function surfaceY(x, z) {                              // где встать: верх земли/воды, над деревьями и домами
   let y = Math.max(groundAt(x + .5, z + .5), wAt(x, z));
-  for (let i = 0; i < 40 && collides(x, y, z); i++) y++;
+  for (let i = 0; i < 40 && collides(x, y, z, true); i++) y++;
   return y;
 }
 function placePlayer(x, z, yaw) {
@@ -5109,7 +6483,7 @@ function playerUpdate(dt, inp) {
   const p = PL.pos, v = PL.vel;
   if (PL.seat) {                                          // сидит за столом или на диване: джойстик или прыжок — встать
     if (Math.hypot(inp.mx, inp.mz) > .35 || inp.jumpHit) standUp();
-    else { v.set(0, 0, 0); p.set(PL.seat.x, PLOTS.home.y, PL.seat.z); PL.rot = PL.seat.rot; PL.onGround = true; PL.swim = false; return; }
+    else { v.set(0, 0, 0); p.set(PL.seat.x, PL.seat.gy == null ? PLOTS.home.y : PL.seat.gy, PL.seat.z); PL.rot = PL.seat.rot; PL.onGround = true; PL.swim = false; return; }
   }
   const fx = -Math.sin(PL.yaw), fz = -Math.cos(PL.yaw), rx = Math.cos(PL.yaw), rz = -Math.sin(PL.yaw);
   const mag = Math.min(1, Math.hypot(inp.mx, inp.mz));
@@ -5160,7 +6534,7 @@ function playerUpdate(dt, inp) {
     }
     const dy = v.y * sdt;
     p.y += dy;
-    if (collides(p.x, p.y, p.z)) {
+    if (collides(p.x, p.y, p.z, true)) {
       if (dy < 0) { p.y = Math.floor(p.y) + 1; ground = true; } else p.y = Math.ceil(p.y + PH) - PH - .001;
       v.y = 0;
     }
@@ -5567,6 +6941,12 @@ function rigUpdate(dt, st) {
       rigAim(R, sd + "Arm", .25 * s, -.85, .45, wsi); rigAim(R, sd + "ForeArm", .12 * s, -.25, 1, wsi);
     }
     if (seat && seat.key === "swing") { rigAim(R, "LeftArm", .2, .55, .15, wsi); rigAim(R, "RightArm", -.2, .55, .15, wsi); rigAim(R, "LeftForeArm", .05, 1, 0, wsi); rigAim(R, "RightForeArm", -.05, 1, 0, wsi); }
+    if (seat && seat.act === "med") {   // медитирует на горе: ноги скрещены, руки на коленях (59b_gora.js)
+      for (const [sd, s] of [["Left", 1], ["Right", -1]]) {
+        rigAim(R, sd + "UpLeg", .78 * s, -.12, .62, wsi); rigAim(R, sd + "Leg", -.88 * s, -.1, .42, wsi); rigAim(R, sd + "Foot", -.6 * s, -.3, .5, wsi * .6);
+        rigAim(R, sd + "Arm", .3 * s, -.9, .3, wsi); rigAim(R, sd + "ForeArm", .45 * s, -.45, .75, wsi);
+      }
+    }
     if (seat && seat.act === "eat") { const c = (t % 3.4) / 3.4, k = c < .3 ? Math.sin(c / .3 * Math.PI) : 0; rigAim(R, "RightArm", -.15, -.5 + k * .3, .8, wsi); rigAim(R, "RightForeArm", -.25 * (1 - k), .2 + k * .9, 1 - k * .5, wsi); }
   }
   const wl = ww.lie;
@@ -5581,6 +6961,7 @@ function rigUpdate(dt, st) {
     if (G.k === "wave") { rigAim(R, "RightArm", -.5, .85, .15, k); rigAim(R, "RightForeArm", -.15 + s * .45, 1, .15, k); }
     else if (G.k === "hi5") { rigAim(R, "RightArm", -.3, .55, .8, k); rigAim(R, "RightForeArm", -.15, .95, .35, k); }
     else if (G.k === "clap") { const c = Math.abs(Math.sin(t * 8)); for (const [sd, sg] of [["Left", 1], ["Right", -1]]) { rigAim(R, sd + "Arm", .4 * sg, -.2, .9, k); rigAim(R, sd + "ForeArm", (-.55 + c * .5) * sg, .15, .85, k); } }
+    else if (G.k === "love") { const o = smooth(.55, 1.1, 1.6 - G.t); for (const [sd, sg] of [["Left", 1], ["Right", -1]]) { rigAim(R, sd + "Arm", (.35 + o * .25) * sg, -.15 + o * .55, .9, k); rigAim(R, sd + "ForeArm", (-.7 + o * 1.1) * sg, .35 + o * .2, .6, k); } }   // руки к сердцу — и от сердца к тебе (59c_lyubov.js)
     else if (G.k === "dance") {
       for (const [sd, sg, o] of [["Left", 1, 0], ["Right", -1, Math.PI]]) { rigAim(R, sd + "Arm", .45 * sg, .85, .1, k); rigAim(R, sd + "ForeArm", (.3 + Math.sin(t * 6 + o) * .45) * sg, .9, .1, k); }
       rigRot(R, "Hips", 0, Math.sin(t * 4.4) * .35, Math.sin(t * 6) * .12, k); rigRot(R, "Spine1", 0, -Math.sin(t * 4.4) * .25, -Math.sin(t * 6) * .15, k);
@@ -6084,7 +7465,7 @@ const QL = [
 function applyQ(q) {
   R.q = q; const L = QL[q];
   U.uBump.value = q ? 1 : 0;                              // рельеф кубиков — на среднем и высоком
-  CH.R = L.R; GR.R = L.gr;
+  CH.R = L.R; GR.R = L.gr; treesQ(q);
   R.dpr = Math.min(devicePixelRatio || 1, L.dpr);
   R.r.setPixelRatio(R.dpr); R.r.setSize(innerWidth, innerHeight, false);
   postSize(Z.noPost ? 0 : L.pp);                          // сияние, лучи, блики (88_post)
@@ -6142,8 +7523,8 @@ async function boot() {
     const cam = R.cam = new THREE.PerspectiveCamera(IS_TOUCH ? 72 : 70, innerWidth / innerHeight, .12, 7000);
     const sv = Save.load();
     const lowQ = IS_TOUCH;
-    skyInit(scene, lowQ); chunksInit(scene); farInit(scene); oceanInit(scene, lowQ); whalesInit(scene, lowQ); weatherInit(scene); grassInit(scene); avatarInit(scene);
-    puzzlesInit(); familyInit(); actInit();                  // загадки, дом и семья, кнопка действия (56–59)
+    skyInit(scene, lowQ); chunksInit(scene); farInit(scene); oceanInit(scene, lowQ); whalesInit(scene, lowQ); weatherInit(scene); grassInit(scene); avatarInit(scene); treesInit(scene);
+    puzzlesInit(); familyInit(); goraInit(); loveInit(); actInit();                  // загадки, дом и семья, кнопка действия (56–59)
     R.q = R.qMax = IS_TOUCH ? 1 : 2;
     if (sv.q != null && sv.q <= R.qMax) R.q = sv.q;
     applyQ(R.q);
@@ -6174,6 +7555,7 @@ async function boot() {
     grassUpdate(PL.pos.x, PL.pos.z, 1e9);
     loadStage("Почти готово…", .96); await nextFrame();
     skyUpdate(0, PL.pos); shadowPlace(); SKY.shDirty = false; cameraUpdate(cam, 0);
+    loadStage("Сажаю деревья…", .9); await treesBoot(cam);   // живые деревья (48_derevya.js)
     r.shadowMap.needsUpdate = true;
     try { r.compile(scene, cam); } catch (e) {}
     addEventListener("resize", () => { cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); r.setSize(innerWidth, innerHeight, false); postSize(); });
@@ -6204,7 +7586,7 @@ function frame(now) {
   if (under) { U.uFogCol.value.setRGB(.03, .16, .22).multiplyScalar(U.uAmb.value); U.uFogDen.value = .05; U.uFogH.value = 0; U.uHaze.value = 0; }
   weatherUpdate(dt, cam.position, R.dpr);
   oceanUpdate(dt, cam); whalesUpdate(dt, cam);                // живое море и киты (25_mat, 47_kity)
-  puzzlesUpdate(dt); familyUpdate(dt, cam); actUpdate(dt); bubblesUpdate(dt, cam);
+  puzzlesUpdate(dt); familyUpdate(dt, cam); goraUpdate(dt); loveUpdate(dt, cam); actUpdate(dt); bubblesUpdate(dt, cam);
   U.uPlayer.value.copy(PL.pos);
   const tU = performance.now();
   const busy = chunksUpdate(PL.pos.x, PL.pos.z, IS_TOUCH ? 7 : 10, PL.yaw);
@@ -6212,6 +7594,7 @@ function frame(now) {
   if (farUpdate(PL.pos.x, PL.pos.z, R.scene)) R.ft.length = 0;
   const tF = performance.now();
   grassUpdate(PL.pos.x, PL.pos.z, IS_TOUCH ? 3 : 5);
+  treesUpdate(cam, dt);
   if (DEV || Z.prof) { const g = performance.now(); (Z.pc = Z.pc || []).push([tC - tU, tF - tC, g - tF]); if (Z.pc.length > 600) Z.pc.shift(); }
   { const u = performance.now() - tU; R.ut.push(u); if (R.ut.length > 600) R.ut.shift(); }
   // тени перерисовываются только когда надо (переезд тени, сдвиг солнца, новые куски рядом) и не чаще раза в 0,25 с —
@@ -6219,7 +7602,7 @@ function frame(now) {
   R.shT += dt;
   if ((SKY.shDirty || (CH.dirtyShadow && SKY.sun.castShadow)) && R.shT > .25) {
     shadowPlace(); SKY.shDirty = false; CH.dirtyShadow = false; R.shT = 0;
-    if (SKY.sun.castShadow) { r.shadowMap.needsUpdate = true; R.shN++; }
+    if (SKY.sun.castShadow) { treesShadow(); r.shadowMap.needsUpdate = true; R.shN++; }
   }
   postRender(r, R.scene, cam);
   // качество: долго медленно — проще; долго быстро — обратно, но не выше начального
@@ -6240,7 +7623,7 @@ function frame(now) {
 
 /* проверочный вход: для снимков и отладки */
 Object.assign(Z, {
-  PL, IN, MAP, SKY, CH, R, U, PP,
+  PL, IN, MAP, SKY, CH, R, U, PP, DV,
   fam: { FAM, HOME, PZ, PLOTS, talk(id) { const n = HOME.npcs.find((q) => q.id === id); n.talk = false; talkTo(n); return dlgState(); },
     pick(i) { const b = document.querySelectorAll("#dlg .dopt")[i]; if (!b) return null; b.click(); return dlgState(); }, dlg: () => dlgState(),
     acts: () => HOME.npcs.map((n) => n.id + ":" + n.act + ":" + n.mode + ":" + n.x.toFixed(1) + "," + n.z.toFixed(1)), dog: () => HOME.dog.mode,
@@ -6254,6 +7637,29 @@ Object.assign(Z, {
   tp(x, z, yaw) { teleport(x, z, yaw == null ? PL.yaw : yaw); return [PL.pos.x, PL.pos.y, PL.pos.z]; },
   look(yaw, pitch, dist) { PL.yaw = yaw; PL.pitch = pitch == null ? PL.pitch : pitch; if (dist != null) { PL.cam = dist > 0 ? 1 : 0; if (dist > 0) PL.dist = dist; } uiSync(); },
   kity: (cmd, a, d) => kitDebug(cmd, a, d),
+  dv: () => ({ tpl: DV.tpl.size, vis: DV.vis, genMs: Math.round(DV.genMs), nGen: DV.nGen, want: DV.want.size + (DV.job ? 1 : 0), maxStep: Math.round(DV.maxStep || 0), chunks: DV.chunks.size,
+    trees: [...DV.chunks.values()].reduce((a, L) => a + L.length, 0), leaves: [...DV.tpl.values()].map((o) => o.key + o.vi + ":" + o.nLeaf + "/" + o.nB) }),
+  dvProf(key, vi) {   // замер роста одного образца: ветки, корни, трубки, тень, кора, листья
+    const r = {}, t = (n, f) => { const a = performance.now(), v = f(); r[n] = +(performance.now() - a).toFixed(1); return v; };
+    const S = DSP[key], T = { key, S, H: lerp(S.H[0], S.H[1], .5), B: [], L: [], rnd: drng(vi * 7919 + 1) };
+    t("vetki", () => (S.f === "c" ? dvConifer(T) : dvBroad(T))); t("korni", () => dvRoots(T)); t("truby", () => dvPipe(T)); t("ten", () => dvShade(T));
+    for (let l = 0; l < 3; l++) { r["vk" + l] = t("kora" + l, () => dvBarkGeo(T, l)).attributes.position.count; r["vl" + l] = t("list" + l, () => dvLeafGeo(T, l)).attributes.position.count; }
+    const rs = T.B.map((b) => b.r[0]); r.tw = [.004, .008, .015, .03].map((q) => rs.filter((v) => v < q).length);
+    r.nB = T.B.length; r.nL = T.L.length; return r;
+  },
+  gora(cmd) {   // поход на гору: проверка
+    const G = GORA, L = HOME.npcs[1];
+    if (cmd === "find") return goraFind();
+    if (cmd === "gy") { const H0 = PLOTS.home; return groundAt(H0.x + L.x, H0.z + L.z); }
+    if (cmd === "start") { const ok = goraStart(L); if (ok) { dlgClose(); goraGo(); } return ok; }
+    if (cmd === "skip") { const [x, z] = G.route[G.route.length - 1], H0 = PLOTS.home; L.x = x - H0.x; L.z = z - H0.z; G.ri = G.route.length; goraArrive(L); teleport(G.sitP[0] - G.spot.ca * 2, G.sitP[1] - G.spot.sa * 2); return 1; }
+    if (cmd === "sit") { goraSit(); return 1; }
+    if (cmd === "aff") { G.affT = 0; return G.affN; }
+    if (cmd === "home") { goraEnd(); return 1; }
+    return { on: G.on, st: G.st, ri: G.ri, n: G.route.length, aff: G.aff.length, affN: G.affN, spot: G.spot && [Math.round(G.spot.x), Math.round(G.spot.z), +G.spot.h.toFixed(1), G.spot.R],
+      lu: G.n ? [+(PLOTS.home.x + G.n.x).toFixed(1), +(PLOTS.home.z + G.n.z).toFixed(1), +(G.n.trip ? G.n.trip.gy : 0).toFixed(1)] : null, seat: PL.seat && PL.seat.key, lastSay: G.n && G.n.bub.txt };
+  },
+  love(go) { if (go) { LOVE.cd = 0; loveGo(); } const o = loveWho(); return { who: o && o.name, btn: !$("bLove").hidden, live: LOVE.live.length, mode: LOVE.last, n: LOVE.n }; },
   fly(on, dy) { setFly(!!on); if (dy) PL.pos.y += dy; },
   build() {
     let n = 0; while (chunksUpdate(PL.pos.x, PL.pos.z, 1e9, PL.yaw, true) > 0 && n++ < 20);
