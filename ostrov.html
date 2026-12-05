@@ -14,7 +14,7 @@
 <meta name="format-detection" content="telephone=no,date=no,address=no">
 <link rel="icon" href="assets/ic192.webp" type="image/webp">
 <link rel="modulepreload" href="assets/mir/three.module.min.js">
-<!-- «Звёздный остров» — мир из кубиков сайта «Мой космос». Сборка 20261130-2054. Вход — тот же, что на основной странице:
+<!-- «Звёздный остров» — мир из кубиков сайта «Мой космос». Сборка 20261205-1739. Вход — тот же, что на основной странице:
      ключ лежит в памяти устройства; нет ключа — сразу на основную страницу. -->
 <script>try{if(!localStorage.getItem("doch.k"))location.replace("./")}catch(e){location.replace("./")}</script>
 <style>
@@ -196,7 +196,7 @@ const damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));      // п�
 const smooth = t => t * t * (3 - 2 * t);
 const TAU = Math.PI * 2;
 const angDiff = (a, b) => { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; };
-const BUILD = "20261130-2054";
+const BUILD = "20261205-1739";
 const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
 
 /* память устройства: не падает в приватном режиме и при переполнении */
@@ -528,6 +528,29 @@ const Tex = (() => {
   tile("fern", 55, (x, y) => { const top = 4 + Math.abs(x - 7.5) * .6; return y >= top && ((x + y) % 3 !== 0 || y > 12) ? mix(hx("#ffb040"), hx("#c0501e"), (y - top) / 12) : T0; });
   tile("mush", 56, (x, y) => { const cap = y >= 4 && y <= 8 && Math.abs(x - 7.5) < (y - 2.5) * 1.15; if (cap) return (x * 3 + y * 5) % 7 === 0 ? hx("#ffffff") : hx("#e2333a"); return y > 8 && y < 15 && x > 5 && x < 10 ? hx("#f2e8d2") : T0; });
   tile("glowM", 57, (x, y) => { const cap = y >= 5 && y <= 8 && Math.abs(x - 7.5) < (y - 3.5) * 1.3; if (cap) return hx("#7ff0ff"); return y > 8 && y < 15 && (x === 7 || x === 8) ? hx("#d6fbff") : T0; });
+  /* Остров Сакуры (05.12): сакура, бамбук, красный лак ворот-тории, бумага сёдзи, черепица, рисовые поля, белый гравий сада */
+  const SK1 = hx("#f4b3cb"), SK2 = hx("#ffd9e8"), SK3 = hx("#dd7fa6");
+  tile("sakura", 60, (x, y, r) => { const v = r(); return v < .15 ? SK3 : v > .85 ? hx("#fff2f7") : noisy(SK1, .05, r); });
+  tile("sakura2", 61, (x, y, r) => { const v = r(); return v < .12 ? SK1 : v > .82 ? hx("#ffffff") : noisy(SK2, .03, r); });
+  const SB = hx("#4b3236");
+  tile("sakBark", 62, (x, y, r) => (y % 5 === 2 && (x + y) % 7 < 4) ? hx("#7d5f62") : x % 6 === 0 ? sh(SB, .72) : noisy(SB, .08, r));
+  const BM = hx("#86b443");
+  tile("bamboo", 63, (x, y, r) => y % 8 === 0 ? hx("#5b7d28") : y % 8 === 1 ? hx("#b4d86c") : (x === 3 || x === 4) ? sh(BM, 1.14) : x > 12 ? sh(BM, .78) : noisy(BM, .04, r));
+  tile("bambooL", 64, (x, y, r) => { const v = r(); return v < .18 ? hx("#3f6e2a") : v > .86 ? hx("#a6d36a") : (x + y * 3) % 7 === 0 ? hx("#7fb84e") : noisy(hx("#5c9638"), .07, r); });
+  tile("redl", 65, (x, y, r) => y % 8 === 7 ? hx("#a82e22") : noisy(hx("#dc4a2e"), .04, r));
+  tile("kuro", 66, (x, y, r) => y % 8 === 0 ? hx("#45403f") : noisy(hx("#26232a"), .06, r));
+  tile("shoji", 67, (x, y) => (x === 0 || x === 15 || y === 0 || y === 15) ? hx("#4a3222") : (x % 5 === 0 || y % 4 === 0) ? hx("#6b4a30") : mix(hx("#fff7e4"), hx("#ffe2a8"), y / 22));
+  const KW = hx("#4f5866");
+  tile("kawara", 68, (x, y, r) => y % 4 === 3 ? sh(KW, .6) : (x % 4 === 0) ? sh(KW, .78) : (x % 4 === 2 && y % 4 === 0) ? sh(KW, 1.25) : noisy(KW, .05, r));
+  const DW = hx("#5a3b28");
+  tile("dwood", 69, (x, y, r) => x % 4 === 3 ? sh(DW, .66) : (y * 3 + x) % 13 === 0 ? sh(DW, .8) : noisy(DW, .05, r));
+  tile("mud", 70, (x, y, r) => { const v = r(); return v < .08 ? hx("#5f7d3a") : v < .2 ? hx("#4d3a28") : noisy(hx("#6a5137"), .07, r); });
+  tile("gravel", 71, (x, y, r) => (y % 4 === 1) ? hx("#bdb5a3") : (y % 4 === 2) ? hx("#ece7da") : r() < .1 ? hx("#a8a090") : noisy(hx("#dcd6c7"), .03, r));
+  tile("toro", 72, (x, y, r) => (x < 3 || x > 12 || y < 3 || y > 12) ? (noise2(x * .5, y * .5, 7) < .3 ? hx("#6f7068") : noisy(hx("#9a9a90"), .06, r)) : mix(hx("#fff1c0"), hx("#ffae45"), Math.hypot(x - 7.5, y - 7.5) / 6.5));
+  tile("petal", 73, (x, y, r) => { const v = r(); return v < .1 ? SK1 : v < .15 ? SK2 : v < .25 ? G3 : v > .9 ? G2 : noisy(G1, .07, r); });
+  tile("bronze", 74, (x, y, r) => r() < .14 ? hx("#5c8f76") : y % 5 === 0 ? hx("#6b4f22") : noisy(hx("#9a7632"), .07, r));
+  tile("rice", 75, (x, y) => { const c = [1, 3, 4, 6, 9, 11, 12, 14]; if (!c.includes(x)) return T0; const top = 2 + (x * 5) % 5; if (y < top) return T0; return y < top + 2 ? hx("#c8e27a") : mix(hx("#8cc84a"), hx("#4c8a2c"), (y - top) / (16 - top)); });
+  tile("iris", 76, (x, y) => { const d = Math.hypot(x - 7.5, y - 4.5); if (d < 1.1) return hx("#ffd84a"); if (d < 3.6 && Math.abs(x - 7.5) + Math.abs(y - 4.5) * .6 < 3.6) return d < 2.2 ? hx("#7a54d8") : hx("#a483f0"); if ((x === 7 || x === 8) && y > 6) return hx("#3f8a2f"); if ((x === 4 && y > 8) || (x === 11 && y > 9)) return hx("#4f9a35"); return T0; });
   g.putImageData(img, 0, 0);
   const tex = new THREE.CanvasTexture(cv);
   tex.magFilter = THREE.NearestFilter; tex.minFilter = THREE.NearestMipmapLinearFilter; tex.generateMipmaps = true;
@@ -544,8 +567,9 @@ const Tex = (() => {
 /* Остров: каждый раз один и тот же (зерно постоянное). 128×128 клеток, высота 64.
    Горы со снегом на северо-востоке, под ними уступ с водопадом и пещерой, осенний лес на северо-западе, деревня на юго-западе,
    Звёздный круг на холме в середине, маяк на островке за водой. Всё — кубики; ходить можно везде, куда можно запрыгнуть. */
-const N = 128, HY = 64, WL = 11;
-const B = new Uint8Array(N * N * HY), HM = new Int16Array(N * N);
+/* 05.12: мир расширен на восток (NX = 160): за проливом — Остров Сакуры (22_sakura.js). Звёздный остров — по-прежнему клетки x < 128. */
+const N = 128, NX = 160, NZ = 128, HY = 64, WL = 11;
+const B = new Uint8Array(NX * NZ * HY), HM = new Int16Array(NX * NZ);
 const AIR = 0, GRASS = 1, DIRT = 2, STONE = 3, SAND = 4, SNOW = 5, LOG = 6, LEAFG = 7, LEAFR = 8, LEAFO = 9, LEAFY = 10, PINE = 11, PLANK = 12, ROOF = 13,
   COBBLE = 14, PATH = 15, WINDOW = 16, LANTERN = 17, WATER = 18, RUNE = 19, DARK = 20, AUTUMN = 21, PUMPKIN = 22, MOSSY = 23, BIRCH = 24, HAY = 25,
   WHITE = 26, REDW = 27, CRYSTAL = 28, BRICK = 29;
@@ -558,8 +582,8 @@ defB(LANTERN, "lantern", "lantern", "lantern", { em: true }); defB(RUNE, "rune",
 defB(AUTUMN, "autumn", "autumnS", "dirt"); defB(PUMPKIN, "pumpkinT", "pumpkin"); defB(MOSSY, "mossy"); defB(BIRCH, "logT", "birch");
 defB(HAY, "hayT", "hay"); defB(WHITE, "white"); defB(REDW, "redw"); defB(CRYSTAL, "crystal", "crystal", "crystal", { em: true }); defB(BRICK, "brick");
 
-const bi = (x, y, z) => (y * N + z) * N + x;
-const inW = (x, y, z) => x >= 0 && x < N && z >= 0 && z < N && y >= 0 && y < HY;
+const bi = (x, y, z) => (y * NZ + z) * NX + x;
+const inW = (x, y, z) => x >= 0 && x < NX && z >= 0 && z < NZ && y >= 0 && y < HY;
 const getB = (x, y, z) => inW(x, y, z) ? B[bi(x, y, z)] : (y < 0 ? STONE : AIR);
 const setB = (x, y, z, v) => { if (inW(x, y, z)) B[bi(x, y, z)] = v; };
 const isSolid = v => v !== AIR && v !== WATER;
@@ -574,11 +598,11 @@ const World = (() => {
   function fbm(x, z, seed) { let a = 0, amp = 1, f = 1, s = 0; for (let o = 0; o < 4; o++) { a += noise2(x * f, z * f, seed + o * 17) * amp; s += amp; amp *= .5; f *= 2.03; } return a / s; }
   const V = { x: 38, z: 84 }, A = { x: 58, z: 50 }, F = { x: 30, z: 40 }, I = { x: 113, z: 108 }, MT = { x: 92, z: 34 };
   Object.assign(PLACES, { village: V, altar: A, forest: F, islet: I, mountain: MT });
-  const H = new Float32Array(N * N), prot = new Uint8Array(N * N);
-  const hi = (x, z) => z * N + x;
+  const H = new Float32Array(NX * NZ), prot = new Uint8Array(NX * NZ);
+  const hi = (x, z) => z * NX + x;
 
   function heights() {
-    for (let z = 0; z < N; z++) for (let x = 0; x < N; x++) {
+    for (let z = 0; z < NZ; z++) for (let x = 0; x < NX; x++) {
       const dx = (x - 64) / 57, dz = (z - 64) / 57, warp = (fbm(x * .03, z * .03, 3) - .5) * .5, d = Math.hypot(dx, dz) + warp;
       const mask = sm((1 - d) / .36);
       const hills = fbm(x * .05, z * .05, 11) * 9 - 2;
@@ -599,15 +623,15 @@ const World = (() => {
       H[hi(x, z)] = clamp(h, 1, 58);
     }
     // склоны не круче двух кубиков на клетку: на любую гору можно забраться прыжками (кроме обрыва у водопада)
-    for (let pass = 0; pass < 8; pass++) for (let z = 0; z < N; z++) for (let x = 0; x < N; x++) {
+    for (let pass = 0; pass < 8; pass++) for (let z = 0; z < NZ; z++) for (let x = 0; x < N; x++) {
       const k = hi(x, z); if (prot[k]) continue;
-      let mn = 99; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const xx = x + a, zz = z + b; if (xx >= 0 && xx < N && zz >= 0 && zz < N) mn = Math.min(mn, Math.round(H[hi(xx, zz)])); }
+      let mn = 99; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const xx = x + a, zz = z + b; if (xx >= 0 && xx < N && zz >= 0 && zz < NZ) mn = Math.min(mn, Math.round(H[hi(xx, zz)])); }
       if (Math.round(H[k]) > mn + 2) H[k] = mn + 2;
     }
   }
   const inForest = (x, z) => Math.hypot(x - F.x, z - F.z) + (noise2(x * .1, z * .1, 41) - .5) * 10 < 24;
   function columns() {
-    for (let z = 0; z < N; z++) for (let x = 0; x < N; x++) {
+    for (let z = 0; z < NZ; z++) for (let x = 0; x < NX; x++) {
       const h = Math.round(H[hi(x, z)]); HM[hi(x, z)] = h;
       let top = GRASS;
       if (h <= WL + 1) top = SAND;
@@ -777,9 +801,10 @@ const World = (() => {
   function plants() {
     const r = rng(2026);
     bigMaple();
-    for (let z = 2; z < N - 2; z++) for (let x = 2; x < N - 2; x++) {
+    for (let z = 2; z < NZ - 2; z++) for (let x = 2; x < N - 2; x++) {             // только Звёздный остров: у Сакуры свои деревья
       const h = HM[hi(x, z)], top = getB(x, h, z), dv = Math.hypot(x - V.x, z - V.z), da = Math.hypot(x - A.x, z - A.z), df = Math.hypot(x - F.x, z - F.z);
       if (h <= WL + 1 || dv < 20 || da < 8 || getB(x, h + 1, z) !== AIR) continue;
+      if (JP.own(x, z)) continue;                                                    // клетки Острова Сакуры — его деревья свои
       if (x >= 76 && x <= 90 && z >= 38 && z <= 64) continue;                       // у ручья и водопада деревья не мешают
       if (Math.hypot(x - I.x, z - I.z) < 8) continue;
       const v = r();
@@ -794,17 +819,298 @@ const World = (() => {
     for (let i = DECOR.length - 1; i >= 0; i--) { const d = DECOR[i]; if (getB(d[0], d[1], d[2]) !== AIR) DECOR.splice(i, 1); }
   }
   function peak() {
-    let best = null; for (let z = 0; z < N; z++) for (let x = 0; x < N; x++) { const h = HM[hi(x, z)]; if (!best || h > best.h) best = { x, z, h }; }
+    let best = null; for (let z = 0; z < NZ; z++) for (let x = 0; x < N; x++) { const h = HM[hi(x, z)]; if (!best || h > best.h) best = { x, z, h }; }
     let y = best.h; while (getB(best.x, y + 1, best.z) !== AIR) y++;
     PLACES.peak = { x: best.x + .5, y: y + 1, z: best.z + .5 };
   }
   function topAt(x, z) { x = Math.floor(x); z = Math.floor(z); for (let y = HY - 1; y >= 0; y--) { const v = getB(x, y, z); if (isSolid(v)) return y + 1; } return 0; }
 
   function build() {
-    heights(); columns(); waterfall(); village(); altar(); islet(); plants(); peak();
+    heights(); JP.heights(H, prot, hi); columns(); waterfall(); village(); altar(); islet(); plants(); peak(); JP.build(hi);
     PLACES.start = { x: V.x + 4.5, y: 0, z: V.z - 5.5 }; PLACES.start.y = topAt(PLACES.start.x, PLACES.start.z);
   }
   return { build, topAt };
+})();
+
+/* ══════ 22_sakura.js ══════ */
+/* Остров Сакуры (05.12.2026, Андрей: «рядом ещё один остров в японском стиле с сакурой, природой, рисовыми полями»).
+   Соседний остров к востоку от Звёздного, за проливом. Площадь суши — не больше 1/7 суши Звёздного острова: размер подбирается
+   при постройке по счёту клеток (JP.st — сколько вышло, JP.stat() — проверка по готовому миру).
+   Что внутри: красный мост с восточного берега Звёздного, большие ворота-тории в воде, чайный домик у пруда с карпами,
+   сад камней, бамбуковая роща с тропой, рисовые террасы на юге, храм на холме с коридором из ториев, старая сакура.
+   Кубики те же по размеру и свету (один мир), но набор и места свои — Звёздный остров не повторяется. */
+const SAKURA = 30, SAKURA2 = 31, SAKBARK = 32, BAMBOO = 33, BAMBOOL = 34, REDL = 35, KURO = 36, SHOJI = 37, KAWARA = 38, DWOOD = 39,
+  MUD = 40, GRAVEL = 41, TORO = 42, PETAL = 43, BRONZE = 44;
+defB(SAKURA, "sakura"); defB(SAKURA2, "sakura2"); defB(SAKBARK, "logT", "sakBark"); defB(BAMBOO, "bamboo"); defB(BAMBOOL, "bambooL");
+defB(REDL, "redl"); defB(KURO, "kuro"); defB(SHOJI, "shoji", "shoji", "shoji", { em: true }); defB(KAWARA, "kawara"); defB(DWOOD, "dwood");
+defB(MUD, "mud", "dirt", "dirt"); defB(GRAVEL, "gravel", "stone", "stone"); defB(TORO, "stone", "toro", "stone", { em: true });
+defB(PETAL, "petal", "grassS", "dirt"); defB(BRONZE, "bronze");
+
+const JP = (() => {
+  const C = { x: 136, z: 66 };                 // пролив до Звёздного ~12 клеток: остров видно с берега
+  const st = { R: 19, s: 1, area: 0, mainArea: 0, target: 0 };
+  const sm = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
+  let H, prot, hi;
+  const L = new Int16Array(NX * NZ);       // уровень чека рисового поля (0 — не поле)
+  const OWN = new Uint8Array(NX * NZ);     // 1 — клетка Острова Сакуры (суша и мелководье вокруг): Звёздный здесь ничего не сажает
+  const T = new Uint8Array(NX * NZ);       // 1 поле, 2 межа, 3 пруд, 4 сад камней, 5 площадка чайного домика, 6 храм и лестница
+  /* форма острова: неровный круг, радиус R; d < 1 — суша */
+  function dOf(x, z, R) {
+    const dx = x - C.x, dz = (z - C.z) * 1.1, a = Math.atan2(dz, dx);
+    const k = 1 + (noise2(Math.cos(a) * 1.6 + 7, Math.sin(a) * 1.6 + 7, 63) - .5) * .34 + Math.sin(a * 3 + 1) * .05;
+    return Math.hypot(dx, dz) / (R * k);
+  }
+  const P = (u, v) => ({ x: Math.round(C.x + u * st.s), z: Math.round(C.z + v * st.s) });
+  const box = R => { const e = Math.ceil(R * 1.4) + 8; return [Math.max(0, C.x - e), Math.min(NX - 1, C.x + e), Math.max(0, C.z - e), Math.min(NZ - 1, C.z + e)]; };
+  let S, PO, G0, G1, TH, ZA;                // храм, пруд, сад камней, чайный домик, низ лестницы
+
+  /* высоты: сначала размер (1/7), потом рельеф по зонам */
+  function heights(H_, prot_, hi_) {
+    H = H_; prot = prot_; hi = hi_;
+    let m = 0; for (let z = 0; z < NZ; z++) for (let x = 0; x < NX; x++) if (Math.round(H[hi(x, z)]) > WL) m++;     // пока только Звёздный
+    st.mainArea = m; st.target = Math.floor(m / 7);
+    const count = R => { let n = 0; const [x0, x1, z0, z1] = box(R); for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) if (dOf(x, z, R) < 1) n++; return n; };
+    let lo = 6, up = 26; for (let i = 0; i < 24; i++) { const mid = (lo + up) / 2; if (count(mid) <= st.target) lo = mid; else up = mid; }
+    st.R = lo; st.s = lo / 19; st.area = count(lo);
+    const R = st.R, s = st.s;
+    S = P(8, -10); PO = { ...P(-6, 5), rx: 4 * s, rz: 2.8 * s }; G0 = P(-1, -4); G1 = P(5, 1); TH = P(-14, -1);
+    ZA = S.z + Math.round(3.5 * s) + 1;
+    const [x0, x1, z0, z1] = box(R);
+    for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) {
+      const k = hi(x, z), d = dOf(x, z, R);
+      if (d < 1.5) OWN[k] = 1;
+      if (d >= 1) { H[k] = Math.max(H[k], lerp(WL - 1, 3, sm((d - 1) / .5))); continue; }      // мелководье вокруг: песок уходит вглубь
+      const inl = (1 - d) * R, u = (x - C.x) / s, v = (z - C.z) / s;
+      let h = 12 + Math.min(3, Math.floor(inl * .8));                                        // пляж → плато на высоте 15
+      h += Math.round((noise2(x * .2, z * .2, 71) - .5) * 1.2 * sm((inl - 4) / 3));
+      h = Math.min(h, 16);
+      const ds = Math.hypot(x - S.x, z - S.z), hh = 21 - Math.max(0, ds - 3.5 * s) * 1.15;     // холм храма
+      if (hh > h) h = Math.round(hh);
+      if (ds <= 3.5 * s + .3) { h = 21; T[k] = 6; prot[k] = 1; }
+      // рисовые террасы на юге: чеки идут вдоль берега, ступенями по 3 клетки
+      if (inl >= 1.2 && ((v >= 5 && u >= 0) || (v >= 9 && u >= -9)) && T[k] !== 6) {
+        const lv = Math.min(15, 12 + Math.floor((inl - 1.2) / 2.6));
+        L[k] = lv; h = lv; prot[k] = 1;
+      }
+      // пруд с карпами
+      const ep = ((x - PO.x) / PO.rx) ** 2 + ((z - PO.z) / PO.rz) ** 2;
+      if (ep < 1) { h = 13; T[k] = 3; prot[k] = 1; L[k] = 0; }
+      else if (ep < 1.6 && h < 15 && !L[k]) h = 15;
+      if (x >= G0.x && x <= G1.x && z >= G0.z && z <= G1.z) { h = 15; T[k] = 4; prot[k] = 1; L[k] = 0; }            // сад камней
+      if (x >= TH.x - 1 && x <= TH.x + 6 && z >= TH.z - 1 && z <= TH.z + 5) { h = 15; T[k] = 5; prot[k] = 1; L[k] = 0; }   // чайный домик
+      if (x >= S.x - 1 && x <= S.x + 1 && z >= ZA && z <= ZA + 5) { h = 20 - (z - ZA); T[k] = 6; prot[k] = 1; L[k] = 0; } // лестница к храму
+      H[k] = h;
+    }
+    // склоны не круче двух кубиков (как на Звёздном): на любой холм можно запрыгнуть
+    for (let pass = 0; pass < 8; pass++) for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) {
+      const k = hi(x, z); if (prot[k] || dOf(x, z, R) >= 1) continue;
+      let mn = 99; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const xx = x + a, zz = z + b; if (xx >= 0 && xx < NX && zz >= 0 && zz < NZ) mn = Math.min(mn, Math.round(H[hi(xx, zz)])); }
+      if (Math.round(H[k]) > mn + 2) H[k] = mn + 2;
+    }
+  }
+
+  function fillBox(x0, y0, z0, x1, y1, z1, v) { for (let y = y0; y <= y1; y++) for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) setB(x, y, z, v); }
+  const top = (x, z) => HM[hi(x, z)];
+  const free = (x, z) => getB(x, top(x, z) + 1, z) === AIR;
+  /* ворота-тории: стойки по оси z (проход вдоль x) или по оси x (проход вдоль z) */
+  function torii(cx, cz, alongX, w, base, hgt, thick) {
+    const pa = (o, y) => alongX ? [cx, y, cz + o] : [cx + o, y, cz];
+    for (const o of [-w, w]) for (let t = 0; t < (thick || 1); t++) {
+      const [x, , z] = pa(o, 0), xx = alongX ? x + t : x, zz = alongX ? z : z + t; let y0 = base; while (y0 > 1 && !isSolid(getB(xx, y0 - 1, zz))) y0--;
+      for (let y = y0; y <= base + hgt; y++) setB(xx, y, zz, REDL);
+    }
+    for (let o = -w; o <= w; o++) for (let t = 0; t < (thick || 1); t++) { const [x, y, z] = pa(o, base + hgt - 1); setB(alongX ? x + t : x, y, alongX ? z : z + t, REDL); }                   // нижняя перекладина
+    for (let o = -w - 1; o <= w + 1; o++) for (let t = 0; t < (thick || 1); t++) { const [x, y, z] = pa(o, base + hgt + 1); setB(alongX ? x + t : x, y, alongX ? z : z + t, REDL); }       // верхняя
+    for (let o = -w - 2; o <= w + 2; o++) for (let t = 0; t < (thick || 1); t++) { const [x, y, z] = pa(o, base + hgt + 2); setB(alongX ? x + t : x, y, alongX ? z : z + t, KURO); }      // чёрная крышка
+    for (const o of [-w - 2, w + 2]) for (let t = 0; t < (thick || 1); t++) { const [x, y, z] = pa(o, base + hgt + 3); setB(alongX ? x + t : x, y, alongX ? z : z + t, KURO); }           // загнутые концы
+    for (let t = 0; t < (thick || 1); t++) { const [x, y, z] = pa(0, base + hgt); setB(alongX ? x + t : x, y, alongX ? z : z + t, KURO); }                                               // табличка
+  }
+  /* каменный фонарь: ночью светится */
+  function toro(x, z) {
+    for (let i = 0; i < 6 && (T[hi(x, z)] || L[hi(x, z)] || !free(x, z)); i++) z += i % 2 ? -(i + 1) : i + 1;
+    if (T[hi(x, z)] || L[hi(x, z)] || !free(x, z)) return;
+    const y = top(x, z); setB(x, y + 1, z, STONE); setB(x, y + 2, z, TORO); setB(x, y + 3, z, KAWARA); LIGHTS.push([x + .5, y + 2.5, z + .5, 1]); }
+  /* черепичная крыша с выносом и загнутыми углами */
+  function roof(x0, z0, x1, z1, y) {
+    let k = 0;
+    for (; x0 + k <= x1 - k && z0 + k <= z1 - k; k++) {
+      for (let z = z0 + k; z <= z1 - k; z++) for (let x = x0 + k; x <= x1 - k; x++) if (k === 0 || x === x0 + k || x === x1 - k || z === z0 + k || z === z1 - k) setB(x, y + k, z, KAWARA);
+      if (x1 - x0 - 2 * k <= 2 || z1 - z0 - 2 * k <= 2) { fillBox(x0 + k, y + k + 1, z0 + k, x1 - k, y + k + 1, z1 - k, KURO); k++; break; }
+    }
+    for (const [x, z] of [[x0, z0], [x1, z0], [x0, z1], [x1, z1]]) setB(x, y + 1, z, KAWARA);
+  }
+
+  /* сакура: тёмный ствол, широкая розовая крона, под ней — лепестки на траве */
+  function sakura(x, z, r, big) {
+    const t = getB(x, top(x, z), z); if ((t !== GRASS && t !== PETAL && t !== SAND) || !free(x, z) || T[hi(x, z)] || L[hi(x, z)]) return false;
+    const y = top(x, z), h = big ? 7 : 4 + Math.floor(r() * 2), lean = big ? 0 : (r() < .5 ? 1 : -1);
+    for (let k = 1; k <= h; k++) setB(x + (k > h - 1 && !big ? lean : 0), y + k, z, SAKBARK);
+    if (big) for (const [a, b] of [[1, 0], [0, 1], [1, 1]]) for (let k = 1; k <= h - 2; k++) setB(x + a, y + k, z + b, SAKBARK);
+    const cx = x + (big ? .5 : lean * .6), cz = z + (big ? .5 : 0), cy = y + h + 1, R = big ? 5.2 : 2.7 + r() * .6;
+    for (let b = -6; b <= 6; b++) for (let a = -6; a <= 6; a++) for (let c = -3; c <= 3; c++) {
+      const dd = Math.hypot(a, c * 1.6, b); if (dd > R + r() * .5) continue;
+      const xx = Math.floor(cx + a), zz = Math.floor(cz + b), yy = cy + c;
+      if (getB(xx, yy, zz) !== AIR) continue;
+      if (dd > R - 1.2 && r() < .18) continue;                                                     // рваный край кроны
+      setB(xx, yy, zz, r() < .55 ? SAKURA : SAKURA2);
+    }
+    if (big) for (let i = 0; i < 4; i++) { const a = i / 4 * TAU + .4; for (let k = 0; k < 3; k++) { const xx = Math.round(cx + Math.cos(a) * (2 + k)), zz = Math.round(cz + Math.sin(a) * (2 + k)); setB(xx, cy - 1 - Math.floor(k / 2) + (k ? 0 : 1), zz, SAKBARK); } }
+    const pr = big ? 6 : 3.2;
+    for (let b = -7; b <= 7; b++) for (let a = -7; a <= 7; a++) {
+      if (Math.hypot(a, b) > pr + r() * .8) continue; const xx = x + a, zz = z + b; if (!OWN[hi(xx, zz)]) continue;
+      if (getB(xx, top(xx, zz), zz) === GRASS && r() < .8) setB(xx, top(xx, zz), zz, PETAL);
+    }
+    return true;
+  }
+  /* сосна у моря: ствол с изгибом и плоские лапы */
+  function pine(x, z, r) {
+    if (!free(x, z)) return; const y = top(x, z), h = 5 + Math.floor(r() * 2); let px = x;
+    for (let k = 1; k <= h; k++) { if (k === 3) px += r() < .5 ? 1 : -1; setB(px, y + k, z, LOG); }
+    for (const [ky, rad] of [[h - 2, 2.2], [h, 1.8], [h + 1, 1]]) for (let b = -3; b <= 3; b++) for (let a = -3; a <= 3; a++) if (Math.hypot(a, b) < rad + r() * .4 && getB(px + a, y + ky, z + b) === AIR) setB(px + a, y + ky, z + b, PINE);
+  }
+  /* бамбук: тонкий высокий стебель, листья только сверху */
+  function bamboo(x, z, r) {
+    if (!free(x, z)) return; const y = top(x, z), h = 7 + Math.floor(r() * 4);
+    for (let k = 1; k <= h; k++) setB(x, y + k, z, BAMBOO);
+    for (let k = h - 2; k <= h + 1; k++) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (r() < (k > h ? .3 : .5) && getB(x + a, y + k, z + b) === AIR) setB(x + a, y + k, z + b, BAMBOOL);
+    setB(x, y + h + 1, z, BAMBOOL);
+  }
+  /* тропа по готовой земле: ломаная, ширина 2 */
+  function trail(pts, v, w = 2) {
+    for (let i = 0; i < pts.length - 1; i++) {
+      const a = pts[i], b = pts[i + 1], n = Math.max(Math.abs(b.x - a.x), Math.abs(b.z - a.z));
+      for (let j = 0; j <= n; j++) {
+        const x = Math.round(lerp(a.x, b.x, j / n)), z = Math.round(lerp(a.z, b.z, j / n));
+        for (let p = 0; p < w; p++) for (let q = 0; q < w; q++) { const xx = x + p, zz = z + q, k = hi(xx, zz); if (!OWN[k] || T[k] || L[k]) continue; const y = top(xx, zz), t = getB(xx, y, zz); if (t === GRASS || t === PETAL || t === SAND) { setB(xx, y, zz, v); T[k] = 7; } }
+      }
+    }
+  }
+
+  function build() {
+    const r = rng(1905), s = st.s, R = st.R, [x0, x1, z0, z1] = box(R);
+    // поверхность: поля (ил и вода), межи, пруд, сад
+    for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) {
+      const k = hi(x, z); if (!L[k]) continue;
+      let ridge = false;
+      for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const q = hi(x + a, z + b), lq = L[q]; if (lq) { if (lq < L[k]) ridge = true; } else if (dOf(x + a, z + b, R) >= 1 || HM[q] <= L[k]) ridge = true; }
+      const u = Math.round((x - C.x) / s);
+      if (((x - C.x) % 6 + 6) % 6 === 0 || u === 3) ridge = true;                                  // межи поперёк и тропа по террасам
+      const y = L[k];
+      if (ridge) { T[k] = 2; setB(x, y, z, DIRT); setB(x, y + 1, z, GRASS); HM[k] = y + 1; }
+      else { T[k] = 1; setB(x, y, z, MUD); setB(x, y + 1, z, WATER); if (r() < .9) DECOR.push([x, y + 1.7, z, "rice", 0]); }
+    }
+    const paddies = [];
+    for (let z = z0; z <= z1; z += 2) for (let x = x0; x <= x1; x += 2) if (T[hi(x, z)] === 1) paddies.push([x + .5, L[hi(x, z)] + 2, z + .5]);
+    // пруд: дно из камней, вода, камни-ступеньки, ирисы по краю
+    for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) {
+      const k = hi(x, z); if (T[k] !== 3) continue;
+      setB(x, 13, z, hash3(x, 3, z) > .6 ? MOSSY : STONE); setB(x, 14, z, WATER); setB(x, 15, z, WATER);
+    }
+    for (let i = -1; i <= 1; i++) { const x = PO.x + Math.round(i * PO.rx * .55), z = PO.z + (i === 0 ? 0 : -i); fillBox(x, 13, z, x, 15, z, STONE); }
+    for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) {
+      const k = hi(x, z); if (T[k] || L[k]) continue;
+      const ep = ((x - PO.x) / PO.rx) ** 2 + ((z - PO.z) / PO.rz) ** 2;
+      if (ep >= 1 && ep < 1.7 && free(x, z)) { const v = r(); if (v < .22) DECOR.push([x, top(x, z) + 1, z, "iris", 0]); else if (v < .3) setB(x, top(x, z), z, MOSSY); }
+    }
+    // сад камней: белый гравий, три камня, островки мха
+    for (let z = G0.z; z <= G1.z; z++) for (let x = G0.x; x <= G1.x; x++) setB(x, 15, z, GRAVEL);
+    const rocks = [[G0.x + 1, G0.z + 1, 2], [G1.x - 1, G0.z + 2, 1], [G0.x + 3, G1.z - 1, 1]];
+    for (const [x, z, h] of rocks) { setB(x, 15, z, GRASS); for (let y = 16; y < 16 + h; y++) setB(x, y, z, y === 15 + h ? MOSSY : STONE); setB(x + 1, 15, z, GRASS); }
+    // мост с востока Звёздного острова: деревянный настил, красные перила, горбик посередине
+    const zb = C.z + Math.round(-3 * s);
+    let xb = C.x - Math.round(R * 1.5); while (xb < C.x && HM[hi(xb, zb)] <= WL) xb++;
+    let xa = xb - 1; while (xa > 60 && HM[hi(xa, zb)] <= WL) xa--;
+    const n = xb - xa;
+    for (let x = xa + 1; x < xb; x++) {
+      const t = (x - xa) / n, y = 12 + Math.round(3 * Math.sin(Math.PI * t));
+      fillBox(x, y, zb - 1, x, y, zb + 1, DWOOD); fillBox(x, y + 1, zb - 1, x, y + 5, zb + 1, AIR);
+      for (const zz of [zb - 2, zb + 2]) { setB(x, y, zz, REDL); setB(x, y + 1, zz, REDL); if ((x - xa) % 4 === 0) { setB(x, y + 2, zz, KURO); for (let yy = 3; yy < y; yy++) setB(x, yy, zz, REDL); } }
+    }
+    PLACES.bridge = { x0: xa, x1: xb, z: zb };
+    torii(xb + 2, zb, true, 3, top(xb + 2, zb) + 1, 4);
+    // большие тории в воде — видно с берега Звёздного
+    let tx = xb - 4, tz = C.z + Math.round(7 * s);
+    for (let i = 0; i < 12; i++) { let ok = true; for (const o of [-4, 0, 4]) if (HM[hi(tx, tz + o)] > WL - 3 || HM[hi(tx + 1, tz + o)] > WL - 3) ok = false; if (ok) break; tx--; }
+    torii(tx, tz, true, 4, HM[hi(tx, tz)] + 1, WL + 8 - HM[hi(tx, tz)], 2);
+    PLACES.torii = { x: tx + 1, z: tz + .5 };
+    // чайный домик у пруда: сёдзи, веранда к воде, черепица
+    { const x0h = TH.x, z0h = TH.z, y = 16;
+      fillBox(x0h, y, z0h, x0h + 4, y, z0h + 4, PLANK);
+      for (let yy = y + 1; yy <= y + 3; yy++) for (let z = z0h; z <= z0h + 4; z++) for (let x = x0h; x <= x0h + 4; x++) {
+        const ex = x === x0h || x === x0h + 4, ez = z === z0h || z === z0h + 4;
+        setB(x, yy, z, ex && ez ? DWOOD : (ex || ez) ? (yy === y + 3 ? DWOOD : SHOJI) : AIR);
+      }
+      setB(x0h + 4, y + 1, z0h + 2, AIR); setB(x0h + 4, y + 2, z0h + 2, AIR);
+      fillBox(x0h + 5, y, z0h, x0h + 5, y, z0h + 4, PLANK);
+      setB(x0h + 2, y + 1, z0h + 2, DWOOD);                                                           // низкий столик
+      roof(x0h - 1, z0h - 1, x0h + 5, z0h + 5, y + 4);
+      for (const [x, z] of [[x0h + 4, z0h + 1], [x0h + 4, z0h + 3], [x0h, z0h + 2], [x0h + 2, z0h + 4]]) LIGHTS.push([x + .5, y + 2, z + .5, 0]);
+      PLACES.tea = { x: x0h + 5.5, y: y + 1, z: z0h + 2.5 };
+      setB(x0h + 6, 15, z0h + 2, STONE);
+    }
+    // храм на холме: красные столбы, тёмное дерево, сёдзи спереди, колокол под крышей, фонари
+    { const y = 22, x = S.x, z = S.z;
+      fillBox(x - 2, y, z - 3, x + 2, y, z, DWOOD);
+      for (let yy = y + 1; yy <= y + 3; yy++) for (let zz = z - 3; zz <= z; zz++) for (let xx = x - 2; xx <= x + 2; xx++) {
+        const ex = xx === x - 2 || xx === x + 2, ez = zz === z - 3 || zz === z;
+        setB(xx, yy, zz, ex && ez ? REDL : ez && zz === z ? (yy === y + 3 ? DWOOD : SHOJI) : (ex || ez) ? DWOOD : AIR);
+      }
+      setB(x, y + 1, z, AIR); setB(x, y + 2, z, AIR);
+      setB(x, y + 1, z - 2, BRONZE);                                                                    // зеркало в глубине
+      for (const xx of [x - 2, x + 2]) for (let yy = y; yy <= y + 3; yy++) setB(xx, yy, z + 1, REDL);
+      roof(x - 3, z - 4, x + 3, z + 1, y + 4);
+      setB(x, y + 3, z + 1, BRONZE);                                                                    // колокол
+      setB(x, y, z + 2, DWOOD);                                                                         // ящик для пожеланий
+      PLACES.bell = { x: x + .5, y: y, z: z + 2.5 };
+      toro(x - 3, z + 2); toro(x + 3, z + 2);
+    }
+    // каменные ступени и коридор из ториев вдоль лестницы
+    for (let z = ZA; z <= ZA + 5; z++) for (let x = S.x - 1; x <= S.x + 1; x++) { const y = 20 - (z - ZA); setB(x, y, z, x === S.x ? COBBLE : STONE); }
+    for (const i of [0, 2, 4, 6]) { const z = ZA + i, lv = i < 6 ? 20 - i : 15; torii(S.x, z, false, 2, lv + 1, 4); }
+    // тропы: от моста — к чайному домику, вокруг сада к лестнице храма; тропа сквозь бамбук к старой сакуре
+    trail([{ x: xb, z: zb }, P(-12, -3), P(-3, -3), P(-3, 2), P(8, 2)], COBBLE);
+    trail([P(-16, -3), P(-12, -7), P(-9, -12), P(-2, -14)], PATH);
+    // деревья: сакуры по всему острову, старая сакура на склоне холма, сосны у моря
+    const SAK = [[-15, 4], [-11, 8], [-2, -5], [2, -7], [14, -1], [14, 3], [15, -7], [12, -15], [4, -16], [-13, 11], [-18, 1], [17, 4], [-17, -4]];
+    for (const [u, v] of SAK) { const p = P(u, v); if (dOf(p.x, p.z, R) < .9) sakura(p.x, p.z, r, false); }
+    { const p = P(0, -12); sakura(p.x, p.z, r, true); PLACES.oldSakura = { x: p.x + 1, z: p.z + 1 }; }
+    for (const [u, v] of [[17, 7], [18, -3], [-5, -18], [6, 15]]) { const p = P(u, v); if (dOf(p.x, p.z, R) < .97 && !T[hi(p.x, p.z)] && !L[hi(p.x, p.z)]) pine(p.x, p.z, r); }
+    // фонари вдоль дороги, у моста и у лестницы
+    for (const [u, v] of [[-15, -5], [-10, -5], [-5, -5], [-5, 0], [1, 4], [6, 4], [10, 1]]) { const p = P(u, v); toro(p.x, p.z); }
+    // бамбуковая роща на северо-западе
+    for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) {
+      const u = (x - C.x) / s, v = (z - C.z) / s, k = hi(x, z);
+      if (u > -2 || v > -4 || T[k] || L[k] || dOf(x, z, R) > .9) continue;
+      if (getB(x, top(x, z), z) !== GRASS || !free(x, z)) continue;
+      const vv = r(); if (vv < .5) bamboo(x, z, r); else if (vv < .62) DECOR.push([x, top(x, z) + 1, z, "tall", 0]);
+    }
+    // пугало на полях и свиток рядом
+    let sc = null;
+    for (let i = 0; i < 60 && !sc; i++) { const p = P(7 + (i % 6), 9 + Math.floor(i / 6)); if (T[hi(p.x, p.z)] === 1) sc = p; }
+    if (sc) { const y = L[hi(sc.x, sc.z)]; setB(sc.x, y + 1, sc.z, DWOOD); setB(sc.x, y + 2, sc.z, DWOOD); setB(sc.x, y + 3, sc.z, HAY); setB(sc.x - 1, y + 2, sc.z, PLANK); setB(sc.x + 1, y + 2, sc.z, PLANK); }
+    // ракушки-камни в воде у берега
+    for (let i = 0; i < 9; i++) { const a = r() * TAU, dd = 1.08 + r() * .2, x = Math.round(C.x + Math.cos(a) * R * dd), z = Math.round(C.z + Math.sin(a) * R * dd / 1.1); if (!OWN[hi(x, z)] || HM[hi(x, z)] > WL) continue; fillBox(x, HM[hi(x, z)], z, x, WL + 1 + Math.floor(r() * 2), z, r() < .5 ? MOSSY : STONE); }
+    for (let i = DECOR.length - 1; i >= 0; i--) { const d = DECOR[i]; if (OWN[hi(d[0], d[2])] && d[3] !== "rice" && getB(d[0], Math.floor(d[1]), d[2]) !== AIR) DECOR.splice(i, 1); }
+    // места для задания и звуков
+    let bx = 0, bz = 0, bb = -1;                                                                     // свиток в самой гуще бамбука, но с тропы до него 1–3 шага
+    for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) {
+      if (T[hi(x, z)] || !free(x, z) || getB(x, top(x, z) + 1, z) !== AIR) continue;
+      let near = 99; for (let b = -3; b <= 3; b++) for (let a = -3; a <= 3; a++) if (T[hi(x + a, z + b)] === 7) near = Math.min(near, Math.abs(a) + Math.abs(b)); if (near < 1 || near > 3) continue;
+      let n2 = 0; for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) if (getB(x + a, top(x + a, z + b) + 1, z + b) === BAMBOO) n2++;
+      if (n2 > bb) { bb = n2; bx = x; bz = z; }
+    }
+    Object.assign(PLACES, {
+      sakura: { x: C.x, z: C.z, R }, pond: { x: PO.x + .5, z: PO.z + .5, rx: PO.rx, rz: PO.rz, y: 15.88 }, paddies,
+      scrolls: { scare: sc ? { x: sc.x + .5, y: L[hi(sc.x, sc.z)] + 2, z: sc.z - .5 } : { x: C.x, y: 16, z: C.z + 10 }, tea: PLACES.tea, bamboo: { x: bx + .5, y: top(bx, bz) + 1, z: bz + .5 } },
+      jpShrine: { x: S.x + .5, y: 22, z: S.z + 2.5 }, landing: { x: xb + 3.5, y: top(xb + 3, zb) + 1, z: zb + .5 }
+    });
+  }
+  /* проверка по готовому миру: суша Сакуры / суша Звёздного (должно быть не больше 1/7) */
+  function stat() {
+    let a = 0, b = 0; for (let z = 0; z < NZ; z++) for (let x = 0; x < NX; x++) { const k = z * NX + x; if (HM[k] > WL) { if (OWN[k]) b++; else a++; } }
+    return { main: a, sakura: b, ratio: +(b / a).toFixed(4), limit: +(1 / 7).toFixed(4), ok: b * 7 <= a, R: +st.R.toFixed(2) };
+  }
+  return { heights, build, stat, st, C, own: (x, z) => OWN[z * NX + x] === 1 };
 })();
 
 /* ══════ 25_mesh.js ══════ */
@@ -862,7 +1168,7 @@ const Mesh = (() => {
     const matD = new THREE.MeshLambertMaterial({ map: Tex.tex, alphaTest: .5, side: THREE.DoubleSide });
     const matDG = new THREE.MeshBasicMaterial({ map: Tex.tex, alphaTest: .5, side: THREE.DoubleSide });
     const em = buf(), CH = 32, waterBufs = [];
-    for (let cz = 0; cz < N; cz += CH) for (let cx = 0; cx < N; cx += CH) {
+    for (let cz = 0; cz < NZ; cz += CH) for (let cx = 0; cx < NX; cx += CH) {
       const o = buf(), w = buf();
       for (let y = 0; y < HY; y++) for (let z = cz; z < cz + CH; z++) for (let x = cx; x < cx + CH; x++) {
         const id = B[bi(x, y, z)]; if (!id) continue;
@@ -1594,7 +1900,7 @@ const Player = (() => {
       }
     } else { v.y -= G * dt; if (v.y < -40) v.y = -40; }
     moveAxis("x", v.x * dt); moveAxis("z", v.z * dt);
-    p.x = clamp(p.x, 1.4, N - 1.4); p.z = clamp(p.z, 1.4, N - 1.4);
+    p.x = clamp(p.x, 1.4, NX - 1.4); p.z = clamp(p.z, 1.4, NZ - 1.4);
     const ny = p.y + v.y * dt;
     if (collides(p.x, ny, p.z)) {
       if (v.y < 0) { p.y = Math.floor(ny) + 1; PL.ground = true; } else p.y = Math.floor(ny + HH) - HH - .001;
@@ -1757,7 +2063,7 @@ const Quest = (() => {
     // кнопка у Звёздного круга
     const a = PLACES.altarTop, near = Math.hypot(p.x - a.x, p.z - a.z) < 4.2 && Math.abs(p.y - a.y) < 3;
     const all = Save.d.got.length >= L.length;
-    Ui.act(near && all && !busy ? (Save.d.done ? "✦ Звёздный альбом" : "✦ Собрать звезду") : null, () => Save.d.done ? Album.open() : ceremony());
+    if (!Sakura.nearBell) Ui.act(near && all && !busy ? (Save.d.done ? "✦ Звёздный альбом" : "✦ Собрать звезду") : null, () => Save.d.done ? Album.open() : ceremony());
     // стрелка-подсказка
     const arrow = $("#arrow");
     if (hintUntil > t) {
@@ -1816,6 +2122,220 @@ const Quest = (() => {
   }
   function hint() { hintUntil = Loop.t + 20; Ui.close(); }
   return { init, hint, render, L, get done() { return !!Save.d.done; }, take };
+})();
+
+/* ══════ 56_sakura.js ══════ */
+/* Остров Сакуры — живое: лепестки в воздухе, карпы в пруду, светлячки над полями ночью, звуки (бамбуковый стук у пруда,
+   ветряной колокольчик у чайного домика, соловей днём, лягушки ночью, колокол храма) и задание «Три свитка омикудзи».
+   Свитки: у пугала на рисовых террасах, на веранде чайного домика, в бамбуковой роще. Все три — к храму на холме:
+   «Повязать свитки» → вихрь лепестков и пожелание. Колокол можно звонить всегда — каждый раз новое пожелание.
+   Кнопок на экране не добавляет: всё видно в самом мире и в окне задания (общий список, ниже осколков). */
+const Sakura = (() => {
+  const SC = [
+    { id: "scare", name: "Свиток у пугала", hint: "На рисовых террасах у моря стоит пугало. Межи между полями — тропинки.", msg: "Терпение растит рис — и меня тоже." },
+    { id: "tea", name: "Свиток чайного домика", hint: "Чайный домик у пруда с карпами. Посмотри на веранде.", msg: "Тишина — тоже разговор. Я умею слушать себя." },
+    { id: "bamboo", name: "Свиток бамбуковой рощи", hint: "Северо-запад острова, тропа сквозь высокий бамбук.", msg: "Бамбук гнётся, но не ломается. Я тоже." }
+  ];
+  const WISH = [
+    "Большая удача: сегодня всё получится, если начать с малого.",
+    "Удача: тот, кто улыбается первым, находит друзей.",
+    "Большая удача: твоя смелость откроет новую дверь.",
+    "Удача: отдых — это тоже шаг вперёд.",
+    "Удача: твоя доброта возвращается, как весна.",
+    "Большая удача: мечта ближе, чем кажется. Иди к ней каждый день.",
+    "Удача: в ошибке прячется подсказка. Ищи её спокойно.",
+    "Удача: ты светишь — и кому-то рядом от этого теплее."
+  ];
+  if (!Array.isArray(Save.d.jp)) Save.d.jp = [];
+  const got = id => Save.d.jp.includes(id);
+  let inK = 0, bloom = 0, wasIn = false, nearBell = false, petals, PP, pseed, pg, pm, fflies, FP, fseed, ffm, koi = [], scrolls = {}, halo, ringT = 0, busy = false;
+
+  function petalTex() { const c = el("canvas"); c.width = c.height = 16; const x = c.getContext("2d"); x.fillStyle = "#fff"; x.beginPath(); x.moveTo(8, 15); x.bezierCurveTo(1, 10, 2, 2, 6, 2); x.lineTo(8, 4.5); x.lineTo(10, 2); x.bezierCurveTo(14, 2, 15, 10, 8, 15); x.fill(); return new THREE.CanvasTexture(c); }
+  function glowTex() { const c = el("canvas"); c.width = c.height = 64; const x = c.getContext("2d"), g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, "rgba(255,255,255,1)"); g.addColorStop(.35, "rgba(255,255,255,.35)"); g.addColorStop(1, "rgba(255,255,255,0)"); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); }
+
+  /* лепестки: вокруг камеры, когда она у острова; вихрь — после свитков */
+  function makePetals() {
+    const n = LOW ? 200 : 340, r = rng(409); PP = new Float32Array(n * 3); pseed = new Float32Array(n * 4); const PC = new Float32Array(n * 3);
+    const cols = [[1, .78, .86], [1, .9, .94], [.96, .66, .78], [1, 1, 1]];
+    for (let i = 0; i < n; i++) { pseed[i * 4] = r() * 44 - 22; pseed[i * 4 + 1] = r() * 20; pseed[i * 4 + 2] = r() * 44 - 22; pseed[i * 4 + 3] = r() * TAU; PC.set(cols[i % 4], i * 3); }
+    pg = new THREE.BufferGeometry(); pg.setAttribute("position", new THREE.BufferAttribute(PP, 3)); pg.setAttribute("color", new THREE.BufferAttribute(PC, 3));
+    pm = new THREE.PointsMaterial({ map: petalTex(), size: .26, vertexColors: true, transparent: true, alphaTest: .3, depthWrite: false, opacity: 0 });
+    petals = new THREE.Points(pg, pm); petals.frustumCulled = false; petals.userData.n = n; scene.add(petals);
+  }
+  function petalTick(dt, t) {
+    const cp = camera.position, n = petals.userData.n, k = Math.min(1, inK * .75 + bloom);
+    petals.visible = k > .01; pm.opacity = Math.min(1, k * 1.5) * (Env.st.nightK > .5 ? .75 : 1);
+    if (!petals.visible) return;
+    const cnt = Math.floor(n * k), wind = .7 + Env.st.over * 1.2 + bloom * 2.5;
+    for (let i = 0; i < n; i++) {
+      if (i >= cnt) { PP[i * 3 + 1] = -99; continue; }
+      const ph = pseed[i * 4 + 3]; let y = pseed[i * 4 + 1] - t * (.75 + bloom * .6); y = ((y % 20) + 20) % 20;
+      let x = pseed[i * 4] + t * wind + Math.sin(t * 1.3 + ph) * 1.1, z = pseed[i * 4 + 2] + Math.cos(t * 1.1 + ph * 2) * .9;
+      x = ((x + 22) % 44 + 44) % 44 - 22;
+      PP[i * 3] = cp.x + x; PP[i * 3 + 1] = cp.y - 7 + y + Math.sin(t * 2.3 + ph) * .25; PP[i * 3 + 2] = cp.z + z;
+    }
+    pg.attributes.position.needsUpdate = true;
+  }
+
+  /* карпы кои: плавают по кругу у самой поверхности, хвост виляет */
+  function makeKoi() {
+    const pond = PLACES.pond, pat = [[0xffffff, 0xe0401e], [0xff8a1e, 0xffffff], [0xf2c230, 0xffe58a], [0xf4f0e8, 0x222026], [0xe8521e, 0x1e1a1c]];
+    pat.forEach((c, i) => {
+      const g = new THREE.Group(), mat = c2 => new THREE.MeshLambertMaterial({ color: c2 });
+      const body = new THREE.Mesh(new THREE.BoxGeometry(.2, .14, .56), mat(c[0])); g.add(body);
+      const spot = new THREE.Mesh(new THREE.BoxGeometry(.16, .03, .22), mat(c[1])); spot.position.set(0, .075, .06 - (i % 2) * .14); g.add(spot);
+      const tail = new THREE.Group(); tail.position.z = -.28; const tf = new THREE.Mesh(new THREE.BoxGeometry(.02, .12, .22), mat(c[1])); tf.position.z = -.1; tail.add(tf); g.add(tail);
+      for (const s of [-1, 1]) { const f = new THREE.Mesh(new THREE.BoxGeometry(.14, .02, .08), mat(c[0])); f.position.set(s * .14, -.04, .1); g.add(f); }
+      g.userData = { ph: i / pat.length * TAU, w: (.25 + i * .04) * (i % 2 ? 1 : -1), rx: pond.rx * (.45 + (i % 3) * .12), rz: pond.rz * (.4 + (i % 2) * .15), tail };
+      scene.add(g); koi.push(g);
+    });
+  }
+  function koiTick(dt, t) {
+    const pond = PLACES.pond, near = Math.hypot(camera.position.x - pond.x, camera.position.z - pond.z) < 70;
+    for (const g of koi) {
+      g.visible = near; if (!near) continue;
+      const u = g.userData, a = u.ph + t * u.w + Math.sin(t * .3 + u.ph) * .4;
+      const x = pond.x + Math.cos(a) * u.rx, z = pond.z + Math.sin(a) * u.rz;
+      const dx = -Math.sin(a) * u.rx * u.w, dz = Math.cos(a) * u.rz * u.w;
+      g.position.set(x, pond.y - .09 + Math.sin(t * 1.7 + u.ph) * .03, z); g.rotation.y = Math.atan2(dx, dz);
+      u.tail.rotation.y = Math.sin(t * 7 + u.ph) * .5;
+    }
+  }
+
+  /* светлячки над рисовыми полями ночью */
+  function makeFireflies() {
+    const pad = PLACES.paddies; if (!pad.length) return;
+    const n = Math.min(80, pad.length * 2), r = rng(77); FP = new Float32Array(n * 3); fseed = [];
+    for (let i = 0; i < n; i++) { const p = pad[Math.floor(r() * pad.length)]; fseed.push([p[0] + r() * 2 - 1, p[1] + .2 + r() * 1.6, p[2] + r() * 2 - 1, r() * TAU]); }
+    const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(FP, 3));
+    ffm = new THREE.PointsMaterial({ map: halo, size: .45, color: 0xe4ff8a, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0 });
+    fflies = new THREE.Points(g, ffm); fflies.frustumCulled = false; scene.add(fflies);
+  }
+  function ffTick(dt, t) {
+    if (!fflies) return; const n = Env.st.nightK * (1 - Env.st.rainK) * Math.min(1, inK * 2);
+    fflies.visible = n > .03; if (!fflies.visible) return;
+    ffm.opacity = n * (.55 + .45 * Math.sin(t * 2.6));
+    fseed.forEach((f, i) => { FP[i * 3] = f[0] + Math.sin(t * .45 + f[3]) * 1.1; FP[i * 3 + 1] = f[1] + Math.sin(t * .8 + f[3] * 2) * .35; FP[i * 3 + 2] = f[2] + Math.cos(t * .4 + f[3]) * 1.1; });
+    fflies.geometry.attributes.position.needsUpdate = true;
+  }
+
+  /* свитки омикудзи: белая бумага с красной лентой, мягкое розовое сияние */
+  function scrollMesh() {
+    const g = new THREE.Group();
+    const paper = new THREE.Mesh(new THREE.CylinderGeometry(.11, .11, .62, 10), new THREE.MeshLambertMaterial({ color: 0xfffaf0, emissive: 0x6a5a50, emissiveIntensity: .5 })); paper.rotation.z = Math.PI / 2; g.add(paper);
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(.125, .125, .12, 10), new THREE.MeshLambertMaterial({ color: 0xd8322a, emissive: 0x5a1010 })); band.rotation.z = Math.PI / 2; g.add(band);
+    const h = new THREE.Sprite(new THREE.SpriteMaterial({ map: halo, color: 0xffb6d4, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: .7 })); h.scale.setScalar(1.9); g.add(h);
+    g.userData.h = h; return g;
+  }
+  function take(id) {
+    const g = scrolls[id]; if (!g) return; delete scrolls[id]; scene.remove(g);
+    Save.d.jp.push(id); Save.put(); Save.now();
+    const s = SC.find(x => x.id === id), n = Save.d.jp.length;
+    Sound.chime(n + 1); furin(1);
+    Ui.toast(`${s.name} — ${n} из 3`, s.msg);
+    if (n === 3 && !Save.d.jpDone) setTimeout(() => Ui.toast("Все три свитка у тебя!", "Неси их к храму на холме — повяжи у колокола."), 3800);
+  }
+
+  /* звуки острова */
+  function au() { return Sound.ac; }
+  function knock(vol) {                                            // бамбуковый стук — «сиси-одоси» у пруда
+    const ac = au(); if (!ac) return; const t = ac.currentTime;
+    Sound.tone(820, t, .09, .16 * vol, "sine", 430); Sound.tone(1640, t, .04, .05 * vol, "triangle", 900);
+    const s = ac.createBufferSource(); s.buffer = Sound.noise; const f = ac.createBiquadFilter(); f.type = "bandpass"; f.frequency.value = 2400; f.Q.value = 2; const g = ac.createGain();
+    g.gain.setValueAtTime(.25 * vol, t); g.gain.exponentialRampToValueAtTime(.001, t + .06); s.connect(f); f.connect(g); g.connect(Sound.out); s.start(t); s.stop(t + .08);
+    for (let i = 0; i < 6; i++) Sound.tone(1200 + Math.random() * 900, t + .25 + i * .07 + Math.random() * .05, .05, .012 * vol, "sine", 700);   // вода стекает обратно
+  }
+  function furin(vol) {                                            // ветряной колокольчик
+    const ac = au(); if (!ac) return; const t = ac.currentTime, f0 = 2300 + Math.random() * 700;
+    for (let i = 0; i < 2 + Math.floor(Math.random() * 2); i++) { const tt = t + i * (.18 + Math.random() * .2); Sound.tone(f0 * (1 + i * .02), tt, 1.6, .03 * vol, "sine"); Sound.tone(f0 * 2.76, tt, .7, .008 * vol, "sine"); }
+  }
+  function uguisu(vol) {                                           // соловей-угуису: долгий свист и трель
+    const ac = au(); if (!ac) return; const t = ac.currentTime;
+    Sound.tone(1150, t, .7, .028 * vol, "sine", 1350);
+    [2350, 2050, 2550].forEach((f, i) => Sound.tone(f, t + .85 + i * .16, .14, .024 * vol, "sine", f * .82));
+  }
+  function frogs(vol) {
+    const ac = au(); if (!ac) return; const t0 = ac.currentTime, base = 150 + Math.random() * 90;
+    for (let i = 0; i < 2 + Math.floor(Math.random() * 3); i++) {
+      const t = t0 + i * (.16 + Math.random() * .06), o = ac.createOscillator(), f = ac.createBiquadFilter(), g = ac.createGain();
+      o.type = "sawtooth"; o.frequency.setValueAtTime(base, t); o.frequency.linearRampToValueAtTime(base * 1.25, t + .09);
+      f.type = "lowpass"; f.frequency.value = 900; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.05 * vol, t + .02); g.gain.exponentialRampToValueAtTime(.001, t + .12);
+      o.connect(f); f.connect(g); g.connect(Sound.out); o.start(t); o.stop(t + .14);
+    }
+  }
+  function bell() {                                                // колокол храма: удар и долгий гул
+    const ac = au(); if (!ac) return; const t = ac.currentTime, f0 = 196;
+    [[1, .14, 6], [2.0, .07, 4.5], [2.76, .06, 3.2], [3.4, .035, 2.4], [5.4, .02, 1.4], [.5, .08, 7]].forEach(([k, v, d]) => Sound.tone(f0 * k, t, d, v, "sine"));
+    Sound.tone(f0 * 1.003, t + .01, 6, .06, "sine");
+  }
+  let kT = 6, fT = 4, uT = 12, frT = 2;
+  function soundTick(dt) {
+    if (!au() || inK < .05) return;
+    const p = PL.p, pond = PLACES.pond, tea = PLACES.tea, dPond = Math.hypot(p.x - pond.x, p.z - pond.z), night = Env.night, rain = Env.st.rainK;
+    kT -= dt; if (kT <= 0) { kT = 9 + Math.random() * 4; if (dPond < 34) knock(Math.max(.15, 1 - dPond / 34)); }
+    fT -= dt; if (fT <= 0) { fT = 5 + Math.random() * 9; const dT = Math.hypot(p.x - tea.x, p.z - tea.z); if (dT < 26) furin(Math.max(.2, 1 - dT / 26) * (1 + Env.st.over)); }
+    uT -= dt; if (uT <= 0) { uT = 16 + Math.random() * 18; if (!night && rain < .3) uguisu(inK); }
+    frT -= dt; if (frT <= 0) { frT = .7 + Math.random() * 1.6; if (night && rain < .7 && PLACES.paddies.length) { let best = 1e9; for (let i = 0; i < PLACES.paddies.length; i += 3) { const q = PLACES.paddies[i]; best = Math.min(best, Math.hypot(p.x - q[0], p.z - q[2])); } if (best < 30) frogs(Math.max(.15, 1 - best / 30)); } }
+  }
+
+  /* колокол и свитки у храма */
+  function ring() {
+    if (Loop.t < ringT) return; ringT = Loop.t + 3.5;
+    bell(); bloom = Math.max(bloom, .35);
+    Ui.toast("🔔 Колокол звенит", WISH[Math.floor(Math.random() * WISH.length)]);
+  }
+  async function tie() {
+    if (busy) return; busy = true;
+    bell(); setTimeout(() => Sound.chime(6), 500); setTimeout(() => furin(1.4), 1200);
+    bloom = 1.6; Save.d.jpDone = 1; Save.put(); Save.now();
+    if (Env.night) Env.setTime(2);
+    await wait(900);
+    Ui.toast("Сакура зацвела для тебя 🌸", "Три свитка повязаны. Желание храма: " + WISH[(dayNo() + 5) % WISH.length].replace(/^[^:]+: /, ""));
+    busy = false;
+  }
+
+  function update(dt, t) {
+    const sk = PLACES.sakura, cp = camera.position, p = PL.p;
+    const dc = Math.hypot(cp.x - sk.x, cp.z - sk.z);
+    inK = 1 - clamp((dc - sk.R) / 18, 0, 1);
+    bloom = Math.max(0, bloom - dt * .12);
+    petalTick(dt, t); koiTick(dt, t); ffTick(dt, t); soundTick(dt);
+    // свитки: покачиваются; ближе 1,3 м — взяты
+    for (const id in scrolls) {
+      const g = scrolls[id], a = g.userData.at; g.position.y = a.y + 1.05 + Math.sin(t * 1.8 + a.x) * .12; g.rotation.y += dt * .9;
+      g.userData.h.material.opacity = .55 + .3 * Math.sin(t * 2.4) + Env.st.nightK * .2;
+      if (Math.hypot(p.x - a.x, p.z - a.z) < 1.3 && Math.abs(p.y + .9 - g.position.y) < 2.2) take(id);
+    }
+    // вход на остров — подпись; первый раз — подсказка про свитки
+    const dp = Math.hypot(p.x - sk.x, p.z - sk.z);
+    if (!wasIn && dp < sk.R + 1) {
+      wasIn = true;
+      if (!Save.d.jpSeen) { Save.d.jpSeen = 1; Save.put(); Caption.show("Остров Сакуры", "Найди три свитка омикудзи — у пугала на рисовых полях, у чайного домика и в бамбуке — и отнеси их к храму на холме.", null, "Соседний остров"); }
+      else Caption.show("Остров Сакуры", Save.d.jpDone ? "Здесь всегда весна." : `Свитков: ${Save.d.jp.length} из 3`, null, "Соседний остров");
+    } else if (wasIn && dp > sk.R + 12) wasIn = false;
+    // кнопка у колокола (у Звёздного круга своя кнопка — они далеко друг от друга)
+    const b = PLACES.bell;
+    nearBell = Math.hypot(p.x - b.x, p.z - b.z) < 2.6 && Math.abs(p.y - b.y) < 2.6 && !busy;
+    if (nearBell) {
+      const all = Save.d.jp.length >= 3 && !Save.d.jpDone;
+      Ui.act(all ? "🎐 Повязать свитки" : "🔔 Позвонить в колокол", () => all ? tie() : ring());
+    }
+  }
+  /* в окне задания — свитки ниже осколков */
+  function listHtml() {
+    const n = Save.d.jp.length;
+    return `<li class="${Save.d.jpDone ? "ok" : ""}" style="margin-top:10px"><i class="g"></i><div><b>Остров Сакуры</b><span>${Save.d.jpDone ? "Свитки повязаны. Колокол можно звонить сколько хочешь." : `Свитков омикудзи: ${n} из 3. Красный мост — с восточного берега.`}</span></div></li>` +
+      (Save.d.jpDone ? "" : SC.map(s => `<li class="${got(s.id) ? "ok" : ""}"><i class="g"></i><div><b>${esc(s.name)}</b><span>${esc(got(s.id) ? s.msg : s.hint)}</span></div></li>`).join(""));
+  }
+  function init() {
+    halo = glowTex();
+    makePetals(); makeKoi(); makeFireflies();
+    for (const s of SC) { if (got(s.id)) continue; const at = PLACES.scrolls[s.id], g = scrollMesh(); g.position.set(at.x, at.y + 1, at.z); g.userData.at = at; scene.add(g); scrolls[s.id] = g; }
+    const qr = Quest.render; Quest.render = () => { qr(); $("#qList").insertAdjacentHTML("beforeend", listHtml()); };
+    VIS.push(update);
+    if (!Save.d.jpNews) setTimeout(() => { Save.d.jpNews = 1; Save.put(); Ui.toast("🌸 На востоке — Остров Сакуры", "Красный мост начинается у восточного берега, недалеко от озера с водопадом."); }, 9000);
+  }
+  return { init, ring, tie, get inK() { return inK; }, get nearBell() { return nearBell; }, SC };
 })();
 
 /* ══════ 60_ui.js ══════ */
@@ -1970,7 +2490,7 @@ const Sound = (() => {
     }
     if (Env.night && st.rainK < .3) { crT -= dt; if (crT <= 0) { crT = .55 + Math.random() * .3; for (let i = 0; i < 3; i++) tone(4400, now + i * .045, .03, .006, "square"); } }
   }
-  return { unlock, mute, chime, jump, whoosh, thunder, tick };
+  return { unlock, mute, chime, jump, whoosh, thunder, tick, tone, get ac() { return on ? ac : null; }, get out() { return master; }, get noise() { return noiseBuf; } };   // ac/out/noise — для звуков Острова Сакуры (56_sakura.js)
 })();
 
 /* ══════ 90_boot.js ══════ */
@@ -1985,7 +2505,7 @@ const Sound = (() => {
     const mesh = Mesh.build(); scene.add(mesh.grp);
     await say(70, "Зажигаю звёзды…");
     Env.init(mesh);
-    Player.init(); Quest.init(); Ui.init(); Album.init();
+    Player.init(); Quest.init(); Ui.init(); Album.init(); Sakura.init();
     const sp = Save.d.pos && Save.d.pos.length === 3 && Save.d.pos[1] > 0 ? { x: Save.d.pos[0], y: Save.d.pos[1], z: Save.d.pos[2] } : PLACES.start;
     Player.spawn(sp); if (Save.d.yaw != null) PL.yaw = Save.d.yaw;
     VIS.push(dt => Sound.tick(dt));
@@ -1998,7 +2518,7 @@ const Sound = (() => {
     else Caption.show("Звёздный остров", WEATHER[Env.st.w].name + (Env.night ? " · " + SKIES[Env.st.sky].name : ""));
     if (Save.d.done) setTimeout(() => Album.preload(), 4000);
     if (DEV) W.__osB = getB;
-    W.__os = !DEV ? { ready: true } : { ready: true, VIS, camera, PL, Env, Quest, PLACES, Save, World, tp(x, z, y) { Player.spawn({ x, y: y != null ? y : World.topAt(x, z), z }); }, look(yaw, pitch, dist) { PL.yaw = yaw; if (pitch != null) PL.pitch = pitch; if (dist != null) PL.dist = dist; }, lookGal() { const g = Env.galPos; PL.yaw = Math.atan2(g.x, g.z); PL.pitch = .5; PL.dist = 6; }, info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, pr: View.pr }) };
+    W.__os = !DEV ? { ready: true } : { ready: true, JP, Sakura, VIS, camera, PL, Env, Quest, PLACES, Save, World, tp(x, z, y) { Player.spawn({ x, y: y != null ? y : World.topAt(x, z), z }); }, look(yaw, pitch, dist) { PL.yaw = yaw; if (pitch != null) PL.pitch = pitch; if (dist != null) PL.dist = dist; }, lookGal() { const g = Env.galPos; PL.yaw = Math.atan2(g.x, g.z); PL.pitch = .5; PL.dist = 6; }, info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, pr: View.pr }) };
   } catch (e) {
     console.error(e);
     $("#loadS").textContent = "Не получилось открыть остров на этом устройстве. Вернись на главную страницу.";
