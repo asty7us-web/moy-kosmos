@@ -14,8 +14,8 @@
 <meta name="format-detection" content="telephone=no,date=no,address=no">
 <link rel="icon" href="assets/ic192.webp" type="image/webp">
 <link rel="modulepreload" href="assets/mir/three.module.min.js">
-<link rel="preload" href="assets/zemlya/map.bin?v=20261205-2048" as="fetch" crossorigin>
-<!-- «Большая земля» — отдельный мир из кубиков сайта «Мой космос». Сборка 20261205-2048.
+<link rel="preload" href="assets/zemlya/map.bin?v=20261205-2216" as="fetch" crossorigin>
+<!-- «Большая земля» — отдельный мир из кубиков сайта «Мой космос». Сборка 20261205-2216.
      Мир построен генератором zemlya_gen.py так же, как в ролике: зерно → материк → плиты и хребты → вода моет горы →
      реки, озёра, водопады → пояса климата → деревни. Вход — тот же ключ, что на основной странице. -->
 <script>try{if(!localStorage.getItem("doch.k"))location.replace("./")}catch(e){location.replace("./")}</script>
@@ -260,7 +260,7 @@ const BI = { OCEAN: 0, BEACH: 1, SNOW: 2, TAIGA: 3, FOREST: 4, AUTUMN: 5, CHERRY
 
 async function loadMap() {
   loadStage("Читаю зерно мира…", .04);
-  const r = await fetch("assets/zemlya/map.bin?v=20261205-2048");
+  const r = await fetch("assets/zemlya/map.bin?v=20261205-2216");
   if (!r.ok) throw new Error("карта мира не загрузилась (" + r.status + ")");
   const buf = await r.arrayBuffer();
   loadStage("Рисую карту…", .12);
@@ -338,8 +338,10 @@ function goryVyshe() {
     }
   };
   for (let it = 0; it < 2; it++) { pass(A, T, 1, S); pass(T, A, S, 1); }
+  const jb = MAP.meta.jp && MAP.meta.jp.bb;
   for (let i = 0; i < N; i++) {
     const a = A[i]; if (a <= GV.t) continue;
+    if (jb && (i % S) >= jb[0] && (i % S) < jb[2] && ((i / S) | 0) >= jb[1] && ((i / S) | 0) < jb[3]) continue;   // Остров Сакуры: гору не тянем, её форма — из генератора (06.12)
     const add = Math.round(mtnUp(a) - a); if (add <= 0) continue;
     if (W[i] > H[i]) W[i] += add; else if (W[i] > 0 && W[i] === H[i]) W[i] += add;
     H[i] += add;
@@ -523,6 +525,7 @@ function slopeAt(x, z, h) {
 }
 /* верхний кубик и 3 под ним */
 function columnTop(x, z, h, w, b, sl) {
+  if (jpIn(x, z)) { const t = jpTop(x, z, h, w, b, sl); if (t) return t; }   // Остров Сакуры (47y_yaponiya.js, 06.12)
   if (w > h) {                                         // дно под водой
     const d = w - h, n = hash2(x, z, 5);
     if (b === BI.OCEAN) return d > 6 && vnoise(x * .08, z * .08, 6) > .5 ? ID.gravel : ID.sand;
@@ -579,6 +582,7 @@ function treeOf(gx, gz) {
   const r = hash2(gx, gz, 11);
   const x = gx * TG + Math.floor(hash2(gx, gz, 12) * TG), z = gz * TG + Math.floor(hash2(gx, gz, 13) * TG);
   const b = bAt(x, z);
+  if (jpIn(x, z)) return jpTreeOf(gx, gz, x, z, b, r);   // Остров Сакуры: свои деревья (47y_yaponiya.js, 06.12)
   let p = TDENS[b];
   // гуще к середине леса, реже на опушке
   p *= .55 + vnoise(x * .02, z * .02, 21) * .9;
@@ -1269,6 +1273,8 @@ function zMat(kind) {
         if (abs(vL - ${L.lantern}.0) < .5) em = (.9 + uGlow * 3.5) * step(.5, tx.r);
         if (abs(vL - ${L.glass}.0) < .5 && tx.b > tx.r + .05) em = uGlow * 1.6;
         if (abs(vL - ${L.furnace}.0) < .5 && tx.r > .6 && tx.b < .3) em = .6 + uGlow * 2.0;
+        if (abs(vL - ${L.jp_chochin}.0) < .5) em = (.25 + uGlow * 2.8) * step(.5, tx.r);                    // бумажные фонарики острова (06.12)
+        if (abs(vL - ${L.jp_shoji}.0) < .5 && tx.r > .8 && tx.g > .8) em = uGlow * 1.25;                    // сёдзи светятся ночью
         totalEmissiveRadiance += tx.rgb * vec3(1.0, .82, .55) * em; }` : ""}
       ${kind === "cut" || kind === "grass" ? `
       { /* листья и травинки светятся на просвет, когда смотришь в сторону солнца */
@@ -1947,7 +1953,8 @@ const SN = { line: 140, band: 40, tree: 108, rock: 55 };   // над морем:
 /* [снег 0…1 по высоте и холоду, «горность» 0…1 — где на крутом проступает скала] для точки земли (x, z) на высоте y */
 function snowPot(x, z, y) {
   const alt = y - MAP.sea;
-  const line = SN.line + (vnoise(x * .011, z * .011, 61) - .5) * 46 + (vnoise(x * .047, z * .047, 62) - .5) * 16;
+  const jl = MAP.meta.jp && jpIn(x, z) ? MAP.meta.jp.snow : 0;   // Остров Сакуры: своя снеговая шапка (06.12)
+  const line = (jl || SN.line) + (vnoise(x * .011, z * .011, 61) - .5) * 46 + (vnoise(x * .047, z * .047, 62) - .5) * 16;
   let s = clamp((alt - line) / SN.band + .5, 0, 1);
   if (alt < SN.tree + 10) {                                // холодный север: снег по поясу (у четырёх столбиков вокруг)
     const n = (bAt(x - 1, z - 1) === 2) + (bAt(x, z - 1) === 2) + (bAt(x - 1, z) === 2) + (bAt(x, z) === 2);
@@ -2128,12 +2135,13 @@ function chunkData(cx, cz) {
   }
   for (const v of M.villages) if (Math.abs(v.x - (x0 + PX / 2)) < PX && Math.abs(v.z - (z0 + PX / 2)) < PX) buildWell(v, put);
   buildPlots(put, x0, z0, x0 + PX, z0 + PX);                // наш дом (12_plots.js)
+  jpBuild(put, x0, z0, x0 + PX, z0 + PX);                   // Остров Сакуры: храм, дома, мосты, рис (47y_yaponiya.js, 06.12)
   for (let j = 0; j < PX; j++) for (let i = 0; i < PX; i++) {
     const x = x0 + i, z = z0 + j, b = bAt(x, z), h = hs[j * PX + i];
-    if (b === BI.FIELD) { if (z % 4) put(x, h, z, ID.crop, 1); }   // 06.12: тыквы-кубы в полях убраны (слипались в оранжевые брусья)
+    if (b === BI.FIELD) { if (z % 4 && !jpIn(x, z)) put(x, h, z, ID.crop, 1); }   // на острове в чеках рис, не рожь   // 06.12: тыквы-кубы в полях убраны (слипались в оранжевые брусья)
     else if (b === BI.PATH) {
       /* 06.12: случайные столбики-фонари из кубиков у тропинок убраны — фонари ставит 63_fonari.js (в деревнях, ровно, не в воде) */
-    } else if ((b === BI.FOREST || b === BI.TAIGA || b === BI.MEADOW || b === BI.ROCK) && ws[j * PX + i] === 0 && hash2(x, z, 83) < .0016) {
+    } else if ((b === BI.FOREST || b === BI.TAIGA || b === BI.MEADOW || b === BI.ROCK) && ws[j * PX + i] === 0 && hash2(x, z, 83) < .0016 && !jpIn(x, z)) {   // на острове кубиков-валунов нет: камни круглые (47z)
       const id = b === BI.ROCK ? ID.andesite : ID.mossy;
       put(x, h - 1, z, id); put(x + 1, h - 1, z, id); put(x, h - 1, z + 1, ID.cobble);
       put(x, h, z, id, 1); put(x + 1, h, z, id, 1); put(x, h, z + 1, ID.cobble, 1); if (hash2(x, z, 84) < .5) put(x, h + 1, z, id, 1);
@@ -2464,7 +2472,7 @@ const WK = { ok: false, ws: [], busy: [], sent: new Map(), done: [], far: null, 
 
 function workSource() {
   const fns = { lerp, clamp, smooth, hash2, hash3, vnoise, hAt, wAt, bAt, groundY, slopeAt, strata, columnTop, subBlock,
-    nearVillage, treeOf, buildTree, buildHouse, buildWell, chunkData, farSample, farData, inPlot, buildPlots, etBuild, pinAt, cornerH, groundAt, snowPot, bkAt, mtnUp };   // snowPot — снег в горах (26_sneg)   // etBuild — дом в два этажа (58g)
+    nearVillage, treeOf, buildTree, buildHouse, buildWell, chunkData, farSample, farData, inPlot, buildPlots, etBuild, pinAt, cornerH, groundAt, snowPot, bkAt, mtnUp, jpIn, jpTop, jpNearS, jpTreeOf, jpBuild, jpTreeCell };   // jp* — Остров Сакуры (47y, 06.12)   // snowPot — снег в горах (26_sneg)   // etBuild — дом в два этажа (58g)
   let src = "\"use strict\";\n";
   for (const k in fns) src += "const " + k + " = " + fns[k].toString() + ";\n";
   src += VB.toString() + "\n";
@@ -2547,8 +2555,9 @@ function farSample(x, z, step) {
   if (w > h) col = BCOL.water;
   else {
     col = BCOL[b] || BCOL[BI.MEADOW];
+    if (b === BI.FIELD && jpIn(x, z)) col = [.11, .36, .07];   // рисовые межи острова издали — зелёные, не жёлтые (06.12)
     const n = vnoise(x * .09, z * .09, 33);
-    if (CANOPY[b]) {
+    if (CANOPY[b] && !(jpIn(x, z) && slopeAt(x, z, h) > 2)) {   // Остров Сакуры: на крутом деревьев нет — и в дали крон нет (06.12)
       y += CANOPY[b] * (.55 + n * .5) * (step <= 4 ? 1 : .8);
       if (b === BI.AUTUMN && vnoise(x * .25, z * .25, 35) > .62) col = BCOL.orange;
       const k = .62 + vnoise(x * .3, z * .3, 34) * .3;            // кроны сверху темнее земли: в тени друг друга
@@ -4403,6 +4412,894 @@ function kitDebug(cmd, a) {
   kitGo(w, cmd, cmd === "nyrok" ? 1e9 : 14); return w.st;
 }
 
+/* ══════ 47y_yaponiya.js ══════ */
+/* Остров Сакуры (Андрей 06.12: «рядом ещё один остров 1/7 от основного в японском стиле… полное погружение в Японию с сакурой…
+   детально проработанный, с прицелом на графику и прорисовку»). Рельеф, реки, террасы и что где стоит — генератор
+   zemlya_sakura.py (meta.jp). Здесь: рисунки и кубики построек, земля острова (белая галька храма, чёрный песок, лава),
+   какие деревья растут (сакура, плакучая сакура, японская сосна, кедр, клёны трёх цветов, бамбук), постройки из кубиков
+   (тории, храм, пагода, колокол, ворота, дома, чайный домик, сад камней, мосты, пристань, источник, мельница).
+   Живое и круглое (фонари-торо, камни, лодки, фонарики, животные, карпы, лепестки, светлячки, пар, свитки) — 47z_yaponiya_zhizn.js.
+   Функции jpIn, jpTop, jpTreeOf, jpBuild идут и в фоновые строители (32_work.js). */
+
+/* ── рисунки ── */
+PAINT.jp_red = (x, y) => { const g = tn(x * .4, y * 2.2, 8, 201) * .14 + rn(x, y, 202) * .05; let c = mul([198, 52, 30], .86 + g); if (x < 1 || x > 30) c = mul(c, .82); return c; };
+PAINT.jp_black = (x, y) => mul([36, 32, 32], .85 + tn(x, y, 6, 203) * .25 + rn(x, y, 204) * .06);
+PAINT.jp_roof = (x, y) => {   // черепица кавара: ряды полукруглых желобков, тень под каждым рядом
+  const row = Math.floor(y / 8), ly = y % 8, off = row % 2 ? 3 : 0, cx = (x + off) % 6;
+  const ridge = .74 + .34 * Math.cos((cx - 2.5) / 3 * Math.PI * .9);
+  let c = mul([96, 100, 108], ridge * (.86 + ly / 8 * .2) + rn(x, y, 205) * .05);
+  if (ly === 7) c = mul(c, .55);
+  return c;
+};
+PAINT.jp_wood = (x, y) => { const b = Math.floor(x / 8); let c = mul([122, 86, 56], .8 + tn(x * 2, y * .25, 8, 206 + b) * .3 + rn(x, y, 207) * .05); if (x % 8 === 0) c = mul(c, .58); return c; };
+PAINT.jp_shoji = (x, y) => {   // сёдзи: рама и решётка из тёмного дерева, бумага светится ночью
+  if (x < 2 || x > 29 || y < 2 || y > 29) return mul([84, 60, 40], .9 + rn(x, y, 208) * .1);
+  if ((x - 2) % 7 === 0 || (y - 2) % 9 === 0) return mul([112, 84, 56], .95);
+  return mul([240, 234, 216], .95 + tn(x, y, 8, 209) * .05);
+};
+PAINT.jp_gravel = (x, y) => { let c = mul([214, 210, 198], .88 + tn(x, y, 8, 210) * .08 + rn(x, y, 211) * .1); if (y % 4 === 0) c = mul(c, .8); else if (y % 4 === 1) c = mul(c, 1.05); return c; };
+PAINT.jp_bsand = (x, y) => { let c = mul([60, 56, 54], .85 + tn(x, y, 6, 212) * .2 + rn(x, y, 213) * .15); if (rn(x, y, 214) > .95) c = [150, 148, 150, 255]; return c; };
+PAINT.jp_lava = (x, y) => { let c = mul([88, 62, 52], .8 + tn(x, y, 5, 215) * .3 + rn(x, y, 216) * .1); if (tn(x, y, 9, 217) > .72) c = mul(c, .55); return c; };
+PAINT.jp_stone = (x, y) => mul([172, 168, 160], .86 + tn(x, y, 6, 218) * .12 + rn(x, y, 219) * .08);
+PAINT.jp_tatami = (x, y) => { if (y < 3 || y > 28) return mul([48, 72, 52], .9 + rn(x, y, 220) * .1); return mul([204, 194, 132], (y % 2 ? .9 : 1) * (.92 + rn(x, y, 221) * .1)); };
+PAINT.jp_bronze = (x, y) => { let c = mul([84, 112, 94], .82 + tn(x, y, 6, 222) * .25); if (tn(x, y, 10, 223) > .7) c = mul([120, 160, 130], .95); if (y % 10 === 0) c = mul(c, .7); return c; };
+PAINT.jp_gold = (x, y) => mul([228, 188, 82], .85 + tn(x, y, 6, 224) * .2 + rn(x, y, 225) * .06);
+PAINT.jp_thatch = (x, y) => { const s = tn(x * 3, y * .3, 8, 226); let c = mul([164, 138, 92], .78 + s * .35 + rn(x, y, 227) * .08); if (y % 8 === 7) c = mul(c, .7); return c; };
+PAINT.jp_fence = (x, y) => {  // бамбуковая изгородь: стебли с узлами, щели
+  const k = x % 5; if (k === 4) return [0, 0, 0, 0];
+  let c = mul([156, 160, 92], .82 + (1 - Math.abs(k - 1.5) / 2) * .25 + rn(x, y, 228) * .06);
+  if ((y + Math.floor(x / 5) * 5) % 14 === 0) c = mul(c, .62);
+  if (y === 6 || y === 24) c = mul([70, 56, 40], 1);
+  return c;
+};
+PAINT.jp_moss = (x, y) => mul([82, 122, 54], .78 + tn(x, y, 6, 229) * .3 + rn(x, y, 230) * .1);
+PAINT.jp_water = (x, y) => (x < 3 || y < 3 || x > 28 || y > 28 ? PAINT.jp_stone(x, y) : mul([70, 120, 150], .9 + tn(x, y, 6, 231) * .25));
+PAINT.jp_chochin = (x, y) => { if (y < 4 || y > 27) return [40, 34, 32, 255]; let c = (Math.floor(y / 4) % 2) ? [236, 70, 46, 255] : [250, 120, 80, 255]; if (y % 4 === 0) c = mul(c, .7); return c; };
+PAINT.jp_rice = blades([96, 176, 70], 18, 232, 14, 30);
+PAINT.jp_iris = (() => { const st = blades([70, 140, 60], 8, 233, 14, 28); return (x, y) => { const dx = x - 16, dy = y - 7; if (dx * dx + dy * dy < 14) return mul([128, 70, 196], .9 + rn(x, y, 234) * .2); if (dx * dx + dy * dy < 3) return [250, 220, 80, 255]; return st(x, y); }; })();
+
+/* ── кубики построек (после 10_data: свойства — в таблицы вручную) ── */
+function jpDef(n, t, o) { const id = defb(n, t, o); const b = BL[id]; OPAQ[id] = b.op; SOLID[id] = b.so; LEAF[id] = b.cut && b.sh === "c" ? 1 : 0; return id; }
+jpDef("jp_red", "jp_red"); jpDef("jp_black", "jp_black"); jpDef("jp_roof", "jp_roof"); jpDef("jp_wood", "jp_wood");
+jpDef("jp_shoji", ["jp_wood", "jp_shoji", "jp_wood"]); jpDef("jp_gravel", "jp_gravel"); jpDef("jp_bsand", "jp_bsand"); jpDef("jp_lava", "jp_lava");
+jpDef("jp_stone", "jp_stone"); jpDef("jp_tatami", ["jp_tatami", "jp_wood", "jp_wood"]); jpDef("jp_bronze", "jp_bronze"); jpDef("jp_gold", "jp_gold");
+jpDef("jp_thatch", "jp_thatch"); jpDef("jp_fence", "jp_fence", { op: 0, cut: 1 }); jpDef("jp_moss", ["jp_moss", "jp_stone", "jp_stone"]);
+jpDef("jp_water", ["jp_water", "jp_stone", "jp_stone"]); jpDef("jp_chochin", "jp_chochin", { sh: "l", op: 0, so: 0 });
+jpDef("jp_rpost", "jp_red", { sh: "p", op: 0 });   // тонкий красный столбик перил
+jpDef("jp_rice", "jp_rice", { sh: "x", op: 0, so: 0, cut: 1 }); jpDef("jp_iris", "jp_iris", { sh: "x", op: 0, so: 0, cut: 1 });
+
+/* ── остров: где он и какая земля ── */
+function jpIn(x, z) { const j = MAP.meta.jp; if (!j) return false; const b = j.bb; return x >= b[0] && z >= b[1] && x < b[2] && z < b[3]; }
+/* верхний кубик столбика на острове (0 — как везде) */
+function jpTop(x, z, h, w, b, sl) {
+  const J = MAP.meta.jp;
+  if (w > h) return b === BI.FIELD ? ID.dirt : 0;                    // дно рисовых чеков — ил
+  if (b === BI.PLAZA) { const t = J.zones.temple; const dx = x - t[0], dz = z - t[1]; return dx * dx + dz * dz < (t[2] + 2) * (t[2] + 2) ? ID.jp_gravel : ID.path; }
+  if (b === BI.BEACH && z < J.bsz) return ID.jp_bsand;                // у вулкана — чёрный песок
+  if (b === BI.FIELD) return ID.grass;                                // межи между чеками — трава
+  if (b === BI.ROCK) {
+    const f = J.fuji, d = Math.hypot(x - f[0], z - f[1]);
+    if (d < f[2] * .5) return sl >= 5 ? (vnoise(x * .05, z * .05, 71) > .5 ? ID.deepslate : ID.jp_lava) : (vnoise(x * .07, z * .07, 72) > .55 ? ID.jp_lava : ID.jp_bsand);
+  }
+  return 0;
+}
+/* рядом ли постройка острова (деревья не растут сквозь дома и мосты) */
+function jpNearS(x, z, pad) {
+  for (const o of MAP.meta.jp.s) {
+    if (o.t === "toro" || o.t === "komainu" || o.t === "fune" || o.t === "chochin") continue;
+    if (o.t === "ohashi") { const ax = o.x1 - o.x, az = o.z1 - o.z, L2 = ax * ax + az * az, t = clamp(((x - o.x) * ax + (z - o.z) * az) / L2, -.15, 1.15), qx = o.x + ax * t - x, qz = o.z + az * t - z; if (qx * qx + qz * qz < 49) return true; continue; }
+    const w = o.L || o.w || 4, d = o.L || o.d || 4, hx = (o.t === "minka" ? 0 : w / 2), hz = (o.t === "minka" ? 0 : d / 2);
+    const xa = o.x - hx - pad, xb = o.x - hx + w + pad, za = o.z - hz - pad, zb = o.z - hz + d + pad;
+    if (x >= xa && x <= xb && z >= za && z <= zb) return true;
+  }
+  return false;
+}
+/* деревья, поставленные генератором поштучно (аллея сакур вдоль главной тропы, плакучие у храма и пруда): клетка сетки → дерево */
+function jpTreeCell(gx, gz) {
+  const J = MAP.meta.jp;
+  if (!J._tc) {
+    J._tc = {};
+    const toro = J.s.filter((o) => o.t === "toro");
+    for (const t of J.trees || []) {
+      if (toro.some((o) => (o.x - t.x) * (o.x - t.x) + (o.z - t.z) * (o.z - t.z) < 10)) continue;   // не на фонаре
+      const k = Math.floor(t.x / TG) + "," + Math.floor(t.z / TG);
+      if (!J._tc[k]) J._tc[k] = t;
+    }
+  }
+  return J._tc[gx + "," + gz] || null;
+}
+/* дерево клетки на острове: вид — по поясу и зоне (бамбук, клёны у водопада) */
+function jpTreeOf(gx, gz, x, z, b, r) {
+  const J = MAP.meta.jp, Zn = J.zones;
+  { const A = jpTreeCell(gx, gz);
+    if (A) { const ha = hAt(A.x, A.z); if (wAt(A.x, A.z) <= ha && !jpNearS(A.x, A.z, 1)) return { x: A.x, y: ha, z: A.z, t: A.t, s: Math.floor(hash2(gx, gz, 16) * 1e6) }; } }
+  const h = hAt(x, z);
+  if (wAt(x, z) > 0 || h < MAP.sea + 2) return null;
+  if (b === BI.PATH || b === BI.PLAZA || b === BI.FIELD || b === BI.OCEAN) return null;
+  const sl = slopeAt(x, z, h);
+  const dz2 = (q) => (x - q[0]) * (x - q[0]) + (z - q[1]) * (z - q[1]);
+  const inBam = dz2(Zn.bamboo) < Zn.bamboo[2] * Zn.bamboo[2];
+  if (sl > (inBam ? 3 : 2)) return null;
+  if (h - MAP.sea > SN.tree - 8 + vnoise(x * .02, z * .02, 63) * 22) return null;
+  for (const k of ["temple", "village"]) { const q = Zn[k]; if (dz2(q) < (q[2] - 3) * (q[2] - 3)) return null; }
+  { const q = Zn.pond; const ex = (x - q[0]) / (q[2] + 2), ez = (z - q[1]) / (q[3] + 2); if (ex * ex + ez * ez < 1) return null; }
+  if (jpNearS(x, z, 3)) return null;
+  // у самой реки — не в воде и не на кромке
+  if (wAt(x + 2, z) > hAt(x + 2, z) || wAt(x - 2, z) > hAt(x - 2, z) || wAt(x, z + 2) > hAt(x, z + 2) || wAt(x, z - 2) > hAt(x, z - 2)) return null;
+  const q = hash2(gx, gz, 15);
+  let p = 0, t = null;
+  if (inBam) { p = .78; t = "bamboo"; }
+  else if (b === BI.AUTUMN) { p = .62; t = q < .38 ? "maple_r" : q < .66 ? "maple_o" : q < .86 ? "maple_y" : "bigmaple"; }
+  else if (b === BI.CHERRY) { p = .5; t = q < .84 ? "sakura" : q < .94 ? "jpine" : "maple_r"; }
+  else if (b === BI.TAIGA) { p = .7; t = q < .84 ? "sugi" : "jpine"; }
+  else if (b === BI.FOREST) { p = .55; t = q < .5 ? "sugi" : q < .8 ? "jpine" : "maple_o"; }
+  else if (b === BI.MEADOW) { p = .075; t = q < .45 ? "jpine" : q < .82 ? "sakura" : "bush"; }
+  else if (b === BI.ROCK) { if (x > J.wx) return null; p = .24; t = "jpine"; }
+  else if (b === BI.BEACH) { if (z < J.bsz) return null; p = .035; t = "jpine"; }
+  else return null;
+  p *= .6 + vnoise(x * .025, z * .025, 22) * .8;
+  if (r > p) return null;
+  return { x, y: h, z, t, s: Math.floor(hash2(gx, gz, 16) * 1e6) };
+}
+
+/* ── виды деревьев острова (DSP, DPAL — из 48_derevya.js; вызывается после него) ── */
+function jpSpecies() {
+  if (DSP.sakura) return;
+  DSP.sakura = Object.assign({}, DSP.cherry, { H: [7, 9.5], R0: .3, cr: .8, yb: .26, limbs: [4, 6], nL: 4400, bl: .94, ls: [.26, .34], bk: "sakura" });
+  DSP.shidare = Object.assign({}, DSP.willow, { lf: 4, bk: "sakura", pal: "cherry", bl: .96, H: [7.5, 9.5], nL: 7000, ls: [.22, .3], lw: .9, fl: .7 });
+  DSP.jpine = Object.assign({}, DSP.acacia, { lf: 7, bk: "spruce", pal: "jpine", H: [7, 10], R0: .28, cr: .66, yb: .42, wig: .32, nL: 3800, ls: [.34, .46], lw: .5, up: .012, out: .14, la: [42, 78], fl: .6 });
+  DSP.sugi = Object.assign({}, DSP.tallspruce, { pal: "sugi", H: [16, 22], R0: .42 });
+  DSP.maple_y = Object.assign({}, DSP.maple_r, { pal: "mapleY" });
+  DSP.bamboo = { f: "bam", lf: 2, bk: "bamboo", pal: "bamboo", H: [10, 14], R0: .075, cr: .25, yb: .5, nL: 3000, ls: [.2, .28], lw: .22, fl: 0 };
+  const add = { jpine: ["#2e5232", "#355c36", "#28482c", "#3c6640"], sugi: ["#2a4a2c", "#304f30", "#243f26", "#36573a"],
+    mapleY: ["#e8b62a", "#f0c63a", "#dca21e", "#f4d454", "#d89418"], bamboo: ["#8aa846", "#98b452", "#7c9a3c", "#a6c060", "#86a240"] };
+  for (const k in add) { DPAL[k] = add[k]; DPALC[k] = add[k].map((hx) => { const c = new THREE.Color(hx); return [c.r, c.g, c.b]; }); }
+}
+/* бамбук: куртина из 5–8 стеблей разной высоты, тонкие веточки с узкими листьями по верхней половине */
+function jpBamboo(T) {
+  const S = T.S, H = T.H, rnd = T.rnd, B = T.B, bear = [];
+  T.CR = 2.4; T.yb = H * .45;
+  const n = 5 + Math.floor(rnd() * 4);
+  for (let k = 0; k < n; k++) {
+    const a = rnd() * TAU, rr = k ? .45 + rnd() * 1.7 : 0, x0 = Math.cos(a) * rr, z0 = Math.sin(a) * rr;
+    const h = H * (k ? .62 + rnd() * .38 : 1), la = rnd() * TAU, lean = .04 + rnd() * .1;
+    const b = { p: [], dep: 0, kids: [], bam: 1 };
+    for (let y = -.5; y <= h + .01; y += .45) { const t = Math.max(0, y) / h, o = lean * t * t * h * .35; b.p.push([x0 + Math.cos(la) * o, y, z0 + Math.sin(la) * o]); }
+    const id = B.length; B.push(b);
+    for (let i = 2; i < b.p.length - 1; i++) {
+      const P = b.p[i]; if (P[1] < h * .42) continue;
+      for (const sd of [0, 1]) {
+        if (rnd() < .3) continue;
+        const az = rnd() * TAU, L = .5 + rnd() * .9 * (1 - P[1] / h * .5);
+        const c = { p: [P], dep: 2, kids: [] }; let [x, y, z] = P, dx = Math.cos(az), dy = .25, dz = Math.sin(az);
+        for (let s = 0; s < 4; s++) { dy -= .12; const l = h3(dx, dy, dz); x += dx / l * L / 4; y += dy / l * L / 4; z += dz / l * L / 4; c.p.push([x, y, z]); }
+        c.len = L; const cid = B.length; B.push(c); b.kids.push([cid, i]); bear.push([c, 1, 0]);
+      }
+    }
+    bear.push([{ p: b.p.slice(-3), dep: 2, kids: [] }, 1.4, 0]);
+  }
+  dvPlaceLeaves(T, bear, S.nL);
+}
+function jpBambooR(T) {   // толщина стеблей ровная (у бамбука нет правила трубок), веточки тонкие
+  for (const b of T.B) {
+    if (b.bam) b.r = b.p.map((p, i) => T.S.R0 * (1 - .3 * i / b.p.length));
+    else if (!b.root) b.r = b.p.map(() => .009);
+  }
+  T.r1 = T.S.R0;
+}
+
+/* ── постройки из кубиков: put(x, y, z, id, soft, hard) ── */
+function jpBuild(put, x0, z0, X1, Z1) {
+  const J = MAP.meta.jp; if (!J) return;
+  const bb = J.bb; if (X1 < bb[0] || x0 > bb[2] || Z1 < bb[1] || z0 > bb[3]) return;
+  const P = (x, y, z, id) => put(x, y, z, id, 0, 1);
+  const box = (xa, ya, za, xb, yb, zb, id) => { for (let y = ya; y <= yb; y++) for (let z = za; z <= zb; z++) for (let x = xa; x <= xb; x++) P(x, y, z, id); };
+  const R = ID.jp_red, BKk = ID.jp_black, RF = ID.jp_roof, WD = ID.jp_wood, SJ = ID.jp_shoji, PLs = ID.plaster, ST = ID.jp_stone, DP = ID.dark_planks, PK = ID.planks;
+  /* крыша с вогнутым скатом (как у японских): первые два кольца — свес почти плоско, дальше вверх по 1; углы свеса загнуты вверх */
+  const roof = (xa, za, xb, zb, y0, ov, tile, ridge, flat, maxK) => {
+    xa -= ov; za -= ov; xb += ov; zb += ov;
+    for (let k = 0; maxK == null || k <= maxK; k++) {
+      const a = xa + k, b = xb - k, c = za + k, d = zb - k;
+      if (a > b || c > d) break;
+      const y = y0 + Math.max(0, k - (flat == null ? 1 : flat)), top = b - a <= 1 || d - c <= 1;
+      for (let x = a; x <= b; x++) for (let z = c; z <= d; z++) {
+        if (!top && x !== a && x !== b && z !== c && z !== d) continue;
+        P(x, y, z, top ? ridge : tile);
+        if (!top && k > 1) P(x, y - 1, z, tile);   // без щелей между ступенями ската
+      }
+      if (top) break;
+    }
+    for (const [x, z] of [[xa, za], [xb, za], [xa, zb], [xb, zb]]) P(x, y0 + 1, z, tile);
+  };
+  /* двускатная крыша (кирицума): скаты вдоль длинной стороны, свес ov, на торцах — треугольник стены (фронтон), конёк чёрный */
+  const gable = (xa, za, xb, zb, y0, ov, tile, ridge, gab) => {
+    const alongX = xb - xa >= zb - za, X0 = xa - ov, X1 = xb + ov, Z0 = za - ov, Z1 = zb + ov;
+    const kOf = (x, z) => (alongX ? Math.min(z - Z0, Z1 - z) : Math.min(x - X0, X1 - x));
+    const kMax = alongX ? (Z1 - Z0) >> 1 : (X1 - X0) >> 1;
+    const yOf = (k) => y0 + Math.max(k - ov, -1);
+    for (let x = X0; x <= X1; x++) for (let z = Z0; z <= Z1; z++) {
+      const k = kOf(x, z), y = yOf(k), top = k >= kMax;
+      P(x, y, z, top ? ridge : tile);
+      if (k > 0 && k - 1 >= ov - 1) P(x, y - 1, z, tile);            // ступени ската без щелей
+    }
+    if (gab) for (const w of alongX ? [xa, xb] : [za, zb]) for (let u = alongX ? za : xa; u <= (alongX ? zb : xb); u++) {
+      const x = alongX ? w : u, z = alongX ? u : w, yt = yOf(kOf(x, z));
+      for (let yy = y0; yy < yt; yy++) P(x, yy, z, gab);
+    }
+  };
+  /* стены дома: столбы по углам и через 3, низ доской, верх — сёдзи/штукатурка; дверь посередине передней стены */
+  const walls = (xa, za, w, d, y, hgt, post, low, up, door) => {
+    for (let i = 0; i < w; i++) for (let j = 0; j < d; j++) {
+      const e = i === 0 || j === 0 || i === w - 1 || j === d - 1; if (!e) continue;
+      const along = (i === 0 || i === w - 1) ? j : i, len = (i === 0 || i === w - 1) ? d : w;
+      const isPost = along === 0 || along === len - 1 || along % 3 === 0;
+      for (let k = 0; k < hgt; k++) {
+        let id = isPost ? post : k === 0 ? low : up;
+        if (door && door(i, j) && k < 2) id = 0;
+        P(xa + i, y + k, za + j, id);
+      }
+    }
+  };
+  const dirDoor = (w, d, dx, dz, wid) => (i, j) => {
+    const mi = w >> 1, mj = d >> 1, h = wid >> 1;
+    if (dx === 1) return i === w - 1 && Math.abs(j - mj) <= h; if (dx === -1) return i === 0 && Math.abs(j - mj) <= h;
+    if (dz === 1) return j === d - 1 && Math.abs(i - mi) <= h; return j === 0 && Math.abs(i - mi) <= h;
+  };
+  const fside = (f) => (f === "w" ? [-1, 0] : f === "e" ? [1, 0] : f === "n" ? [0, -1] : [0, 1]);
+  for (const o of J.s) {
+    if (o.t === "ohashi") {
+      const xa = Math.min(o.x, o.x1) - 8, xb = Math.max(o.x, o.x1) + 8, za = Math.min(o.z, o.z1) - 8, zb = Math.max(o.z, o.z1) + 8;
+      if (xb < x0 || xa > X1 || zb < z0 || za > Z1) continue;
+    } else {
+      const ext = (o.L || Math.max(o.w || 4, o.d || 4)) + 6;
+      if (o.x + ext < x0 || o.x - ext > X1 || o.z + ext < z0 || o.z - ext > Z1) continue;
+    }
+    const y = o.y;
+    const corner = () => [o.x - (o.w >> 1), o.z - (o.d >> 1)];
+    switch (o.t) {
+      case "torii": {
+        const big = o.s === 2, span = big ? 9 : 4, hgt = big ? 12 : 5, ax = Math.abs(o.dx) > Math.abs(o.dz);
+        const at = (u, k, id) => (ax ? P(o.x, y + k, o.z + u, id) : P(o.x + u, y + k, o.z, id));
+        const at2 = (u, k, id, du) => (ax ? P(o.x + du, y + k, o.z + u, id) : P(o.x + u, y + k, o.z + du, id));
+        const hs = span >> 1;
+        for (const u of [-hs, hs]) {
+          for (let k = big ? -1 : -2; k < hgt; k++) {
+            const id = big && k < 1 ? BKk : R;
+            at(u, k, id);
+            if (big) { at2(u, k, id, 1); }
+          }
+        }
+        for (let u = -hs - (big ? 2 : 1); u <= hs + (big ? 2 : 1); u++) {   // касаги — верхняя чёрная балка, концы приподняты
+          const lift = Math.abs(u) >= hs + (big ? 2 : 1) ? 1 : 0;
+          at(u, hgt + lift, BKk); if (big) at2(u, hgt + lift, BKk, 1);
+          if (Math.abs(u) <= hs + (big ? 1 : 0)) { at(u, hgt - 1, R); if (big) at2(u, hgt - 1, R, 1); }   // симаги — красная под ней
+        }
+        for (let u = -hs; u <= hs; u++) { at(u, hgt - (big ? 4 : 2), R); if (big) at2(u, hgt - 4, R, 1); }   // нуки — нижняя перекладина
+        at(0, hgt - (big ? 3 : 1), BKk); if (big) at(0, hgt - 2, BKk);   // табличка
+        break;
+      }
+      case "minka": {
+        const { x, z, w, d, dx, dz } = o, st = o.st || 0;
+        box(x - 1, y - 1, z - 1, x + w, y - 1, z + d, ST);                      // каменный цоколь
+        box(x, y - 1, z, x + w - 1, y - 1, z + d - 1, ID.jp_tatami);           // внутри татами
+        walls(x, z, w, d, y, 3, DP, st === 1 ? DP : WD, st === 2 ? SJ : PLs, dirDoor(w, d, dx, dz, 2));
+        // шёдзи-окна по бокам
+        for (let i = 2; i < w - 2; i += 3) { if (dz !== -1) P(x + i, y + 1, z, SJ); if (dz !== 1) P(x + i, y + 1, z + d - 1, SJ); }
+        // энгава — веранда вдоль передней стороны
+        if (dx) for (let j = -1; j <= d; j++) P(dx > 0 ? x + w : x - 1, y - 1, z + j, PK);
+        else for (let i = -1; i <= w; i++) P(x + i, y - 1, dz > 0 ? z + d : z - 1, PK);
+        gable(x, z, x + w - 1, z + d - 1, y + 3, 2, RF, BKk, st === 1 ? WD : PLs);
+        // фонарики у двери — висят под свесом крыши
+        const mx = x + (w >> 1), mz = z + (d >> 1);
+        if (dx) { const ex = dx > 0 ? x + w + 1 : x - 2; P(ex, y + 1, mz - 2, ID.jp_chochin); P(ex, y + 1, mz + 2, ID.jp_chochin); }
+        else { const ez = dz > 0 ? z + d + 1 : z - 2; P(mx - 2, y + 1, ez, ID.jp_chochin); P(mx + 2, y + 1, ez, ID.jp_chochin); }
+        // внутри: низкий столик и шкафчик
+        P(x + (w >> 1), y, z + (d >> 1), DP); P(x + 1, y, z + 1, WD);
+        break;
+      }
+      case "honden": {   // главный зал: каменный помост, красные столбы галереи, стены сёдзи, большая крыша в два свеса
+        const [x, z] = corner(), w = o.w, d = o.d, [fx] = fside(o.f);
+        box(x - 2, y, z - 2, x + w + 1, y, z + d + 1, ST);
+        box(x - 2, y - 1, z - 2, x + w + 1, y - 1, z + d + 1, ST);
+        for (let j = -1; j <= d; j += 2) for (const i of [-1, w]) for (let k = 1; k <= 5; k++) P(x + i, y + k, z + j, R);
+        for (let i = -1; i <= w; i += 2) for (const j of [-1, d]) for (let k = 1; k <= 5; k++) P(x + i, y + k, z + j, R);
+        walls(x + 1, z + 1, w - 2, d - 2, y + 1, 5, R, WD, SJ, (i, j) => (fx < 0 ? i === 0 : i === w - 3) && Math.abs(j - ((d - 2) >> 1)) <= 1);
+        box(x + 1, y, z + 1, x + w - 2, y, z + d - 2, ID.jp_tatami);
+        roof(x - 1, z - 1, x + w, z + d, y + 6, 2, RF, BKk, 1, 3);                    // иримоя: нижний вальмовый пояс…
+        gable(x + 2, z + 2, x + w - 3, z + d - 3, y + 8, 1, RF, BKk, WD);              // …и двускатный верх с фронтоном
+        // ступени к входу
+        const sx = fx < 0 ? x - 3 : x + w + 2;
+        for (let j = (d >> 1) - 2; j <= (d >> 1) + 2; j++) P(sx, y, z + j, ST);
+        // золотые концы конька и колокольчики-фонари по углам
+        for (const [i, j] of [[-3, -3], [w + 2, -3], [-3, d + 2], [w + 2, d + 2]]) P(x + i, y + 5, z + j, ID.jp_chochin);
+        break;
+      }
+      case "pagoda": {   // пять ярусов: стены, свесы с загнутыми углами, наверху бронзовый шпиль с золотыми кольцами
+        const cx = o.x, cz = o.z;
+        box(cx - 4, y - 1, cz - 4, cx + 4, y, cz + 4, ST);
+        let yy = y + 1;
+        for (let k = 0; k < 5; k++) {
+          const c = k < 3 ? 2 : 1;
+          for (let i = -c; i <= c; i++) for (let j = -c; j <= c; j++) {
+            const e = Math.abs(i) === c || Math.abs(j) === c; if (!e) continue;
+            const crn = Math.abs(i) === c && Math.abs(j) === c;
+            for (let q = 0; q < 3; q++) P(cx + i, yy + q, cz + j, crn ? R : q === 1 && (i === 0 || j === 0) ? SJ : PLs);
+          }
+          roof(cx - c, cz - c, cx + c, cz + c, yy + 3, 2, RF, RF, 1);
+          yy += 5;
+        }
+        for (let q = 0; q < 7; q++) P(cx, yy - 2 + q, cz, q % 2 ? ID.jp_gold : ID.jp_bronze);
+        break;
+      }
+      case "shoro": {   // колокольня: 4 красных столба, крыша, бронзовый колокол
+        const cx = o.x, cz = o.z;
+        box(cx - 2, y - 1, cz - 2, cx + 2, y, cz + 2, ST);
+        for (const [i, j] of [[-2, -2], [2, -2], [-2, 2], [2, 2]]) for (let k = 1; k <= 4; k++) P(cx + i, y + k, cz + j, R);
+        roof(cx - 2, cz - 2, cx + 2, cz + 2, y + 5, 1, RF, BKk, 0);
+        for (let i = -2; i <= 2; i++) P(cx + i, y + 4, cz, DP);   // балка, на ней висит колокол (сетка — 47z)
+        break;
+      }
+      case "romon": {   // ворота храма: два ряда красных столбов, проход посередине, верхняя балка, крыша иримоя
+        const w = o.w, d = o.d, x = o.x - (d >> 1), z = o.z - (w >> 1);   // лицом на запад: проход по x (глубина d), по z ширина w
+        const L = d, Wd = w, cols = [0, 2, Wd - 3, Wd - 1];
+        box(x, y - 1, z, x + L - 1, y - 1, z + Wd - 1, ST);
+        for (const i of [0, L - 1]) for (const j of cols) for (let k = 0; k <= 4; k++) P(x + i, y + k, z + j, R);
+        for (let i = 0; i < L; i++) for (let j = 0; j < Wd; j++) P(x + i, y + 5, z + j, (i === 0 || i === L - 1 || j === 0 || j === Wd - 1) ? R : WD);
+        for (const i of [0, L - 1]) for (let j = 0; j < Wd; j++) if (j < 2 || j > Wd - 3) P(x + i, y + 1, z + j, ID.jp_fence);   // решётки по бокам прохода
+        roof(x, z, x + L - 1, z + Wd - 1, y + 6, 1, RF, BKk, 1, 2);
+        gable(x + 1, z + 1, x + L - 2, z + Wd - 2, y + 7, 1, RF, BKk, WD);
+        break;
+      }
+      case "chozuya": {
+        const cx = o.x, cz = o.z;
+        for (const [i, j] of [[-1, -1], [1, -1], [-1, 2], [1, 2]]) for (let k = 0; k < 3; k++) P(cx + i, y + k, cz + j, DP);
+        roof(cx - 1, cz - 1, cx + 1, cz + 2, y + 3, 1, RF, BKk, 0);
+        P(cx, y, cz, ID.jp_water); P(cx, y, cz + 1, ID.jp_water);
+        break;
+      }
+      case "well": {   // колодец-идо: каменное кольцо, деревянная рама с крышей
+        const cx = o.x, cz = o.z;
+        for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) if (i || j) P(cx + i, y, cz + j, ST); else { P(cx, y - 1, cz, ID.jp_water); }
+        for (const [i, j] of [[-1, 0], [1, 0]]) for (let k = 1; k <= 2; k++) P(cx + i, y + k, cz + j, ID.post);   // тонкие стойки
+        for (let i = -1; i <= 1; i++) P(cx + i, y + 3, cz, DP);                                                     // перекладина под ворот
+        break;
+      }
+      case "chashitsu": {   // чайный домик: соломенная крыша, штукатурка, веранда
+        const [x, z] = corner(), w = o.w, d = o.d;
+        box(x - 1, y - 1, z - 1, x + w, y - 1, z + d, ST);
+        box(x, y - 1, z, x + w - 1, y - 1, z + d - 1, ID.jp_tatami);
+        walls(x, z, w, d, y, 3, DP, WD, PLs, dirDoor(w, d, 0, 1, 1));
+        P(x + 2, y + 1, z, SJ); P(x + w - 3, y + 1, z, SJ); P(x, y + 1, z + 3, SJ); P(x + w - 1, y + 1, z + 3, SJ);
+        for (let i = -1; i <= w; i++) P(x + i, y - 1, z + d, PK);
+        gable(x, z, x + w - 1, z + d - 1, y + 3, 1, ID.jp_thatch, DP, PLs);
+        break;
+      }
+      case "karesansui": {   // сад камней: деревянный бордюр, грабельная галька (камни — 47z)
+        const [x, z] = corner(), w = o.w, d = o.d;
+        for (let i = -1; i <= w; i++) for (let j = -1; j <= d; j++) {
+          const e = i === -1 || j === -1 || i === w || j === d;
+          P(x + i, y - 1, z + j, e ? WD : ID.jp_gravel);
+        }
+        break;
+      }
+      case "onsen": {   // источник: деревянный настил с одной стороны и бамбуковая изгородь (вода — карта, камни и пар — 47z)
+        const x = o.x0, z = o.z0, w = o.w, d = o.d;
+        for (let i = -2; i <= w + 1; i++) P(x + i, y - 1, z + d + 1, PK);
+        for (let i = -3; i <= w + 2; i++) for (const j of [-3]) for (let k = 0; k < 2; k++) P(x + i, y + k, z + j, ID.jp_fence);
+        for (let j = -3; j <= d + 2; j++) for (const i of [-3, w + 2]) for (let k = 0; k < 2; k++) P(x + i, y + k, z + j, ID.jp_fence);
+        break;
+      }
+      case "hut": {
+        const [x, z] = corner(), w = o.w, d = o.d;
+        box(x, y - 1, z, x + w - 1, y - 1, z + d - 1, PK);
+        walls(x, z, w, d, y, 3, DP, DP, WD, dirDoor(w, d, 1, 0, 1));
+        gable(x, z, x + w - 1, z + d - 1, y + 3, 1, RF, BKk, WD);
+        break;
+      }
+      case "azumaya": {   // беседка на холме
+        const cx = o.x, cz = o.z;
+        box(cx - 2, y - 1, cz - 2, cx + 2, y - 1, cz + 2, PK);
+        for (const [i, j] of [[-2, -2], [2, -2], [-2, 2], [2, 2]]) for (let k = 0; k < 3; k++) P(cx + i, y + k, cz + j, ID.post);
+        roof(cx - 2, cz - 2, cx + 2, cz + 2, y + 3, 1, RF, BKk, 0);
+        P(cx - 1, y, cz + 1, PK); P(cx, y, cz + 1, PK); P(cx + 1, y, cz + 1, PK);
+        break;
+      }
+      case "ishibashi": {   // каменный мост через реку: поперёк течения, настил по уровню берегов, тонкие стойки перил
+        const ux = -o.dz, uz = o.dx, Lh = 7;
+        const ga = hAt(Math.round(o.x + ux * Lh), Math.round(o.z + uz * Lh)), gb = hAt(Math.round(o.x - ux * Lh), Math.round(o.z - uz * Lh));
+        const wl = wAt(Math.round(o.x), Math.round(o.z));
+        const yd = Math.max(Math.min(ga, gb), wl + 2);
+        for (let t = -Lh; t <= Lh; t += .5) for (let s2 = -1; s2 <= 1; s2 += .5) {
+          const x = Math.round(o.x + ux * t + o.dx * s2), z = Math.round(o.z + uz * t + o.dz * s2);
+          const g = hAt(x, z); if (g > yd) continue;               // на берегу — земля, настил не нужен
+          P(x, yd - 1, z, ST);
+          if (Math.abs(s2) >= 1 && Math.round(t * 2) % 2 === 0) P(x, yd, z, ID.post);
+        }
+        break;
+      }
+      case "taikobashi": {   // красный горбатый мост над прудом (по z)
+        const L = o.L, h = L >> 1;
+        for (let t = -h; t <= h; t++) {
+          const yy = y - 1 + Math.round(3 * Math.cos(t / h * Math.PI / 2) ** 1.2);
+          for (let s = -1; s <= 1; s++) {
+            P(o.x + s, yy, o.z + t, DP);
+            for (let q = yy - 1; q > yy - 3 && Math.abs(t) > h - 3; q--) if (q >= y - 2) P(o.x + s, q, o.z + t, DP);
+          }
+          P(o.x - 2, yy, o.z + t, DP); P(o.x + 2, yy, o.z + t, DP);                     // край настила
+          P(o.x - 2, yy + 1, o.z + t, ID.jp_rpost); P(o.x + 2, yy + 1, o.z + t, ID.jp_rpost);   // перила — тонкие красные стойки
+        }
+        break;
+      }
+      case "yatsuhashi": {   // мостик зигзагом среди ирисов
+        let x = o.x - 9, z = o.z - 2;
+        for (let k = 0; k < (o.n || 5); k++) {
+          const dz = k % 2 ? 1 : -1;
+          for (let q = 0; q < 4; q++) { P(x + q, y - 1, z, DP); P(x + q, y - 1, z + 1, DP); }
+          x += 3; z += dz;
+        }
+        // ирисы по краям болотца
+        for (let i = -10; i <= 10; i++) for (let j = -7; j <= 7; j++) {
+          const X = o.x + i, Z = o.z + j; if (hash2(X, Z, 241) > .22) continue;
+          const w = wAt(X, Z), hh = hAt(X, Z); if (w > hh && w - hh <= 1) P(X, w - 1, Z, ID.jp_iris);
+        }
+        break;
+      }
+      case "ohashi": {   // большой красный мост к материку
+        const ax = o.x1 - o.x, az = o.z1 - o.z, Ln = Math.hypot(ax, az), ux = ax / Ln, uz = az / Ln, nx = -uz, nz = ux;
+        const e0 = -6, e1 = Ln + 6;
+        const yA = hAt(Math.round(o.x - ux * 6), Math.round(o.z - uz * 6)), yB = hAt(Math.round(o.x1 + ux * 6), Math.round(o.z1 + uz * 6));
+        for (let t = e0; t <= e1; t += .5) {
+          const f = (t - e0) / (e1 - e0), arch = Math.sin(f * Math.PI) * 4;
+          const yy = Math.max(MAP.sea + 2, Math.round(yA + (yB - yA) * f + arch));
+          for (let s = -2.5; s <= 2.5; s += .5) {
+            const x = Math.round(o.x + ux * t + nx * s), z = Math.round(o.z + uz * t + nz * s);
+            P(x, yy - 1, z, DP);
+            if (Math.abs(s) >= 2.5) P(x, yy, z, ID.jp_rpost);                         // перила — тонкие красные стойки
+            if (Math.abs(s) >= 2 && Math.round(t * 2) % 16 === 0 && t > 2 && t < Ln - 2) {   // опоры до дна
+              for (let q = yy - 2; q >= hAt(x, z) - 1 && q > yy - 30; q--) P(x, q, z, R);
+            }
+          }
+          if (Math.round(t * 2) % 16 === 8) { for (const sd of [-2.5, 2.5]) P(Math.round(o.x + ux * t + nx * sd), yy + 1, Math.round(o.z + uz * t + nz * sd), ID.jp_chochin); }
+        }
+        break;
+      }
+      case "sanbashi": {   // пристань в море
+        for (let i = 0; i < o.L; i++) for (let j = -1; j <= 1; j++) {
+          P(o.x + i, y - 1, o.z + j, PK);
+          if (i % 4 === 0 && j !== 0) for (let q = y - 2; q >= hAt(o.x + i, o.z + j) - 1; q--) P(o.x + i, q, o.z + j, DP);
+        }
+        break;
+      }
+      case "suisha": {   // домик мельницы у реки (колесо крутится — 47z)
+        const cx = o.x, cz = o.z;
+        box(cx - 2, y - 1, cz - 2, cx + 2, y - 1, cz + 2, ST);
+        walls(cx - 2, cz - 2, 5, 5, y, 3, DP, WD, PLs, dirDoor(5, 5, 1, 0, 1));
+        gable(cx - 2, cz - 2, cx + 2, cz + 2, y + 3, 1, ID.jp_thatch, DP, PLs);
+        break;
+      }
+    }
+  }
+  // рис в чеках: ростки рядами (через клетку), над водой
+  const Zr = J.zones.rice, r2 = (Zr[2] + 4) * (Zr[2] + 4);
+  for (let z = z0; z < Z1; z++) for (let x = x0; x < X1; x++) {
+    const dx = x - Zr[0], dz = z - Zr[1]; if (dx * dx + dz * dz > r2) continue;
+    if (bAt(x, z) !== BI.FIELD) continue;
+    const w = wAt(x, z), h = hAt(x, z);
+    if (w > h && ((x + z) & 1)) put(x, h, z, ID.jp_rice, 1);
+  }
+}
+
+/* ══════ 47z_yaponiya_zhizn.js ══════ */
+/* Остров Сакуры — живое и круглое (06.12, Андрей: «детально проработанный с прицелом на графику и прорисовку»).
+   Кубики построек — 47y_yaponiya.js. Здесь сетками (не кубиками): каменные фонари-торо у троп и в храме (ночью светятся,
+   столб твёрдый — FN.grid из 63_fonari), камни сада и источника, лодки у пристани (качаются), колесо мельницы (крутится),
+   гирлянды бумажных фонариков над площадью на столбах, стражи-комаину у ворот, олени у храма, журавли в рисовых чеках,
+   цапля у пруда, кошка в деревне, карпы в пруду, лепестки сакуры, светлячки у воды ночью, пар над источником,
+   задание «найди 3 свитка → ударь в колокол». Всё стоит на земле (groundAt) или на воде (wSmooth) — ничего не висит.
+   Считается только когда девочка ближе ~420 м к острову. */
+const JPZ = { on: false, root: null, near: false, deer: [], birds: [], koi: null, cat: null, wheel: null, boats: [], petals: null, flies: null, steam: null,
+  glow: [], scrolls: [], t: 0, bell: 0 };
+
+function jpLive(scene) {
+  const J = MAP.meta.jp; if (!J) return;
+  const root = JPZ.root = new THREE.Group(); scene.add(root); JPZ.on = true;
+  const g0 = (x, z) => groundAt(x, z);
+  const stoneM = new THREE.MeshLambertMaterial({ color: 0x9a968c });
+  const mossM = new THREE.MeshLambertMaterial({ color: 0x6f7d58 });
+  const darkStone = new THREE.MeshLambertMaterial({ color: 0x6e6a64 });
+  const woodM = new THREE.MeshLambertMaterial({ color: 0x6b4a30 });
+  const darkWood = new THREE.MeshLambertMaterial({ color: 0x3e2c20 });
+  const redM = new THREE.MeshLambertMaterial({ color: 0xc23a22 });
+  const _m = new THREE.Matrix4(), _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(1, 1, 1), _e = new THREE.Euler();
+  const mesh = (geo, mat, x, y, z, ry, sc) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); if (ry) m.rotation.y = ry; if (sc) m.scale.setScalar(sc); m.castShadow = true; m.receiveShadow = true; root.add(m); return m; };
+
+  /* ── каменные фонари-торо: тумба, шестигранная полка, светящаяся камера с окошками, широкая крыша с загнутыми углами, шишечка ── */
+  {
+    const L = J.s.filter((o) => o.t === "toro");
+    const hex = (r0, r1, h) => new THREE.CylinderGeometry(r0, r1, h, 6);
+    const roofG = (() => { const g = new THREE.ConeGeometry(.62, .34, 6, 1); const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i); if (y < 0) p.setY(i, y + .05); } g.computeVertexNormals(); return g; })();
+    const lightM = new THREE.MeshLambertMaterial({ color: 0xf4e6c8, emissive: new THREE.Color(0xffb75a), emissiveIntensity: .03 });
+    JPZ.glow.push([lightM, 2.4]);
+    const parts = [[hex(.34, .4, .16), stoneM, .08], [hex(.13, .16, .78), stoneM, .16 + .39], [hex(.36, .2, .14), stoneM, 1.01],
+      [new THREE.BoxGeometry(.4, .34, .4), lightM, 1.25], [hex(.25, .25, .36), darkStone, 1.25], [roofG, stoneM, 1.6], [new THREE.SphereGeometry(.09, 8, 6), stoneM, 1.83]];
+    // на склоне — по нижнему краю тумбы (не висит углом); слишком круто — фонаря нет
+    const pos = L.map((o) => { const x = o.x + .5, z = o.z + .5, gs = [[.4, 0], [-.4, 0], [0, .4], [0, -.4]].map(([a, b]) => g0(x + a, z + b));
+      return Math.max(...gs) - Math.min(...gs) > .9 ? null : [x, Math.min(...gs) - .04, z, o.big ? 1.6 : 1]; }).filter(Boolean);
+    for (const [geo, mat, cy] of parts) {
+      const im = new THREE.InstancedMesh(geo, mat, pos.length);
+      pos.forEach((q, i) => { _q.setFromEuler(_e.set(0, (q[0] * 7 + q[2]) % 6, 0)); im.setMatrixAt(i, _m.compose(_p.set(q[0], q[1] + cy * q[3], q[2]), _q, _s.setScalar(q[3]))); });
+      im.castShadow = true; im.receiveShadow = true; im.frustumCulled = false; root.add(im);
+    }
+    // камера чуть шире своего каркаса — окошки светятся сквозь тёмный камень (box торчит из шестигранника с четырёх сторон)
+    for (const q of pos) { const k = fnKey(q[0] | 0, q[2] | 0); let a = FN.grid.get(k); if (!a) FN.grid.set(k, (a = [])); a.push([q[0], q[1], q[2]]); }
+  }
+
+  /* ── камни: сад камней (5 групп, мох у подножия), кольцо камней вокруг источника, камни у водопадов ── */
+  const rockGeo = (() => { const g = new THREE.IcosahedronGeometry(1, 1), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = .78 + hash3(Math.round(x * 9), Math.round(y * 9), Math.round(z * 9), 311) * .4; p.setXYZ(i, x * k, Math.max(-.35, y) * k, z * k); } g.computeVertexNormals(); return g; })();
+  const rocks = [];
+  for (const o of J.s) {
+    if (o.t === "karesansui") {
+      const x0 = o.x - (o.w >> 1), z0 = o.z - (o.d >> 1);
+      const grp = [[.2, .3, 1.1, 1.3], [.22, .72, .8, 1], [.5, .5, 1.4, 1.6], [.78, .25, .7, .9], [.8, .75, 1, 1.2]];
+      for (const [u, v, s, h] of grp) {
+        const x = x0 + u * o.w, z = z0 + v * o.d;
+        rocks.push([x, o.y, z, s, h, 0]);
+        rocks.push([x + s * .9, o.y, z + s * .4, s * .45, h * .5, 0]);
+        rocks.push([x, o.y - .05, z, s * 1.35, .18, 1]);   // мох у подножия
+      }
+    } else if (o.t === "onsen") {
+      const cx = o.x0 + o.w / 2, cz = o.z0 + o.d / 2, rx = o.w / 2 + .6, rz = o.d / 2 + .6;
+      const n = Math.round((o.w + o.d) * 1.3);
+      for (let k = 0; k < n; k++) {
+        const a = k / n * TAU, x = cx + Math.cos(a) * rx, z = cz + Math.sin(a) * rz, s = .55 + hash2(k, 7, 312) * .45;
+        rocks.push([x, g0(x, z) - .15, z, s, .55 + hash2(k, 8, 313) * .4, 0]);
+      }
+    }
+  }
+  for (const f of J.falls || []) for (let k = 0; k < 5; k++) {
+    const a = k * 1.3 + .4, x = f[0] + .5 + Math.cos(a) * 2.6, z = f[1] + .5 + Math.sin(a) * 2.6;
+    if (wAt(x, z) > hAt(x, z) + 1) continue;
+    rocks.push([x, g0(x, z) - .1, z, .5 + hash2(k, f[0], 314) * .5, .6, 0]);
+  }
+  for (const mm of [0, 1]) {
+    const L = rocks.filter((r) => r[5] === mm); if (!L.length) continue;
+    const im = new THREE.InstancedMesh(rockGeo, mm ? mossM : stoneM, L.length);
+    L.forEach((r, i) => { _q.setFromEuler(_e.set(0, (r[0] * 3.1 + r[2]) % TAU, 0)); im.setMatrixAt(i, _m.compose(_p.set(r[0], r[1], r[2]), _q, _s.set(r[3], r[4], r[3] * .85))); });
+    im.castShadow = !mm; im.receiveShadow = true; im.frustumCulled = false; root.add(im);
+  }
+
+  /* ── лодки у пристани: корпус сужается к носу и корме, нос приподнят, внутри скамья ── */
+  {
+    const hull = (() => {
+      const g = new THREE.BoxGeometry(4.2, .55, 1.2, 12, 2, 3), p = g.attributes.position;
+      for (let i = 0; i < p.count; i++) {
+        const x = p.getX(i), y = p.getY(i), z = p.getZ(i), t = Math.abs(x) / 2.1;
+        p.setZ(i, z * (1 - Math.pow(t, 2.2) * .92) * (y < 0 ? .72 : 1));
+        p.setY(i, y + Math.pow(t, 3) * .45 + (y < 0 ? t * .08 : 0));
+      }
+      g.computeVertexNormals(); return g;
+    })();
+    const inner = new THREE.BoxGeometry(3, .05, .82);
+    for (const o of J.s) if (o.t === "fune") {
+      const x = o.x + .5, z = o.z + .5;
+      const b = new THREE.Group(); b.position.set(x, wSmooth(x, z) + .02, z); b.rotation.y = o.r ? .5 : -.25; root.add(b);
+      const h = new THREE.Mesh(hull, woodM); h.castShadow = true; b.add(h);
+      const i = new THREE.Mesh(inner, darkWood); i.position.y = .2; b.add(i);
+      const s = new THREE.Mesh(new THREE.BoxGeometry(.18, .06, .9), woodM); s.position.set(.4, .3, 0); b.add(s);
+      JPZ.boats.push({ g: b, y0: b.position.y, ph: x * .3 });
+    }
+  }
+
+  /* ── колесо мельницы: в реке у стены домика, ось в стену; обод, спицы, лопатки; крутится ── */
+  for (const o of J.s) if (o.t === "suisha") {
+    let best = null;
+    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) for (let r = 3; r <= 8; r++) {
+      const x = o.x + dx * r, z = o.z + dz * r;
+      if (wAt(x, z) > hAt(x, z)) { if (!best || r < best[2]) best = [dx, dz, r]; break; }
+    }
+    if (!best) best = [1, 0, 3];
+    const [dx, dz] = best, R = 2.1;
+    const cx = o.x + .5 + dx * 3.1, cz = o.z + .5 + dz * 3.1;
+    const wl = Math.max(wSmooth(cx + dx, cz + dz), g0(cx, cz));
+    const w = new THREE.Group(); w.position.set(cx, Math.max(o.y + 1.4, wl + R - .5), cz);
+    w.rotation.y = Math.atan2(-dz, dx); root.add(w);
+    const spin = new THREE.Group(); w.add(spin);
+    for (const zz of [-.32, .32]) { const rim = new THREE.Mesh(new THREE.TorusGeometry(R, .07, 6, 28), darkWood); rim.rotation.y = Math.PI / 2; rim.position.x = zz; rim.castShadow = true; spin.add(rim); }
+    for (let k = 0; k < 8; k++) { const sp = new THREE.Mesh(new THREE.BoxGeometry(.08, R * 2, .08), woodM); sp.rotation.x = k / 8 * Math.PI; spin.add(sp); }
+    for (let k = 0; k < 16; k++) { const a = k / 16 * TAU, pd = new THREE.Mesh(new THREE.BoxGeometry(.72, .06, .46), woodM); pd.position.set(0, Math.cos(a) * R, Math.sin(a) * R); pd.rotation.x = -a; pd.castShadow = true; spin.add(pd); }
+    const ax = new THREE.Mesh(new THREE.CylinderGeometry(.12, .12, 1.5, 8), darkWood); ax.rotation.z = Math.PI / 2; ax.position.x = -.5; w.add(ax);
+    JPZ.wheel = spin;
+  }
+
+  /* ── гирлянды фонариков над площадью: 4 столба по углам, шнуры с провисом между ними, красно-белые фонарики ── */
+  for (const o of J.s) if (o.t === "chochin") {
+    const r = o.r * .62, poles = [];
+    for (let k = 0; k < 4; k++) {
+      const a = (k + .5) / 4 * TAU; let x = o.x + .5 + Math.cos(a) * r, z = o.z + .5 + Math.sin(a) * r;
+      for (let tr = 0; tr < 6 && jpNearS(x | 0, z | 0, 0); tr++) { x -= Math.cos(a) * 1.2; z -= Math.sin(a) * 1.2; }   // не в доме
+      const y = g0(x, z); poles.push([x, y + 5.2, z]);
+      mesh(new THREE.CylinderGeometry(.07, .09, 5.4, 8), darkWood, x, y + 2.7, z);
+      const fk = fnKey(x | 0, z | 0); let aa = FN.grid.get(fk); if (!aa) FN.grid.set(fk, (aa = [])); aa.push([x, y, z]);
+    }
+    const lampG = new THREE.SphereGeometry(.22, 10, 8); lampG.scale(1, 1.35, 1);
+    const lampM = new THREE.MeshLambertMaterial({ color: 0xe84a2a, emissive: new THREE.Color(0xff6a3a), emissiveIntensity: .05 });
+    const lampW = new THREE.MeshLambertMaterial({ color: 0xf6efe0, emissive: new THREE.Color(0xffd08a), emissiveIntensity: .05 });
+    JPZ.glow.push([lampM, 1.8], [lampW, 1.6]);
+    const pts = [], cord = [];
+    for (let k = 0; k < 4; k++) {
+      const A = poles[k], B = poles[(k + 1) % 4], L = Math.hypot(B[0] - A[0], B[2] - A[2]), n = Math.max(4, Math.round(L / 1.6));
+      for (let i = 0; i <= n; i++) {
+        const t = i / n, sag = Math.sin(t * Math.PI) * Math.min(1.2, L * .06);
+        const p = [A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t - sag, A[2] + (B[2] - A[2]) * t];
+        cord.push(new THREE.Vector3(p[0], p[1], p[2]));
+        if (i > 0 && i < n) pts.push([p[0], p[1] - .32, p[2], (i + k) % 3 === 0]);
+      }
+      cord.push(null);
+    }
+    { // шнур — тонкие отрезки
+      const arr = []; for (let i = 0; i < cord.length - 1; i++) if (cord[i] && cord[i + 1]) arr.push(cord[i].x, cord[i].y, cord[i].z, cord[i + 1].x, cord[i + 1].y, cord[i + 1].z);
+      const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(arr, 3));
+      const ln = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0x2a2018 })); ln.userData.noShadow = true; root.add(ln);
+    }
+    for (const w of [0, 1]) {
+      const L = pts.filter((p) => p[3] === !!w); if (!L.length) continue;
+      const im = new THREE.InstancedMesh(lampG, w ? lampW : lampM, L.length);
+      L.forEach((p, i) => im.setMatrixAt(i, _m.compose(_p.set(p[0], p[1], p[2]), _q.identity(), _s.set(1, 1, 1))));
+      im.frustumCulled = false; root.add(im);
+    }
+  }
+
+  /* ── комаину: стражи на каменных постаментах, смотрят на тропу (на запад) ── */
+  for (const o of J.s) if (o.t === "komainu") {
+    const x = o.x + .5, z = o.z + .5, y = g0(x, z);
+    const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = -Math.PI / 2 + (o.m ? -.25 : .25); root.add(g);
+    const add = (geo, mat, px, py, pz, sx, sy, sz) => { const m = new THREE.Mesh(geo, mat); m.position.set(px, py, pz); if (sx) m.scale.set(sx, sy, sz); m.castShadow = true; m.receiveShadow = true; g.add(m); return m; };
+    add(new THREE.BoxGeometry(1.3, .9, 1.3), darkStone, 0, .45, 0); add(new THREE.BoxGeometry(1.1, .12, 1.1), stoneM, 0, .96, 0);
+    const sph = new THREE.SphereGeometry(.5, 12, 10);
+    add(sph, stoneM, 0, 1.45, .1, .8, .9, 1.1);                       // тело сидя
+    add(sph, stoneM, 0, 2.05, .38, .9, .85, .85);                     // грива
+    add(sph, stoneM, 0, 2.12, .62, .62, .58, .6);                     // морда
+    add(sph, darkStone, 0, 2.0, .9, .22, .14, .12);                   // пасть
+    for (const sx of [-.24, .24]) { add(new THREE.CylinderGeometry(.11, .13, .5, 8), stoneM, sx, 1.27, .5); add(sph, darkStone, sx * .7, 2.24, .88, .08, .08, .06); }
+    add(sph, stoneM, 0, 1.2, -.48, .26, .44, .22);                    // хвост завитком
+    if (o.m) add(sph, stoneM, .32, 1.1, .58, .3, .3, .3);             // шар под лапой
+  }
+
+  /* ── животные ── */
+  const fur = new THREE.MeshLambertMaterial({ color: 0x9a6a42 }), white = new THREE.MeshLambertMaterial({ color: 0xf4f2ec }), black = new THREE.MeshLambertMaterial({ color: 0x1e1c1c });
+  const grey = new THREE.MeshLambertMaterial({ color: 0x8a9298 }), crown = new THREE.MeshLambertMaterial({ color: 0xd02820 }), beak = new THREE.MeshLambertMaterial({ color: 0x5a5440 });
+  const sph = new THREE.SphereGeometry(.5, 12, 10), cyl = new THREE.CylinderGeometry(.5, .5, 1, 8);
+  const part = (par, geo, mat, px, py, pz, sx, sy, sz, rx) => { const m = new THREE.Mesh(geo, mat); m.position.set(px, py, pz); m.scale.set(sx, sy, sz); if (rx) m.rotation.x = rx; m.castShadow = true; par.add(m); return m; };
+  const F = J.fauna || {};
+  for (const [x0, z0] of F.deer || []) {   // олень: тело, шея, голова с ушами, ножки качаются; бродит у храма
+    const g = new THREE.Group(); root.add(g);
+    part(g, sph, fur, 0, .98, 0, .78, .74, 1.7); part(g, sph, white, 0, .92, -.78, .34, .34, .18);   // тело и белое «зеркальце» сзади
+    const neck = new THREE.Group(); neck.position.set(0, 1.1, .72); g.add(neck);
+    part(neck, cyl, fur, 0, .3, .1, .2, .7, .2, .4); part(neck, sph, fur, 0, .66, .3, .3, .3, .52);
+    part(neck, sph, black, 0, .62, .56, .08, .08, .06);
+    for (const s of [-1, 1]) { part(neck, sph, fur, s * .17, .82, .2, .08, .2, .05); part(neck, sph, black, s * .1, .7, .44, .05, .05, .04); }
+    const legs = [];
+    for (const [lx, lz] of [[-.2, .58], [.2, .58], [-.2, -.58], [.2, -.58]]) { const l = new THREE.Group(); l.position.set(lx, .8, lz); g.add(l); part(l, cyl, fur, 0, -.4, 0, .08, .8, .08); legs.push(l); }
+    JPZ.deer.push({ g, neck, legs, x: x0 + .5, z: z0 + .5, hx: x0 + .5, hz: z0 + .5, tx: x0 + .5, tz: z0 + .5, yaw: 0, wait: 2 + hash2(x0, z0, 1) * 4, ph: 0, graze: 0 });
+  }
+  const bird = (x, z, heron) => {   // журавль / цапля: стоит в воде на длинных ногах, иногда опускает голову
+    const g = new THREE.Group(); root.add(g);
+    const body = heron ? grey : white;
+    part(g, sph, body, 0, 1.15, 0, .36, .34, .7);
+    part(g, sph, black, 0, 1.18, -.42, .26, .22, .3);                          // чёрный хвост
+    for (const s of [-.08, .08]) part(g, cyl, beak, s, .58, 0, .035, 1.15, .035);
+    const neck = new THREE.Group(); neck.position.set(0, 1.25, .3); g.add(neck);
+    part(neck, cyl, heron ? grey : black, 0, .3, .05, .06, .6, .06, .2);
+    part(neck, sph, heron ? grey : white, 0, .62, .1, .14, .14, .18);
+    if (!heron) part(neck, sph, crown, 0, .7, .1, .08, .05, .1);
+    part(neck, new THREE.ConeGeometry(.04, .3, 6), heron ? crown : beak, 0, .6, .3, 1, 1, 1, Math.PI / 2);
+    const y = Math.max(groundAt(x, z), Math.min(wSmooth(x, z), groundAt(x, z) + .3) - .25);
+    g.position.set(x, y, z); g.rotation.y = hash2(x | 0, z | 0, 9) * TAU;
+    JPZ.birds.push({ g, neck, t: hash2(x | 0, z | 0, 10) * 6 });
+  };
+  for (const [x, z] of F.crane || []) bird(x + .5, z + .5, 0);
+  for (const [x, z] of F.heron || []) bird(x + .5, z + .5, 1);
+  for (const [x, z] of F.cat || []) {   // кошка: сидит, хвост ходит; можно погладить
+    const cx = x + .5, cz = z + .5, g = new THREE.Group(); g.position.set(cx, groundAt(cx, cz), cz); g.rotation.y = 2.4; root.add(g);
+    const catM = new THREE.MeshLambertMaterial({ color: 0xe8e2d6 }), spot = new THREE.MeshLambertMaterial({ color: 0xd07a32 });
+    part(g, sph, catM, 0, .2, 0, .3, .38, .4); part(g, sph, spot, .08, .28, -.08, .2, .2, .22); part(g, sph, catM, 0, .5, .12, .24, .22, .22);
+    for (const s of [-1, 1]) part(g, new THREE.ConeGeometry(.05, .1, 4), s > 0 ? spot : catM, s * .07, .64, .12, 1, 1, 1);
+    for (const s of [-1, 1]) part(g, sph, black, s * .05, .52, .23, .03, .035, .02);
+    const tail = new THREE.Group(); tail.position.set(0, .08, -.18); g.add(tail); part(tail, cyl, catM, 0, .02, -.18, .035, .4, .035, Math.PI / 2.3);
+    JPZ.cat = { g, tail };
+    actAdd({ x: cx, y: groundAt(cx, cz), z: cz, r: 1.8, ico: "🐈", txt: "Погладить кошку", go: () => caption("🐈 Мур-р… кошка Мики довольна", 2600) });
+  }
+  if (F.koi) {   // карпы: оранжевые, бело-красные, золотые; плывут кругами под гладью пруда
+    const K = F.koi, n = K.n || 16, geo = new THREE.SphereGeometry(.5, 10, 8); geo.scale(.22, .14, .62);
+    const tailG = new THREE.ConeGeometry(.12, .26, 4); tailG.rotateX(-Math.PI / 2); tailG.scale(1, .3, 1);
+    const cols = [0xf07a1e, 0xf2f0ea, 0xe8a628, 0xd8361e, 0xf4f0e8, 0xf08a2a];
+    const fish = [];
+    for (let i = 0; i < n; i++) {
+      const m = new THREE.MeshLambertMaterial({ color: cols[i % cols.length] });
+      const g = new THREE.Group(); const b = new THREE.Mesh(geo, m); g.add(b);
+      if (i % cols.length === 1 || i % cols.length === 4) { const sp = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: 0xd02a18 })); sp.scale.set(.7, 1.05, .45); sp.position.set(0, .01, .06); g.add(sp); }
+      const t = new THREE.Mesh(tailG, m); t.position.z = -.38; g.add(t);
+      const sc = .9 + hash2(i, 3, 41) * .9; g.scale.setScalar(sc); root.add(g);
+      fish.push({ g, t, a: hash2(i, 1, 42) * TAU, r: .25 + hash2(i, 2, 43) * .6, sp: (.12 + hash2(i, 4, 44) * .18) * (i % 2 ? 1 : -1), d: .1 + hash2(i, 5, 45) * .16 });
+    }
+    JPZ.koi = { K, fish, wy: wSmooth(K.x + .5, K.z + .5) };
+  }
+
+  /* ── колокол храма: бронзовый, отлит по профилю, висит на балке колокольни; рядом на верёвках бревно-било ── */
+  for (const o of J.s) if (o.t === "shoro") {
+    const prof = [[0, 0], [.14, 0], [.16, .06], [.42, .12], [.5, .3], [.52, .9], [.6, 1.45], [.72, 1.62], [.74, 1.7], [.66, 1.72], [.6, 1.7]].map(([r, y]) => new THREE.Vector2(r, 1.72 - y));
+    const bronze = new THREE.MeshStandardMaterial({ color: 0x5f7a62, roughness: .55, metalness: .6 });
+    const bell = new THREE.Mesh(new THREE.LatheGeometry(prof, 28), bronze); bell.material.side = THREE.DoubleSide;
+    bell.position.set(o.x + .5, o.y + 4 - 1.72, o.z + .5); bell.castShadow = true; root.add(bell);
+    for (let k = 0; k < 4; k++) { const band = new THREE.Mesh(new THREE.TorusGeometry(.52 + k * .02, .025, 6, 28), bronze); band.rotation.x = Math.PI / 2; band.position.set(o.x + .5, o.y + 4 - .5 - k * .32, o.z + .5); root.add(band); }
+    const rope = new THREE.MeshLambertMaterial({ color: 0xc8b48a });
+    const lx = o.x + .5, lz = o.z + .5 + 1.1, ly = o.y + 2.6;
+    const log = new THREE.Mesh(new THREE.CylinderGeometry(.13, .13, 1.6, 10), woodM); log.rotation.z = Math.PI / 2; log.position.set(lx, ly, lz); log.castShadow = true; root.add(log);
+    for (const dx of [-.55, .55]) { const r = new THREE.Mesh(new THREE.CylinderGeometry(.02, .02, o.y + 4 - ly, 4), rope); r.position.set(lx + dx, (ly + o.y + 4) / 2, lz); root.add(r); }
+    JPZ.bellM = bell; JPZ.logM = log;
+  }
+
+  /* ── свитки и колокол: 3 свитка на постаментах, собрал все — колокол даёт благословение ── */
+  const sv = Save.load(); JPZ.got = (sv.jpSv || []).slice();
+  const HAIKU = ["«Старый пруд. Прыгнула в воду лягушка — всплеск в тишине.»", "«Сакура цветёт — и под ней нет чужих: все друг другу родня.»", "«Тихо-тихо ползи, улитка, по склону Фудзи — вверх, до самых высот!»"];
+  const scrollM = new THREE.MeshLambertMaterial({ color: 0xefe4c4, emissive: new THREE.Color(0xffe6a0), emissiveIntensity: .25 });
+  (J.scrolls || []).forEach(([sx, sz], i) => {
+    const x = sx + .5, z = sz + .5, y = g0(x, z);
+    mesh(new THREE.CylinderGeometry(.3, .38, .8, 6), stoneM, x, y + .4, z);
+    const g = new THREE.Group(); g.position.set(x, y + .95, z); root.add(g);
+    const roll = new THREE.Mesh(new THREE.CylinderGeometry(.09, .09, .62, 10), scrollM); roll.rotation.z = Math.PI / 2; g.add(roll);
+    for (const s of [-1, 1]) { const c = new THREE.Mesh(new THREE.CylinderGeometry(.11, .11, .05, 10), redM); c.rotation.z = Math.PI / 2; c.position.x = s * .32; g.add(c); }
+    const it = { g, i, x, z };
+    g.visible = !JPZ.got.includes(i);
+    JPZ.scrolls.push(it);
+    actAdd({ x, y: y + .5, z, r: 1.9, ico: "📜", txt: "Взять свиток", ok: () => !JPZ.got.includes(i), go: () => {
+      JPZ.got.push(i); Save.put({ jpSv: JPZ.got }); g.visible = false;
+      caption("📜 Свиток " + JPZ.got.length + " из 3: " + HAIKU[i] + (JPZ.got.length >= 3 ? " Теперь — к колоколу у храма!" : ""), 6500);
+    } });
+  });
+  for (const o of J.s) if (o.t === "shoro") {
+    actAdd({ x: o.x + .5, y: o.y + 1, z: o.z + .5, r: 3, ico: "🔔", txt: () => (JPZ.got.length >= 3 ? "Ударить в колокол" : "Колокол: найди 3 свитка (" + JPZ.got.length + "/3)"),
+      go: () => {
+        if (JPZ.got.length < 3) { caption("🔔 Свитки спрятаны на острове: в бамбуковой роще, у водопада и у чайного домика", 5000); return; }
+        jpBellSound(); JPZ.bell = 6; JPZ.swing = 1; Save.put({ jpBell: 1 });
+        caption("🔔 Бом-м-м… Остров Сакуры благодарит тебя! Лепестки летят по всему острову 🌸", 6500);
+      } });
+  }
+
+  /* ── частицы: лепестки сакуры, светлячки, пар над источником ── */
+  const dotTex = (draw) => { const c = document.createElement("canvas"); c.width = c.height = 32; draw(c.getContext("2d")); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };
+  {
+    const n = IS_TOUCH ? 260 : 520, pos = new Float32Array(n * 3);
+    const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+    const tex = dotTex((x) => { x.fillStyle = "#ffd6e4"; x.beginPath(); x.ellipse(16, 16, 12, 7, .6, 0, TAU); x.fill(); x.fillStyle = "#ffeef4"; x.beginPath(); x.ellipse(13, 14, 5, 3, .6, 0, TAU); x.fill(); });
+    const m = new THREE.PointsMaterial({ map: tex, size: .22, transparent: true, alphaTest: .3, depthWrite: false, color: 0xffffff });
+    const p = new THREE.Points(g, m); p.frustumCulled = false; p.userData.noShadow = true; p.visible = false; root.add(p);
+    JPZ.petals = { p, pos, n, v: new Float32Array(n * 4), init: false };
+  }
+  {
+    const pond = J.zones.pond, wet = [[pond[0], pond[1], pond[2] + 6]];
+    for (const o of J.s) if (o.t === "yatsuhashi") wet.push([o.x, o.z, 12]);
+    for (const f of J.falls || []) wet.push([f[0], f[1], 10]);
+    const n = IS_TOUCH ? 90 : 180, pos = new Float32Array(n * 3), base = [];
+    for (let i = 0; i < n; i++) { const w = wet[i % wet.length], a = hash2(i, 1, 51) * TAU, r = Math.sqrt(hash2(i, 2, 52)) * w[2], x = w[0] + Math.cos(a) * r, z = w[1] + Math.sin(a) * r; base.push([x, Math.max(groundAt(x, z), wSmooth(x, z)) + .5 + hash2(i, 3, 53) * 2.2, z, hash2(i, 4, 54) * 9]); }
+    const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+    const tex = dotTex((x) => { const gr = x.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, "rgba(240,255,170,1)"); gr.addColorStop(.3, "rgba(190,255,90,.6)"); gr.addColorStop(1, "rgba(120,255,60,0)"); x.fillStyle = gr; x.fillRect(0, 0, 32, 32); });
+    const m = new THREE.PointsMaterial({ map: tex, size: .5, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0 });
+    const p = new THREE.Points(g, m); p.frustumCulled = false; p.userData.noShadow = true; root.add(p);
+    JPZ.flies = { p, pos, base, m };
+  }
+  for (const o of J.s) if (o.t === "onsen") {
+    const tex = dotTex((x) => { const gr = x.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, "rgba(255,255,255,.55)"); gr.addColorStop(1, "rgba(255,255,255,0)"); x.fillStyle = gr; x.fillRect(0, 0, 32, 32); });
+    const n = 26, sp = [], wy = wSmooth(o.x0 + o.w / 2, o.z0 + o.d / 2);
+    for (let i = 0; i < n; i++) {
+      const m = new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, opacity: 0 });
+      const s = new THREE.Sprite(m); s.userData.noShadow = true; root.add(s);
+      sp.push({ s, m, x: o.x0 + .5 + hash2(i, 1, 61) * (o.w - 1), z: o.z0 + .5 + hash2(i, 2, 62) * (o.d - 1), t: hash2(i, 3, 63) * 5 });
+    }
+    JPZ.steam = { sp, wy };
+  }
+  root.traverse((m) => { if (m.isMesh && !m.isInstancedMesh && m.castShadow) m.receiveShadow = true; });
+}
+
+/* звук колокола: низкий тон с обертонами, долгое затухание (если звук включён) */
+function jpBellSound() {
+  try {
+    if (!ZV.ac || !ZV.on) return;
+    const ac = ZV.ac, t0 = ac.currentTime, out = ac.createGain(); out.gain.value = .5; out.connect(ZV.out || ac.destination);
+    for (const [f, a, d] of [[110, .5, 7], [220, .32, 5], [264, .2, 4], [331, .16, 3.2], [440, .1, 2.4], [587, .06, 1.6]]) {
+      const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = f; o.type = "sine";
+      g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(a, t0 + .01); g.gain.exponentialRampToValueAtTime(.0005, t0 + d);
+      o.connect(g); g.connect(out); o.start(t0); o.stop(t0 + d + .1);
+    }
+  } catch (e) {}
+}
+
+function jpLiveUpdate(dt) {
+  if (!JPZ.on) return;
+  const J = MAP.meta.jp, p = PL.pos, c = J.c;
+  const near = Math.hypot(p.x - c[0], p.z - c[1]) < 420;
+  if (near !== JPZ.near) { JPZ.near = near; JPZ.root.visible = near; }
+  if (!near) return;
+  const t = (JPZ.t += dt), glow = U.uGlow.value;
+  for (const [m, k] of JPZ.glow) m.emissiveIntensity = .03 + glow * k;
+  for (const b of JPZ.boats) { b.g.position.y = b.y0 + Math.sin(t * 1.1 + b.ph) * .06; b.g.rotation.z = Math.sin(t * .8 + b.ph) * .035; b.g.rotation.x = Math.sin(t * .6 + b.ph * 2) * .025; }
+  if (JPZ.wheel) JPZ.wheel.rotation.x -= dt * .55;
+  if (JPZ.swing && JPZ.bellM) { JPZ.swing = Math.max(0, JPZ.swing - dt * .25); JPZ.bellM.rotation.z = Math.sin(t * 3.2) * .05 * JPZ.swing; }
+  for (const s of JPZ.scrolls) if (s.g.visible) { s.g.rotation.y = t * .6 + s.i; s.g.position.y += Math.sin(t * 2 + s.i) * .0015; }
+  // олени
+  for (const d of JPZ.deer) {
+    const dx = d.tx - d.x, dz = d.tz - d.z, dist = Math.hypot(dx, dz);
+    if (d.wait > 0 || dist < .3) {
+      d.wait -= dt; d.ph *= .9;
+      d.graze = Math.min(1, d.graze + dt * .8);
+      if (d.wait <= 0) {   // новая цель: недалеко от дома, на суше, не в постройке
+        for (let k = 0; k < 8; k++) {
+          const a = Math.random() * TAU, r = 2 + Math.random() * 7, x = d.hx + Math.cos(a) * r, z = d.hz + Math.sin(a) * r;
+          if (wAt(x, z) > hAt(x, z) || jpNearS(x | 0, z | 0, 1) || Math.abs(groundAt(x, z) - groundAt(d.x, d.z)) > 3) continue;
+          d.tx = x; d.tz = z; break;
+        }
+        d.wait = dist < .3 ? 3 + Math.random() * 6 : 0;
+      }
+    } else {
+      d.graze = Math.max(0, d.graze - dt * 2);
+      const sp = .9 * dt, ny = Math.atan2(dx, dz);
+      let dy = ny - d.yaw; while (dy > Math.PI) dy -= TAU; while (dy < -Math.PI) dy += TAU; d.yaw += dy * Math.min(1, dt * 4);
+      d.x += Math.sin(d.yaw) * sp; d.z += Math.cos(d.yaw) * sp; d.ph += dt * 7;
+      if (Math.hypot(p.x - d.x, p.z - d.z) < 2.2) { d.tx = d.x + (d.x - p.x) * 2; d.tz = d.z + (d.z - p.z) * 2; }   // отходит от девочки
+    }
+    d.g.position.set(d.x, groundAt(d.x, d.z), d.z); d.g.rotation.y = d.yaw;
+    d.neck.rotation.x = d.graze * .95 + Math.sin(t * 3 + d.hx) * .03 * d.graze;
+    d.legs.forEach((l, i) => { l.rotation.x = Math.sin(d.ph + (i === 0 || i === 3 ? 0 : Math.PI)) * .45 * Math.min(1, d.ph); });
+  }
+  for (const b of JPZ.birds) { const k = (t + b.t) % 9; b.neck.rotation.x = k > 6.5 && k < 8 ? Math.sin((k - 6.5) / 1.5 * Math.PI) * 1.2 : Math.sin(t * .7 + b.t) * .05; }
+  if (JPZ.cat) JPZ.cat.tail.rotation.y = Math.sin(t * 1.6) * .6;
+  if (JPZ.koi) {
+    const { K, fish, wy } = JPZ.koi;
+    for (const f of fish) {
+      f.a += f.sp * dt; const x = K.x + .5 + Math.cos(f.a) * K.rx * f.r, z = K.z + .5 + Math.sin(f.a) * K.rz * f.r;
+      f.g.position.set(x, Math.max(groundAt(x, z) + .15, wy - f.d), z);
+      f.g.lookAt(K.x + .5 + Math.cos(f.a + f.sp * .3) * K.rx * f.r, f.g.position.y, K.z + .5 + Math.sin(f.a + f.sp * .3) * K.rz * f.r);
+      f.t.rotation.y = Math.sin(t * 6 + f.a * 3) * .5;
+    }
+  }
+  // лепестки: падают вокруг девочки, когда она на острове; после колокола — гуще
+  {
+    const P = JPZ.petals, on = jpIn(p.x, p.z);
+    P.p.visible = on;
+    if (on) {
+      const n = P.n, pos = P.pos, v = P.v, R = 26, live = JPZ.bell > 0 ? n : Math.floor(n * .55);
+      JPZ.bell = Math.max(0, JPZ.bell - dt);
+      for (let i = 0; i < n; i++) {
+        const o = i * 3;
+        if (!P.init || pos[o + 1] < v[i * 4 + 3] || Math.abs(pos[o] - p.x) > R + 4 || Math.abs(pos[o + 2] - p.z) > R + 4) {
+          if (i >= live) { pos[o + 1] = -999; v[i * 4 + 3] = -1e9; continue; }
+          const x = p.x + (Math.random() * 2 - 1) * R, z = p.z + (Math.random() * 2 - 1) * R, gy = groundAt(x, z);
+          pos[o] = x; pos[o + 2] = z; pos[o + 1] = gy + 3 + Math.random() * 9; v[i * 4 + 3] = Math.max(gy, wSmooth(x, z)) + .05;
+          v[i * 4] = Math.random() * TAU; v[i * 4 + 1] = .5 + Math.random() * .6; v[i * 4 + 2] = .6 + Math.random();
+        }
+        const ph = (v[i * 4] += dt * v[i * 4 + 2]);
+        pos[o] += (Math.cos(ph) * .5 + .35) * dt; pos[o + 2] += (Math.sin(ph * .7) * .4 + .15) * dt; pos[o + 1] -= v[i * 4 + 1] * dt;
+      }
+      P.init = true; P.p.geometry.attributes.position.needsUpdate = true;
+    }
+  }
+  // светлячки ночью
+  {
+    const Fl = JPZ.flies; Fl.m.opacity = clamp((glow - .25) * 2, 0, 1); Fl.p.visible = Fl.m.opacity > .01;
+    if (Fl.p.visible) {
+      Fl.base.forEach((b, i) => { const o = i * 3; Fl.pos[o] = b[0] + Math.sin(t * .4 + b[3]) * 1.2; Fl.pos[o + 1] = b[1] + Math.sin(t * .9 + b[3] * 2) * .4; Fl.pos[o + 2] = b[2] + Math.cos(t * .35 + b[3]) * 1.2; });
+      Fl.p.geometry.attributes.position.needsUpdate = true;
+      Fl.m.size = .35 + Math.sin(t * 3) * .1;
+    }
+  }
+  // пар над источником
+  if (JPZ.steam) for (const s of JPZ.steam.sp) {
+    const k = ((t * .25 + s.t) % 1);
+    s.s.position.set(s.x + Math.sin(t * .3 + s.t) * .3 * k, JPZ.steam.wy + .2 + k * 2.6, s.z);
+    s.s.scale.setScalar(.6 + k * 2.2); s.m.opacity = Math.sin(k * Math.PI) * .32;
+  }
+}
+
 /* ══════ 48_derevya.js ══════ */
 /* Живые деревья (Андрей 01.12: «поменять архитектуру ствола и веток… росли к свету и сужались по реальному правилу толщины
    древесины, внизу корневые лапы, берёзы, ивы, ели с узнаваемыми силуэтами… отдельный лист, банк из 35 листьев на вид… объём…
@@ -4671,7 +5568,7 @@ function dvLeafDraw(k, v, rnd, g, m, x0, y0, s) {
 function dvBark(kind) {
   const W = IS_TOUCH ? 128 : 256, H = W * 2, cv = document.createElement("canvas"); cv.width = W; cv.height = H;
   const g = cv.getContext("2d"), rnd = drng(kind.length * 977 + kind.charCodeAt(0) * 31);
-  const S = { oak: ["#5e5044", 1.6], birch: ["#e6e2da", .5], spruce: ["#6a4834", 1.2], willow: ["#6a6052", 1.5], maple: ["#7a6a5c", .9], cherry: ["#6a3a30", .7], acacia: ["#665444", 1.3], jungle: ["#9a9282", .6], palm: ["#7d6a52", 1.3] }[kind];
+  const S = { oak: ["#5e5044", 1.6], birch: ["#e6e2da", .5], spruce: ["#6a4834", 1.2], willow: ["#6a6052", 1.5], maple: ["#7a6a5c", .9], cherry: ["#6a3a30", .7], acacia: ["#665444", 1.3], jungle: ["#9a9282", .6], palm: ["#7d6a52", 1.3], sakura: ["#4e302a", .8], bamboo: ["#8ea248", .45] }[kind];   // sakura, bamboo — Остров Сакуры (06.12)
   g.fillStyle = S[0]; g.fillRect(0, 0, W, H);
   const wrap = (f) => { for (const ox of [-W, 0, W]) for (const oy of [-H, 0, H]) { g.save(); g.translate(ox, oy); f(); g.restore(); } };
   const sc = W / 256;
@@ -4729,6 +5626,19 @@ function dvBark(kind) {
       gr.addColorStop(0, "rgba(40,30,20,.6)"); gr.addColorStop(.22, "rgba(" + (150 * l | 0) + "," + (128 * l | 0) + "," + (98 * l | 0) + ",.5)"); gr.addColorStop(1, "rgba(0,0,0,.12)");
       g.fillStyle = gr; g.fillRect(0, yy, W, hh);
     }
+  } else if (kind === "sakura") {   // сакура: тёмная гладкая кора с поперечными светлыми чечевичками, местами серые пятна лишайника
+    for (let i = 0; i < 14; i++) { const x = rnd() * W, y = rnd() * H, rx = (14 + rnd() * 34) * sc, ry = (10 + rnd() * 26) * sc; wrap(() => { g.fillStyle = "rgba(120,116,104,.22)"; g.beginPath(); g.ellipse(x, y, rx, ry, rnd() * 3, 0, TAU); g.fill(); }); }
+    for (let i = 0; i < 90; i++) { const y = rnd() * H, x = rnd() * W, w = (6 + rnd() * 22) * sc, h = (1.2 + rnd() * 1.8) * sc; wrap(() => { g.fillStyle = "rgba(196,160,130,.6)"; g.fillRect(x, y, w, h); g.fillStyle = "rgba(20,10,8,.35)"; g.fillRect(x, y + h, w, sc); }); }
+    for (let i = 0; i < 10; i++) { const y = rnd() * H, h = (5 + rnd() * 10) * sc; wrap(() => { g.fillStyle = "rgba(255,210,190,.07)"; g.fillRect(0, y, W, h); }); }
+  } else if (kind === "bamboo") {   // бамбук: гладкий стебель, продольные светлые прожилки, узлы-кольца с белым налётом под ними
+    for (let i = 0; i < 40; i++) { const x = rnd() * W, w = (1 + rnd() * 3) * sc; wrap(() => { g.fillStyle = rnd() < .5 ? "rgba(200,214,120,.22)" : "rgba(60,80,30,.18)"; g.fillRect(x, 0, w, H); }); }
+    const n = 4, hh = H / n;
+    for (let i = 0; i < n; i++) {
+      const yy = i * hh;
+      const gr = g.createLinearGradient(0, yy - 6 * sc, 0, yy + 10 * sc);
+      gr.addColorStop(0, "rgba(0,0,0,0)"); gr.addColorStop(.35, "rgba(52,60,26,.85)"); gr.addColorStop(.5, "rgba(170,182,100,.9)"); gr.addColorStop(.62, "rgba(60,70,28,.7)"); gr.addColorStop(.8, "rgba(230,232,210,.35)"); gr.addColorStop(1, "rgba(0,0,0,0)");
+      g.fillStyle = gr; g.fillRect(0, yy - 6 * sc, W, 16 * sc);
+    }
   } else if (kind === "cherry") {
     for (let i = 0; i < 26; i++) { const y = rnd() * H, x = rnd() * W, w = (20 + rnd() * 50) * sc, h = (2 + rnd() * 2) * sc; wrap(() => { g.fillStyle = "rgba(190,150,120,.55)"; g.fillRect(x, y, w, h); }); }
     for (let i = 0; i < 12; i++) { const y = rnd() * H, h = (6 + rnd() * 12) * sc; wrap(() => { g.fillStyle = "rgba(255,220,200,.06)"; g.fillRect(0, y, W, h); }); }
@@ -4758,9 +5668,10 @@ function dvGen(key, vi) {
   const S = DSP[key], seed = (hash2(key.length * 131 + key.charCodeAt(0) * 7 + key.charCodeAt(key.length - 1), vi * 17 + 3, 77) * 4294967296) >>> 0;
   const rnd = drng(seed), H = lerp(S.H[0], S.H[1], rnd());
   const T = { key, S, H, B: [], L: [], rnd };
-  if (S.f === "c") dvConifer(T); else if (S.f === "p") dvPalm(T); else dvBroad(T);
+  if (S.f === "c") dvConifer(T); else if (S.f === "p") dvPalm(T); else if (S.f === "bam") jpBamboo(T); else dvBroad(T);   // bam — бамбук (47y, 06.12)
   dvRoots(T);
   dvPipe(T);
+  if (S.f === "bam") jpBambooR(T);
   dvShade(T);
   return T;
 }
@@ -5249,7 +6160,7 @@ function dvMats() {
   dvAtlas();
   DV.mL = dvMat(new THREE.MeshLambertMaterial({ map: DV.atlas, vertexColors: true, side: THREE.DoubleSide, alphaTest: .5 }), true);
   DV.dL = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: DV.atlas, alphaTest: .5, side: THREE.DoubleSide });
-  for (const k of ["oak", "birch", "spruce", "willow", "maple", "cherry", "acacia", "jungle", "palm"]) {
+  for (const k of ["oak", "birch", "spruce", "willow", "maple", "cherry", "acacia", "jungle", "palm", "sakura", "bamboo"]) {
     const t = dvBark(k);
     DV.mB[k] = dvMat(new THREE.MeshLambertMaterial({ map: t.map, normalMap: t.nrm, normalScale: new THREE.Vector2(1.4, 1.4), vertexColors: true }), false);
   }
@@ -6094,7 +7005,7 @@ function fotoFaceMat(o) {
   if (!F.img && !F.loading) {
     const img = new Image();
     img.onload = () => { F.img = img; fotoPrep(F); for (const q of F.users) { const k = q.key; q.key = ""; fotoDraw(q.x, q.o, q.ex || {}); q.t.needsUpdate = true; q.key = k; } };
-    img.src = "assets/zemlya/" + F.src + "?v=20261205-2048";
+    img.src = "assets/zemlya/" + F.src + "?v=20261205-2216";
     F.loading = img;
   }
   return m;
@@ -9745,7 +10656,7 @@ function knigiInit() {
 }
 function knigiLoad() {
   if (KN.data) return Promise.resolve(KN.data);
-  if (!KN.load) KN.load = fetch("assets/zemlya/knigi.json?v=20261205-2048").then((r) => r.json()).then((j) => {
+  if (!KN.load) KN.load = fetch("assets/zemlya/knigi.json?v=20261205-2216").then((r) => r.json()).then((j) => {
     // сказки из 58b_dom.js — тоже на полку
     if (typeof BOOKS !== "undefined") j.shelves.push({ k: "skazki", n: "Сказки", ico: "🧚", c: "#e9a0c0", books: BOOKS.map((b, i) => ({ id: "sk" + i, t: b[0], a: "", parts: [{ t: b[0], x: b[1] }] })) });
     return (KN.data = j);
@@ -13043,7 +13954,7 @@ function inputFrame() {
 /* Кнопки и окна: погода (13), время суток (5), вид из глаз / со стороны, «Назад» — на главную,
    карта мира в бумажном стиле: горизонтали, тени гор, реки, деревни; нажала на место — перенос туда. */
 const UI = { sheet: null, mapOn: false, mapK: 1, mapX: 0, mapY: 0, mapDrawn: false, mx0: 0, mz0: 0, mS: 2048 };
-const PLACE_ICO = { peak: "🏔️", village: "🏡", fall: "💦", desert: "🏜️", autumn: "🍁", cherry: "🌸", taiga: "🌲", steppe: "🌾", lake: "💧", jungle: "🌴", home: "🏠", quest: "⭐", puzzle: "🧩" };
+const PLACE_ICO = { peak: "🏔️", village: "🏡", fall: "💦", desert: "🏜️", autumn: "🍁", cherry: "🌸", taiga: "🌲", steppe: "🌾", lake: "💧", jungle: "🌴", home: "🏠", quest: "⭐", puzzle: "🧩", jp: "⛩️", jpfuji: "🗻" };   // jp — Остров Сакуры (06.12)
 
 function uiInit() {
   const wg = $("wGrid"), tg = $("tGrid");
@@ -13512,7 +14423,7 @@ async function boot() {
     const cam = R.cam = new THREE.PerspectiveCamera(IS_TOUCH ? 72 : 70, innerWidth / innerHeight, .12, 7000);
     const sv = Save.load();
     const lowQ = IS_TOUCH;
-    skyInit(scene, lowQ); chunksInit(scene); farInit(scene); oceanInit(scene, lowQ); whalesInit(scene, lowQ); weatherInit(scene); grassInit(scene); avatarInit(scene); treesInit(scene); fonariInit(scene);   // фонари как в жизни (63_fonari.js, 06.12)
+    skyInit(scene, lowQ); chunksInit(scene); farInit(scene); oceanInit(scene, lowQ); whalesInit(scene, lowQ); weatherInit(scene); grassInit(scene); avatarInit(scene); jpSpecies(); treesInit(scene); jpLive(scene); fonariInit(scene);   // фонари (63_fonari, 06.12); jp — Остров Сакуры: виды деревьев и живое (47y/47z, 06.12)
     puzzlesInit(); familyInit(); chinkInit(); knigiInit(); goraInit(); loveInit(); actInit();                  // загадки, дом и семья, кнопка действия (56–59)
     R.q = IS_TOUCH ? 1 : 2; R.qMax = 2;
     if (sv.q != null && sv.q <= R.qMax) R.q = sv.q;
@@ -13576,7 +14487,7 @@ function frame(now) {
   weatherUpdate(dt, cam.position, R.dpr);
   oceanUpdate(dt, cam); whalesUpdate(dt, cam);                // живое море и киты (25_mat, 47_kity)
   puzzlesUpdate(dt); familyUpdate(dt, cam); knigiUpdate(dt); goraUpdate(dt); loveUpdate(dt, cam); actUpdate(dt); bubblesUpdate(dt, cam);
-  zvukUpdate(dt); fonariUpdate();                                             // звуки природы, шаги, Чинк (46_zvuki.js)
+  zvukUpdate(dt); fonariUpdate(); jpLiveUpdate(dt);   // звуки природы, шаги, Чинк (46_zvuki.js); jp — Остров Сакуры (47z, 06.12)
   U.uPlayer.value.copy(PL.pos);
   const tU = performance.now();
   // в полёте выше ~20 м над землёй подробная земля на кусок дальше (06.12, «когда взлетает — видеть дальше»)
