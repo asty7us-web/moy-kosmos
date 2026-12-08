@@ -14,8 +14,8 @@
 <meta name="format-detection" content="telephone=no,date=no,address=no">
 <link rel="icon" href="assets/ic192.webp" type="image/webp">
 <link rel="modulepreload" href="assets/mir/three.module.min.js">
-<link rel="preload" href="assets/zemlya/map.bin?v=20261207-1216" as="fetch" crossorigin>
-<!-- «Большая земля» — отдельный мир из кубиков сайта «Мой космос». Сборка 20261207-1216.
+<link rel="preload" href="assets/zemlya/map.bin?v=20261207-2028" as="fetch" crossorigin>
+<!-- «Большая земля» — отдельный мир из кубиков сайта «Мой космос». Сборка 20261207-2028.
      Мир построен генератором zemlya_gen.py так же, как в ролике: зерно → материк → плиты и хребты → вода моет горы →
      реки, озёра, водопады → пояса климата → деревни. Вход — тот же ключ, что на основной странице. -->
 <script>try{if(!localStorage.getItem("doch.k"))location.replace("./")}catch(e){location.replace("./")}</script>
@@ -260,7 +260,7 @@ const BI = { OCEAN: 0, BEACH: 1, SNOW: 2, TAIGA: 3, FOREST: 4, AUTUMN: 5, CHERRY
 
 async function loadMap() {
   loadStage("Читаю зерно мира…", .04);
-  const r = await fetch("assets/zemlya/map.bin?v=20261207-1216");
+  const r = await fetch("assets/zemlya/map.bin?v=20261207-2028");
   if (!r.ok) throw new Error("карта мира не загрузилась (" + r.status + ")");
   const buf = await r.arrayBuffer();
   loadStage("Рисую карту…", .12);
@@ -537,8 +537,12 @@ function columnTop(x, z, h, w, b, sl) {
   // у самой кромки реки и озера (05.12): мокрая земля, галька и песок пятнами — переход от воды к траве, а не скала
   if (b !== BI.PATH && b !== BI.PLAZA && b !== BI.FIELD && b !== BI.BEACH && b !== BI.DESERT) {
     const bk = bkAt(x, z);
-    if (bk === 1 || (bk === 2 && vnoise(x * .3, z * .3, 15) > .62)) { const n2 = vnoise(x * .17, z * .17, 16); return n2 > .64 ? ID.gravel : n2 < .3 ? ID.sand : ID.dirt; }
-    if (bk && bk <= 4 && sl >= 5) sl = 4;                            // у воды склон уже пологий — травой, не скалой
+    /* 07.12 вечер (q2, m04 «полосатые берега»): было три вида пятнами в клетку (земля, галька, песок) и за ними камень слоями —
+       край каждой клетки к двум разным соседям рисовался пилой. Теперь у воды одна лента в 1–2 клетки (рваный край) одного вида
+       на большом куске берега: галька, на пологом — песок кусками по 15–25 м; сразу за ней трава. Круто — камнем рисует шейдер (26b). */
+    if (bk && bk <= 2) { const rg = vnoise(x * .23, z * .23, 15);
+      if (bk === 1 || rg > .5) return sl <= 2 && vnoise(x * .045, z * .045, 16) > .58 && Math.max(Math.abs(hAt(x + 2, z) - h), Math.abs(hAt(x - 2, z) - h), Math.abs(hAt(x, z + 2) - h), Math.abs(hAt(x, z - 2) - h)) <= 2 ? ID.sand : ID.gravel; }   // песок — только где и рядом полого (у обрыва песок шёл пилой по краю скалы)
+    if (bk && bk <= 6 && sl >= 5) sl = 4;                            // у воды склон уже пологий — травой, не скалой
   }
   switch (b) {
     case BI.BEACH: return ID.sand;
@@ -1145,9 +1149,10 @@ uniform vec3 uFogCol; uniform vec3 uSunCol; uniform vec3 uSunDir; uniform float 
 vec3 zSat(vec3 c){ float l = dot(c, vec3(.2126, .7152, .0722)); return max(mix(vec3(l), c, uSat), 0.0); }
 vec3 zFog(vec3 c, vec3 wp){
   vec3 d = wp - cameraPosition; float dist = length(d); vec3 dir = d / max(dist, .001);
-  float hgt = max(min(wp.y, cameraPosition.y) - 40.0, 0.0);
-  float den = uFogDen * (.3 + .7 * exp(-hgt * uFogH));
-  float f = 1.0 - exp(-dist * den);
+  float ya = max(cameraPosition.y - 40.0, 0.0), yb = max(wp.y - 40.0, 0.0);   // q1 07.12: плотность — средняя по высоте вдоль луча (было — как у нижней точки: с высоты всё в молоке)
+  float den = uFogDen * (.3 + .7 * (exp(-ya * uFogH) + 4.0 * exp(-(ya + yb) * .5 * uFogH) + exp(-yb * uFogH)) / 6.0);
+  vec3 f = 1.0 - exp(-dist * den * vec3(.74, .94, 1.32));   // q1 07.12: воздушная перспектива — синий рассеивается раньше: даль сначала голубеет, потом тает (было — сразу серая стена)
+  f = max(f, vec3(smoothstep(2600.0, 6800.0, dist)));        // край моря у дальней плоскости камеры (7 км) — всегда в цвет неба у горизонта, без черты
   float s = pow(max(dot(dir, uSunDir), 0.0), 7.0);
   return mix(c, uFogCol + uSunCol * s * uHaze, f);
 }`;
@@ -1668,6 +1673,7 @@ function waterMat(ocean, kind) {
           col *= .9 + .2 * n4;                                                         // мелкая рябь струй
           a = mix(.3, .97, smoothstep(.15, .7, white)) * (1. - lip * .15);   // 07.12 (p2): между струями вода прозрачнее — не сплошная простыня
           a *= .5 + .5 * smoothstep(.26, .44, n1 * .6 + n2 * .4 + u * .22);           // волна 2: просветы между струями по всей ширине, внизу сливаются
+          a = max(a, lip * .82);                                                       // 07.12 вечер (q2): кромка — плотная тёмная гладь (была почти прозрачной — «дыра» у кромки), ниже рвётся на ленты
           { float sd = max(-vFoam, 0.);                                                  // край водопада (30_chunks: aFoam < 0) — рвётся на пряди, редеет
             float keep = smoothstep(sd * .75 - .08, sd * .75 + .08, st * .8 + n2 * .2 + u * .15 * sd);
             a *= mix(1., keep, smoothstep(.05, .35, sd)) * (1. - .3 * sd); }
@@ -2647,14 +2653,18 @@ function chunkData(cx, cz) {
       const fallAt = (ii, jj) => { const k = jj * PX + ii, k2 = (jj + dj) * PX + ii + di; return isW(k) && Math.abs(ws[k] - w) <= LV && (isW(k2) || ws[k2] <= sea) && ws[k] - Math.max(ws[k2], hs[k2]) > .9; };
       const tx = c2[0] - c1[0], tz = c2[1] - c1[1];                                       // от угла c1 к c2 (единичный шаг)
       const e1 = fallAt(i - tx, j - tz) ? 0 : 1, e2 = fallAt(i + tx, j + tz) ? 0 : 1;      // за углом c1 / c2 водопада нет — тут край
-      const KC = 3, b0 = Wv.p.length / 3;
+      /* 07.12 вечер (q2, «водопад простынёй»): по кромке — ленты разной ширины (0,3–2 м) с просветами: под кромкой гладь
+         (1–2 дм) цельная, ниже рвётся на ленты (метка края в aFoam — шейдер рвёт её на пряди и делает прозрачной), к низу ленты
+         расходятся и сливаются в пену. Ширина лент — по шуму вдоль кромки в мире: у соседних клеток на общем углу одинаково. */
+      const KC = 5, b0 = Wv.p.length / 3, rib = (s) => { const g = vnoise(s * .75, 3.7 + di * 5 + dj * 11, 93) * .7 + vnoise(s * 2.3, 1.3, 94) * .3; return smooth(.36, .56, g); };
       for (let r = 0; r <= NR; r++) {
         const u = r / NR, a = reach * Math.sqrt(u), ny = reach / (2 * Math.max(Math.sqrt(u), .15) * drop), nl = 1 / Math.hypot(1, ny);
         for (let q = 0; q <= KC; q++) {
           const f = q / KC, wx = bx - (i - c1[0]) + tx * f, wz = bz - (j - c1[1]) + tz * f;   // мировая точка на кромке
           const hh = Math.sin((wx + cx * CS) * 12.9898 + (wz + cz * CS) * 78.233) * 43758.5453, jt = q === 0 || q === KC ? 1 : .7 + .6 * (hh - Math.floor(hh));
           const ox = q === 0 ? o1[0] : q === KC ? o2[0] : di, oz = q === 0 ? o1[1] : q === KC ? o2[1] : dj;
-          const side = Math.max(e1 * (1 - f), e2 * f);                                      // 1 — у края водопада
+          const gap = (1 - rib((wx + cx * CS) * Math.abs(tx) + (wz + cz * CS) * Math.abs(tz))) * smooth(.05, .2, u) * (1 - .75 * smooth(.72, .97, u));
+          const side = Math.max(e1 * (1 - f), e2 * f, gap);                                 // 1 — у края водопада или в просвете между лентами
           wv(c1[0] - 1 + tx * f + ox * a * jt, t1 + (t2 - t1) * f + ((f1 + (f2 - f1) * f) - (t1 + (t2 - t1) * f)) * u, c1[1] - 1 + tz * f + oz * a * jt, di * nl, ny * nl, dj * nl, 1 + u, -side);
         }
       }
@@ -3324,8 +3334,9 @@ function skyUpdate(dt, ppos) {
   }
   const day = smooth(-.14, .2, e), night = 1 - smooth(-.22, .03, e), set = smooth(-.14, .04, e) * (1 - smooth(.06, .32, e));
   // небо
-  const zen = _c.setRGB(lerp(.005, .16, day), lerp(.008, .34, day), lerp(.022, .78, day));
-  const hor = _c2.setRGB(lerp(.014, .58, day), lerp(.02, .7, day), lerp(.045, .9, day));
+  // q1 07.12: зенит днём глубже и синее (после тона AgX небо было бледно-серым), горизонт чуть голубее — даль воздушная, не серая
+  const zen = _c.setRGB(lerp(.005, .075, day), lerp(.008, .23, day), lerp(.022, .84, day));
+  const hor = _c2.setRGB(lerp(.014, .53, day), lerp(.02, .68, day), lerp(.045, .94, day));
   hor.r += set * 1.05; hor.g += set * .42; hor.b += set * .08; zen.r += set * .12; zen.g += set * .05;
   const ov = v.over, lum = (q) => q.r * .3 + q.g * .55 + q.b * .15;
   { const l = lum(zen) * .95; zen.setRGB(lerp(zen.r, l, ov), lerp(zen.g, l, ov), lerp(zen.b, l * 1.05, ov)); }
@@ -4226,9 +4237,18 @@ const KIT = { list: [], grp: [], geo: {}, root: null, t: 0, chk: 0, spr: null, f
 const KG = 9.8;
 
 /* ── тело ── */
-function kitR(u) {   // толщина по длине: 0 — нос, 1 — хвост
+function kitR(u, vid) {   // толщина по длине: 0 — нос, 1 — хвост
+  if (vid === "gorbach") {   // 07.12 вечер (q3): горбач — тело полное до середины (за плавниками), потом сужается в тонкий хвостовой стебель
+    const hd = .3 + .7 * Math.sqrt(smooth(0, .3, u));
+    return hd * (.055 + .945 * Math.pow(1 - smooth(.42, 1, u), 1.45));
+  }
   const head = .2 + .8 * Math.sqrt(smooth(0, .28, u));
   return head * (.07 + .93 * Math.pow(1 - smooth(.33, 1, u), 1.15));
+}
+/* ширина тела сверху к толщине (q3): у горбача голова широкая и плоская, хвостовой стебель сжат с боков — сверху он тонкий */
+function kitW(u, vid) {
+  if (vid === "gorbach") return (1.08 - .72 * smooth(.6, .93, u)) * (1 - .06 * (1 - smooth(0, .2, u)));
+  return (1 - .58 * smooth(.55, .95, u)) * (1 - .12 * (1 - smooth(0, .25, u)));
 }
 function kitCol(vid, u, s, c, part, male) {   // окраска: s — синус угла по кругу (−1 брюхо, +1 спина), c — |косинус|
   const h = (a, b) => { const x = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return x - Math.floor(x); };
@@ -4271,7 +4291,7 @@ function kitGeo(vid, male) {
   // кольца тела
   const ring = [];
   for (let i = 0; i <= NS; i++) {
-    const u = Math.pow(i / NS, 1.15) * .995 + .002, r = kitR(u) * RR, w = (1 - .58 * smooth(.55, .95, u)) * (1 - .12 * (1 - smooth(0, .25, u))), z = L * (.5 - u);   // 07.12: хвостовой стебель сжат с боков, голова уже — сверху не «пузырь»
+    const u = Math.pow(i / NS, 1.15) * .995 + .002, r = kitR(u, vid) * RR, w = kitW(u, vid), z = L * (.5 - u);   // 07.12: хвостовой стебель сжат с боков, голова уже — сверху не «пузырь»
     const flat = vid === "gorbach" || vid === "siniy" ? 1 - .18 * (1 - smooth(.02, .22, u)) : 1;  // голова кита сверху плоская
     const row = [];
     for (let j = 0; j < NR; j++) {
@@ -4317,18 +4337,19 @@ function kitGeo(vid, male) {
     return [t * S + .02 * S, 0, z, 1 + (z0 - z) / L, .06 * S * (1 - t) + .012 * S];
   }, "fluke", true);
   // грудные плавники: у горбача длинные и светлые, у косатки — лопатой, у синего — маленькие
-  const pu = V.pu, pr = kitR(pu) * RR, span = V.pec * L, pz = L * (.5 - pu);
-  const ang = -.62, rx = pr * Math.cos(ang) * .92, ry = pr * V.H * Math.sin(ang) * .92;
+  const pu = V.pu, pr = kitR(pu, vid) * RR, span = V.pec * L, pz = L * (.5 - pu);
+  const ang = -.62, rx = pr * kitW(pu, vid) * Math.cos(ang) * .92, ry = pr * V.H * Math.sin(ang) * .92;
   const dx = .78, dy = vid === "gorbach" ? -.2 : -.42, dz = -.46, dl = Math.hypot(dx, dy, dz);   // волна 2: длинные плавники горбача — почти вдоль воды, видны сверху
-  const chordMax = vid === "kosatka" ? .5 * span : vid === "gorbach" ? .2 * span : .22 * span;
+  const chordMax = vid === "kosatka" ? .5 * span : vid === "gorbach" ? .24 * span : .22 * span;
+  const hz = Math.hypot(dx, dz), cpx = vid === "gorbach" ? -dz / hz : 0, cpz = vid === "gorbach" ? dx / hz : 1;   // q3: у горбача хорда поперёк плавника — сверху он широкий, а не палочка
   plate(8, (t, ch) => {
     const cw = chordMax * (vid === "kosatka" ? Math.sqrt(Math.max(0, 1 - Math.pow(t * 1.05 - .1, 2))) * .9 + .1 * (1 - t) : (1 - .75 * t) * (1 - .3 * Math.pow(t, 6)));
     const sx = rx + dx / dl * span * t, sy = ry + dy / dl * span * t, sz = pz + dz / dl * span * t - .15 * chordMax * t;
     const bump = vid === "gorbach" ? Math.max(0, Math.sin(t * 40)) * .03 * span * (1 - ch) : 0;   // бугорки по краю плавника горбача
-    return [sx, sy, sz + cw * (.35 - ch) + bump, pu + (pz - sz) / L * .3, .045 * chordMax + .01 * span * (1 - t), span * t];
+    return [sx + cpx * cw * (.35 - ch), sy, sz + cpz * (cw * (.35 - ch) + bump), pu + (pz - sz) / L * .3, .045 * chordMax + .01 * span * (1 - t), span * t];
   }, "pec", true);
   // спинной плавник: у самца косатки — высокий, у самок — серпом; у горбача — горбик; у синего — крошечный
-  const du = vid === "kosatka" ? .42 : vid === "gorbach" ? .64 : .78, dr = kitR(du) * RR * V.H;
+  const du = vid === "kosatka" ? .42 : vid === "gorbach" ? .64 : .78, dr = kitR(du, vid) * RR * V.H;
   const dh = vid === "kosatka" ? (male ? .23 : .12) * L : vid === "gorbach" ? .035 * L : .012 * L;
   const db = vid === "kosatka" ? .13 * L : vid === "gorbach" ? .09 * L : .05 * L, dz0 = L * (.5 - du);
   const sweep = vid === "kosatka" ? (male ? .1 : .45) : .55;
@@ -4365,10 +4386,15 @@ function kitGeo(vid, male) {
   return (KIT.geo[key] = geo);
 }
 /* материал: изгиб тела, мокрый блеск, под водой синеет, туман как у мира */
-function kitMat(L) {
+/* ghost (07.12 вечер, q3: «киты сверху — капсулы»): глубокое море непрозрачное, и всё, что ниже воды (голова, длинные грудные
+   плавники, хвост), сверху не видно — оставалась только полоска спины. Второй проход той же сеткой ПОСЛЕ воды: только то, что
+   под водой, бледно-бирюзовым сквозь толщу (как кит с высоты на фото), к глубине ~9 м гаснет. Глубина та же — виден только
+   ближний к камере слой тела; из-под воды не рисуется. u — общие с основным проходом изгибы тела. */
+function kitMat(L, ghost, u) {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .34, metalness: 0, side: THREE.DoubleSide });
-  m.userData.u = { uPh: { value: 0 }, uAmp: { value: .05 }, uLen: { value: L }, uTurn: { value: 0 }, uArc: { value: 0 }, uFlap: { value: 0 } };
-  m.customProgramCacheKey = () => "kit";
+  if (ghost) { m.transparent = true; m.depthWrite = false; }
+  m.userData.u = u || { uPh: { value: 0 }, uAmp: { value: .05 }, uLen: { value: L }, uTurn: { value: 0 }, uArc: { value: 0 }, uFlap: { value: 0 } };
+  m.customProgramCacheKey = () => (ghost ? "kitg" : "kit");
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, U, m.userData.u, { uSeaY: { value: MAP.sea - .12 } });
     sh.vertexShader = sh.vertexShader.replace("#include <common>", `#include <common>
@@ -4391,7 +4417,12 @@ function kitMat(L) {
       vWP = (modelMatrix * vec4(transformed, 1.0)).xyz;`);
     sh.fragmentShader = sh.fragmentShader.replace("#include <common>", `#include <common>
       varying vec3 vWP; uniform float uSeaY; uniform float uAmb;` + FOG_GLSL)
-      .replace("#include <tonemapping_fragment>", `{ float uw = clamp((uSeaY - vWP.y) / 6., 0., 1.);
+      .replace("#include <tonemapping_fragment>", ghost ? `{ float dd = uSeaY - vWP.y;
+        if (dd < .04 || cameraPosition.y < uSeaY) discard;
+        float k = smoothstep(.0, 9., dd), l = dot(gl_FragColor.rgb, vec3(.3, .55, .15));
+        vec3 sea = vec3(.035, .2, .26) * uAmb;
+        gl_FragColor.rgb = mix(mix(sea * .22, vec3(.45, .8, .82) * uAmb, smoothstep(.03, .45, l)), sea, k * .55);
+        gl_FragColor.a = (1. - smoothstep(1.5, 9.5, dd)) * .82 * smoothstep(.04, .4, dd); }` : `{ float uw = clamp((uSeaY - vWP.y) / 6., 0., 1.);
         gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(.012, .07, .1) * uAmb, uw * .8); }
       gl_FragColor.rgb = zSat(zFog(gl_FragColor.rgb, vWP));
       #include <tonemapping_fragment>`);
@@ -4482,6 +4513,7 @@ function kitNew(vid, o) {
   const V = KIT_VID[vid], sc = o.sc || 1, L = V.L * sc;
   const mat = kitMat(V.L), m = new THREE.Mesh(kitGeo(vid, o.male), mat);
   m.scale.setScalar(sc); m.rotation.order = "YXZ"; m.visible = false; m.frustumCulled = true;
+  const gh = new THREE.Mesh(m.geometry, kitMat(V.L, true, mat.userData.u)); gh.renderOrder = 2; m.add(gh); m.userData.gh = gh;   // q3: сквозь воду сверху (kitMat ghost)
   KIT.root.add(m);
   const w = { vid, V, sc, L, R: V.R * L, m, u: mat.userData.u, pos: new THREE.Vector3(), yaw: Math.random() * 6.28, pitch: 0, roll: 0, rollT: 0,
     sp: V.sp[0], spT: V.sp[0], st: "net", t: 0, T: 0, tx: 0, tz: 0, yT: 0, pT: null, vel: new THREE.Vector3(), air: false, n: 0, nT: 0,
@@ -4689,6 +4721,7 @@ function kitStep(w, dt, t) {
 function kitPose(w, dt, t, arc) {
   const V = w.V, m = w.m;
   m.position.copy(w.pos); m.rotation.set(-w.pitch, w.yaw, w.roll);
+  m.userData.gh.visible = w.pos.y + w.R > MAP.sea - 9;   // q3: глубже ~9 м сквозь воду не видно — второй проход не рисуем
   w.u.uPh.value += dt * 6.283 / V.per * (.55 + .45 * clamp(w.sp / V.sp[1], 0, 2)) * (w.air ? .3 : 1);
   w.u.uArc.value += (arc - w.u.uArc.value) * Math.min(1, dt * 1.5);
   w.u.uFlap.value = Math.sin(t * .9 + w.id) * .04 * V.L;
@@ -5418,11 +5451,12 @@ function jzGlsl() {
     if (k == 4) { z = uJzZ[0]; float a = length(p - z.xy) - z.z - 8.; z = uJzZ[1]; a = min(a, length(p - z.xy) - z.z - 10.); a += nz * 16.;
       if (a < 0.) { m2 = JZ_YAMAMICHI; t2 = smoothstep(-8., 0., a) * .5; return JZ_MASADO; }
       m2 = JZ_MASADO; t2 = (1. - smoothstep(0., 8., a)) * .5; return JZ_YAMAMICHI; }
-    if (k == 5) return JZ_SUGI_RIN;
+    if (k == 5) { m2 = JZ_AOKIGAHARA; t2 = .3; return JZ_SUGI_RIN; }   // 07.12 вечер (q2): в подстилке пятна мха — край к мху мягче, сверху не клякса
     if (k == 6) return JZ_SHIRAKAWA;
     if (k == 7) return JZ_SUNABASHIRI;
     if (k == 8) return JZ_YOGAN;
-    if (k == 9) return tF < .62 + nz * .1 ? JZ_KAZANGAN : JZ_YAMA_IWA;
+    if (k == 9) { float tk = tF + nz * .1; if (tk < .55) return JZ_KAZANGAN; if (tk > .7) return JZ_YAMA_IWA;   // q2 07.12: граница вулканической и горной скалы — полосой пятнами (была резкой: на отвесе у пляжа — «сосульки» с треугольниками)
+      m2 = JZ_KAZANGAN; t2 = 1. - smoothstep(.55, .7, tk); return JZ_YAMA_IWA; }
     if (tF < 1.05 + nz * .15) return JZ_AOKIGAHARA;
     m2 = JZ_AOKIGAHARA; t2 = .4; return JZ_YAMA_IWA;
   }
@@ -5462,17 +5496,17 @@ function jzGlsl() {
     /* 07.12 (p2, фото 043327 «тёмные шипы на скале»): наклон — по плавной нормали (был наклон треугольника — зубья и шипы);
        круче ~55° на земле — скала (трава и песок не держатся), край рваный — тот же, что у кромки дёрна (zgSteep) */
     vec3 fn = normalize(vWN); if (fn.y < 0.) fn = -fn;
-    bool stp = vBl.y > .5 && k != 8 && k != 10 && zgSteep(zgNh()) < .565; if (stp && k != 1 && k != 7) k = 9;
+    vec3 fq = normalize(cross(jzDX, jzDY)); bool stp = vBl.y > .5 && (zgSteep(zgNh()) < .565 || abs(fq.y) < .3);   /* q2: отвес в 20–45 м — один треугольник от подножия до верха; карта высот (шаг 1 м) видит там и полого — верх стены рисовался подстилкой/травой (бурые «сосульки»). Совсем отвесная грань — всегда скала */ if (stp && k != 1 && k != 7) k = 9;   // 07.12 вечер (q2, j_pliazh «сосульки»): лава и мшистый камень на круче — тоже скала (пятна лавы/сланца по x, z на отвесе тянулись вниз сосульками)
     if (k == 0) return false;
     float dc = length(vWP - cameraPosition);
     float phi = -99.; vec2 sg = vec2(0.);
     if (k <= 3 || k == 7 || k == 9) { vec3 F = textureLod(uJzSeaF, clamp(p, vec2(0.), vec2(uJzSize)) / uJzSize, 0.).xyz; phi = F.x; sg = F.yz; }
-    if (stp && k != 9 && phi < -16.) k = 9;   // песок на круче — скала, кроме уступа пляжа у моря (был серым бордюром у воды)
+    if (stp && k != 9 && (phi < -16. || vWP.y - uJzSeaL > 2.4)) k = 9;   // песок на круче — скала, кроме уступа пляжа у моря (был серым бордюром у воды); выше 2,4 м над морем — скала (q2: песок по отвесу над пляжем — потёки)
     float nz = gN(p * .043 + 3.7) - .5;
     int m2; float t2;
     int m = jzMix(k, p, phi, nz, m2, t2);
     /* 07.12 (p2, волна 2, j_pliazh «сосульки на тёмной скале»): пятна соседней смеси — по x, z и высоте; по одним x, z на стене шли вертикальными зубьями */
-    if (m2 >= 0 && t2 > .004) { vec2 pd = p + vWP.y * vec2(.71, -.63) * (1. - smoothstep(.5, .8, fn.y)); float d = smoothstep(.18, .82, gN(pd * 3.1 + 9.1) * .62 + gN(pd * 13.7 + 2.9) * .38); if (t2 > d) m = m2; }
+    if (m2 >= 0 && t2 > .004) { vec2 pd = p + vWP.y * vec2(.71, -.63) * (1. - smoothstep(.5, .8, min(fn.y, abs(fq.y)))); float d = smoothstep(.18, .82, gN(pd * 3.1 + 9.1) * .62 + gN(pd * 13.7 + 2.9) * .38); if (t2 > d) m = m2; }
     vec4 A = jzD(m, 0), P = jzD(m, 1), MM = jzD(m, 2);
     // рисунок сверху на пологом, сбоку на крутом; граница проекций — пятнами, а не по ребру треугольника
     float pn = gN(vWP.xz * 2.3 + vWP.y * 1.7) - .5;
@@ -9277,6 +9311,9 @@ function jpTop(x, z, h, w, b, sl) {
   if (b === BI.PLAZA) { const t = J.zones.temple; const dx = x - t[0], dz = z - t[1]; return dx * dx + dz * dz < (t[2] + 2) * (t[2] + 2) ? ID.jp_gravel : ID.path; }
   if (b === BI.BEACH && z < J.bsz) return ID.jp_bsand;                // у вулкана — чёрный песок
   if (b === BI.FIELD) return ID.grass;                                // межи между чеками — трава
+  /* 07.12 вечер (q2, a_vostok «бурые пятна на склоне с высоты»): в лесу криптомерий подстилка (podzol) лежала на половине земли пятнами по 10–40 м —
+     сверху бурые кляксы на зелёном склоне. Теперь подстилка — небольшими пятнами (~10% земли), остальное — мох и трава */
+  if (b === BI.TAIGA && sl < 4) return vnoise(x * .13, z * .13, 10) > .75 ? ID.podzol : ID.grass;
   if (b === BI.ROCK) {
     const f = J.fuji, d = Math.hypot(x - f[0], z - f[1]);
     if (d < f[2] * .5) return sl >= 5 ? (vnoise(x * .05, z * .05, 71) > .5 ? ID.deepslate : ID.jp_lava) : (vnoise(x * .07, z * .07, 72) > .55 ? ID.jp_lava : ID.jp_bsand);
@@ -14576,7 +14613,7 @@ function fotoFaceMat(o) {
   if (!F.img && !F.loading) {
     const img = new Image();
     img.onload = () => { F.img = img; fotoPrep(F); for (const q of F.users) { const k = q.key; q.key = ""; fotoDraw(q.x, q.o, q.ex || {}); q.t.needsUpdate = true; q.key = k; } };
-    img.src = "assets/zemlya/" + F.src + "?v=20261207-1216";
+    img.src = "assets/zemlya/" + F.src + "?v=20261207-2028";
     F.loading = img;
   }
   return m;
@@ -14815,9 +14852,11 @@ function makeDog() {
   // светлые пузико и грудка; шерсть — та же текстура, что у кошки (47zf). Было: капсула и шары
   const FC = [.86, .66, .45], LC = [.95, .89, .8], mV = new THREE.MeshLambertMaterial({ vertexColors: true, map: jpxFurTex() });
   const one = () => [[0, 1]], uvF = (th, t) => [th / TAU * 2, t * 3], mk = (f) => { const B = jpoB(); f(B); return jpoGeo(B); };
-  const furC = (P, N) => (N.y < -.4 || (P.z > .05 && N.z > .25 && P.y < .33) ? LC : FC);
+  const SPN = [.76, .55, .37];   // q3: по хребту шерсть чуть темнее (как у палевого чихуахуа)
+  const furC = (P, N) => (N.y < -.4 || (P.z > .05 && N.z > .25 && P.y < .33) ? LC : N.y > .8 && P.y > .3 ? SPN : FC);
   trunk.add(new THREE.Mesh(mk((B) => {
-    const S = [[-.205, .262, .012, .012], [-.19, .262, .055, .058], [-.15, .262, .078, .08], [-.1, .258, .08, .082], [-.04, .252, .072, .078], [.02, .254, .078, .086], [.08, .265, .086, .094],
+    // q3: живот подтянут (у чихуахуа низ к паху уходит вверх), грудь глубже — не «сосиска»
+    const S = [[-.205, .266, .012, .012], [-.19, .266, .055, .058], [-.15, .268, .077, .076], [-.1, .266, .076, .072], [-.04, .27, .066, .062], [.02, .26, .078, .084], [.08, .258, .086, .1],
       [.13, .29, .074, .082], [.162, .325, .058, .06], [.178, .36, .05, .05], [.186, .395, .042, .042], [.19, .41, .015, .015]];
     jpoLoft(B, S.map(([z, y, w, h]) => ({ p: [0, y, z], w, h })), 20, one, (th, t, P, N) => furC(P, N), uvF);
   }), mV));
@@ -14830,12 +14869,15 @@ function makeDog() {
     const q = new THREE.Group(); q.position.set(x, .235, z); body.add(q);
     // волна 2: лапа — гладкий лофт с мышцей сверху (у задних — ляжка), лапка с пальчиками
     q.add(new THREE.Mesh(mk((B) => {
-      const S = front ? [[.056, .008, .008], [.045, .024, .028], [.025, .03, .034], [0, .029, .032], [-.04, .021, .022], [-.098, .015, .016], [-.106, .008, .008]] : [[.06, .01, .012], [.05, .03, .042], [.028, .037, .05], [-.005, .036, .047], [-.045, .023, .026], [-.098, .015, .016], [-.106, .008, .008]];   // концы сведены — без плоских срезов
-      jpoLoft(B, S.map(([y, w, h]) => ({ p: [0, y, front ? 0 : -.006 * (y < 0 ? 1 : 0)], w, h })), 14, one, (th, t, P, N) => furC(P, N), uvF);
+      // q3: лапы с углами, как у собаки: задняя — ляжка, колено вперёд, скакательный сустав назад; передняя — локоть назад (опоры те же)
+      const S = front ? [[.06, 0, .008, .01], [.047, 0, .027, .033], [.022, -.003, .03, .036], [-.01, -.008, .026, .03], [-.045, -.004, .019, .02], [-.098, 0, .015, .016], [-.106, 0, .008, .008]]
+        : [[.068, 0, .01, .012], [.054, 0, .03, .046], [.028, .006, .036, .053], [0, .012, .033, .046], [-.035, .016, .022, .028], [-.07, .009, .016, .019], [-.095, -.001, .013, .015], [-.104, -.002, .007, .007]];   // концы сведены — без плоских срезов
+      jpoLoft(B, S.map(([y, z, w, h]) => ({ p: [0, y, z], w, h })), 14, one, (th, t, P, N) => furC(P, N), uvF);
     }), mV));
     const kn = new THREE.Group(); kn.position.y = -.095; q.add(kn);
     kn.add(new THREE.Mesh(mk((B) => {
-      jpoLoft(B, [[.016, .007, .007], [.006, .015, .016], [-.04, .0125, .013], [-.085, .011, .012], [-.093, .006, .006]].map(([y, w, h]) => ({ p: [0, y, 0], w, h })), 12, one, () => FC, uvF);
+      jpoLoft(B, (front ? [[.016, 0, .007, .007], [.006, 0, .015, .016], [-.04, 0, .0125, .013], [-.07, .002, .011, .012], [-.086, .006, .011, .011], [-.093, .008, .006, .006]]
+        : [[.014, -.001, .006, .006], [.004, -.002, .0135, .015], [-.022, -.012, .0115, .013], [-.045, -.02, .0095, .012], [-.062, -.013, .0085, .0095], [-.086, -.002, .0095, .01], [-.093, 0, .005, .005]]).map(([y, z, w, h]) => ({ p: [0, y, z], w, h })), 12, one, () => FC, uvF);
       jpoBlob(B, [0, -.094, -.012], [0, -.094, .03], .019, .012, 12, one, () => LC, 8);                                  // лапка
       for (let k = -1; k <= 1; k++) jpoBlob(B, [k * .0085, -.097, .018], [k * .0085, -.097, .036], .0065, .007, 8, one, () => LC, 5);   // пальчики
       jpoBlob(B, [0, -.1035, .016], [0, -.1035, .028], .006, .002, 6, one, () => [.2, .15, .14], 4);                      // подушечка
@@ -14844,42 +14886,81 @@ function makeDog() {
     return q;
   };
   P.legs = [leg(-.048, .1, 1), leg(.048, .1, 1), leg(-.05, -.12, 0), leg(.05, -.12, 0)];
-  // голова: круглый лоб «яблочком», короткая светлая мордочка, большие глаза
+  // голова (07.12 вечер, q3 «Чинк игрушечный»): было — шары и конусы. Теперь череп одним гладким телом: купол-«яблочко», резкий
+  // переход ко лбу (стоп), короткая сужающаяся мордочка со вздёрнутым носом, щёчки и нижняя челюсть; шерсть палевая, мордочка,
+  // полоска на лбу и низ — светлее, по макушке и за ушами — темнее. Уши — тонкие чашечки со скруглённым кончиком, внутри
+  // розовые со светлой опушкой по краю; глаза — карие с чёрным зрачком, влажным бликом и тёмным веком; нос мокрый, с ноздрями.
   const head = new THREE.Group(); head.position.set(0, .39, .17); head.scale.setScalar(1.15); body.add(head); P.head = head;   // голова крупная, как у чихуахуа
   const hd = new THREE.Group(); head.add(hd); P.hd = hd;                                     // кивает и оглядывается (live)
-  ball(hd, mF, 1, 0, .01, 0, .078, .074, .074, 20);
-  ball(hd, mL, 1, 0, -.026, .052, .046, .036, .05, 14);                                         // мордочка
-  ball(hd, mL, 1, 0, -.004, .05, .03, .03, .03, 10);                                            // светлая полоска на лбу
-  ball(hd, mD, 1, 0, -.012, .101, .015, .011, .011, 10);                                        // нос
-  ball(hd, mD, 1, 0, -.048, .085, .022, .004, .012, 8);                                         // рот
-  const tongue = ball(hd, mPink, 1, 0, -.058, .09, .012, .004, .02, 8); tongue.visible = false; P.tongue = tongue;
+  const DK = [.62, .42, .27], MZ = [.95, .87, .76], HF = [.8, .58, .38], lerp3 = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
+  const headC = (P, N) => {
+    if (P.z > .052 || (P.y < -.022 && P.z > .01) || N.y < -.55) return MZ;                                       // мордочка, подбородок, низ
+    if (Math.abs(P.x) < .006 + .006 * smooth(.04, .0, P.z) && P.z > -.005 && P.y > .0) return lerp3(HF, MZ, .7);   // светлая полоска на лбу
+    if (P.y > .05 && P.z < .02) return lerp3(HF, DK, smooth(.05, .075, P.y) * .6);                             // темнее по макушке
+    const ch = smooth(.035, .06, P.z) * smooth(.0, -.02, P.y); return lerp3(HF, MZ, ch);                        // щёчки к мордочке светлеют
+  };
+  hd.add(new THREE.Mesh(mk((B) => {
+    const S = [[-.078, .002, .006, .006], [-.072, .004, .04, .042], [-.058, .008, .062, .062], [-.036, .013, .076, .073], [-.01, .016, .081, .078],
+      [.016, .013, .075, .072], [.032, .007, .062, .06], [.044, -.006, .05, .044], [.054, -.015, .043, .034], [.068, -.02, .037, .029],
+      [.083, -.021, .029, .023], [.094, -.019, .02, .017], [.1, -.017, .008, .008]];
+    jpoLoft(B, S.map(([z, y, w, h]) => ({ p: [0, y, z], w, h })), 22, one, (th, t, P, N) => headC(P, N), (th, t) => [th / TAU * 2, t * 2]);
+    jpoBlob(B, [0, -.036, .0], [0, -.04, .07], .03, .012, 12, one, () => MZ, 8);                                    // нижняя челюсть
+    for (const s of [-1, 1]) jpoBlob(B, [s * .028, -.018, .018], [s * .024, -.024, .052], .016, .014, 10, one, (th, t, P, N) => headC(P, N), 6);   // щёчки
+  }), mV));
+  const mNose = new THREE.MeshPhongMaterial({ color: D, specular: 0x666666, shininess: 70 });
+  ball(hd, mNose, 1, 0, -.015, .097, .0125, .0095, .009, 14);                                   // нос
+  for (const s of [-1, 1]) ball(hd, new THREE.MeshBasicMaterial({ color: 0x050303 }), 1, s * .005, -.017, .1055, .0028, .002, .0015, 6);   // ноздри
+  ball(hd, mD, 1, 0, -.029, .088, .006, .006, .004, 6);                                       // губа под носом
+  const tongue = ball(hd, mPink, 1, 0, -.04, .086, .012, .004, .02, 8); tongue.visible = false; P.tongue = tongue;
+  const mIris = new THREE.MeshPhongMaterial({ color: 0x3a1c0c, specular: 0x999999, shininess: 90 }), mPup = new THREE.MeshBasicMaterial({ color: 0x020101 });
   P.eyes = [-1, 1].map((s) => {
-    const e = new THREE.Group(); e.position.set(s * .036, .016, .056); e.rotation.y = s * .45; hd.add(e);
-    ball(e, mD, 1, 0, 0, 0, .021, .021, .015, 14);
-    ball(e, new THREE.MeshBasicMaterial({ color: 0xffffff }), .006, -s * .004, .007, .013, 1, 1, .5, 8);
+    const e = new THREE.Group(); e.position.set(s * .036, .016, .057); e.rotation.y = s * .45; hd.add(e);
+    ball(e, mD, 1, 0, 0, -.002, .022, .021, .014, 16);                                       // веко-ободок (тёмная кайма)
+    ball(e, mIris, 1, 0, 0, .002, .019, .019, .012, 16);                                     // радужка карего цвета
+    ball(e, mPup, 1, 0, 0, .0105, .009, .0095, .003, 10);                                    // зрачок
+    ball(e, new THREE.MeshBasicMaterial({ color: 0xffffff }), 1, -s * .006, .007, .0135, .0045, .0045, .0015, 8);   // влажный блик
+    ball(e, new THREE.MeshBasicMaterial({ color: 0xcfd8e0 }), 1, s * .005, -.006, .0128, .002, .002, .001, 6);      // второй блик
     return e;
   });
-  // уши — большие, стоячие, чуть в стороны; внутри розовые
+  // уши — большие тонкие чашечки: снаружи палевые, внутри розовые со светлой опушкой
+  const earGeo = (w, h, cup, inner) => {
+    const P2 = [], C2 = [], I2 = [], NU = 6, NV = 9;
+    for (let j = 0; j <= NV; j++) for (let i = 0; i <= NU; i++) {
+      const v = j / NV, u = i / NU - .5, wd = w * (1 - Math.pow(v, 1.6)) * (1 + .15 * Math.sin(v * Math.PI));
+      const x = u * 2 * wd * (v > .92 ? .6 : 1), y = v * h, z = -cup * (1 - 4 * u * u) * (1 - v * .7) * (inner ? .85 : 1) + (inner ? .0025 : 0);
+      P2.push(x, y, z);
+      const edge = Math.abs(u) > .36 || v > .85;
+      const c = inner ? (edge ? [.98, .92, .84] : lerp3([.95, .66, .6], [.9, .55, .5], v)) : lerp3(FC, DK, smooth(.4, 1, v) * .7);
+      C2.push(c[0] ** 2.2, c[1] ** 2.2, c[2] ** 2.2);
+    }
+    for (let j = 0; j < NV; j++) for (let i = 0; i < NU; i++) { const a = j * (NU + 1) + i, b = a + 1, c = a + NU + 1, d = c + 1; if (inner) I2.push(a, b, c, b, d, c); else I2.push(a, c, b, b, c, d); }
+    const g2 = new THREE.BufferGeometry(); g2.setAttribute("position", new THREE.Float32BufferAttribute(P2, 3)); g2.setAttribute("color", new THREE.Float32BufferAttribute(C2, 3));
+    g2.setIndex(I2); g2.computeVertexNormals(); return g2;
+  };
+  const mEarO = new THREE.MeshLambertMaterial({ vertexColors: true, map: jpxFurTex(), side: THREE.DoubleSide }), mEarI = new THREE.MeshLambertMaterial({ vertexColors: true });
+  const gEarO = earGeo(.047, .13, .02, false), gEarI = earGeo(.038, .112, .017, true);
   const ear = (s) => {
-    const e = new THREE.Group(); e.position.set(s * .045, .055, -.012); hd.add(e);
-    const o = new THREE.Mesh(new THREE.ConeGeometry(.045, .125, 14), mF); o.position.y = .055; o.scale.z = .32; e.add(o);
-    const i = new THREE.Mesh(new THREE.ConeGeometry(.032, .095, 12), mPink); i.position.set(0, .048, .009); i.scale.z = .2; e.add(i);
+    const e = new THREE.Group(); e.position.set(s * .046, .052, -.014); hd.add(e);
+    const o = new THREE.Mesh(gEarO, mEarO); e.add(o);
+    const i = new THREE.Mesh(gEarI, mEarI); i.position.y = .006; e.add(i);
     e.rotation.set(-.12, s * .12, -s * .55); e.userData.rz = -s * .55;
     return e;
   };
   P.earL = ear(-1); P.earR = ear(1);
   // соломенная шляпка между ушами
-  const hat = new THREE.Group(); hat.position.set(0, .07, -.004); hat.rotation.x = -.12; hd.add(hat);
+  const hat = new THREE.Group(); hat.position.set(0, .078, -.012); hat.rotation.x = -.12; hd.add(hat);
   const straw = rigMat(0xe9d39a, "cloth");
   const brim = new THREE.Mesh(new THREE.CylinderGeometry(.068, .07, .008, 22), straw); hat.add(brim);
   const crown = new THREE.Mesh(new THREE.SphereGeometry(.04, 16, 10, 0, TAU, 0, Math.PI / 2), straw); crown.scale.y = .85; hat.add(crown);
   const band = new THREE.Mesh(new THREE.CylinderGeometry(.041, .041, .012, 18, 1, true), new THREE.MeshLambertMaterial({ color: 0xc8312f, side: THREE.DoubleSide })); band.position.y = .007; hat.add(band);
-  // хвост бубликом: три звена, каждое загибается вперёд
+  // хвост бубликом: три звена, каждое загибается вперёд; звено — пушистое веретено, к кончику светлее и тоньше
   P.tail = new THREE.Group(); P.tail.position.set(0, .29, -.175); body.add(P.tail);
   const tb = new THREE.Group(); P.tail.add(tb); P.tb = [tb];
   let par = tb;
   for (let k = 0; k < 3; k++) {
-    cap(par, k === 2 ? mL : mF, .016 - k * .003, .035, 0, .025, 0);
+    const r0 = .019 - k * .0042, r1 = .015 - k * .0045, c0 = k === 2 ? MZ : FC;
+    par.add(new THREE.Mesh(mk((B) => jpoLoft(B, [[-.006, .004], [.0, r0], [.025, r0 * 1.08], [.05, r1], [.058, Math.max(r1 * .5, .002)]].map(([y, r]) => ({ p: [0, y, 0], w: r, h: r * .92 })), 10, one,
+      (th, t, P, N) => (k === 2 ? lerp3(FC, MZ, smooth(.01, .05, P.y)) : N.z < -.3 ? lerp3(FC, MZ, .4) : c0), uvF)), mV));
     const n = new THREE.Group(); n.position.y = .05; par.add(n); P.tb.push(n); par = n;
   }
   g.traverse((m) => { m.castShadow = false; m.receiveShadow = false; });
@@ -18241,7 +18322,7 @@ function knigiInit() {
 }
 function knigiLoad() {
   if (KN.data) return Promise.resolve(KN.data);
-  if (!KN.load) KN.load = fetch("assets/zemlya/knigi.json?v=20261207-1216").then((r) => r.json()).then((j) => {
+  if (!KN.load) KN.load = fetch("assets/zemlya/knigi.json?v=20261207-2028").then((r) => r.json()).then((j) => {
     // сказки из 58b_dom.js — тоже на полку
     if (typeof BOOKS !== "undefined") j.shelves.push({ k: "skazki", n: "Сказки", ico: "🧚", c: "#e9a0c0", books: BOOKS.map((b, i) => ({ id: "sk" + i, t: b[0], a: "", parts: [{ t: b[0], x: b[1] }] })) });
     return (KN.data = j);
@@ -20857,7 +20938,7 @@ const GOL_TIP = {
     chinY: -1.64, chinP: .05, chinW: .26, gonY: -1.25, jawP: .01, phiG: 1.1,
     cheekP: .045, cheekY: -.45, full: .06, hollow: 0, browP: .028, sockD: .085,   // 07.12: глазницы глубже — тень у глаз (волна 2: ещё глубже, лицо не «маской»)
     eyeW: .47, eyeIn: .84, open: [-.36, .26], tilt: .03, muz: .045, neckW: .86,
-    nY: -.7, nP: .26, nB0: .085, nB1: .11, nTip: .16, nAla: .27, nHump: 0, nRoot: .05, nUp: .02,
+    nY: -.7, nP: .285, nB0: .085, nB1: .11, nTip: .18, nAla: .28, nHump: 0, nRoot: .05, nUp: .025,   // q3 07.12 вечер: кончик носа чётче
     mY: -1.2, mW: .37, lipU: .088, lipL: .14, lipF: .064, bow: .48, nlf: .05,     // 07.12: губы полнее, с дугой
     bIn: .12, bOut: .78, bY: .3, bArch: .05, bPeak: .55, bTh: .09, bTail: .5, bDroop: .04,
     earY: -.28, earH: .92, earOut: .3,
@@ -21088,6 +21169,9 @@ function golovaAO(F, pos, nrm, col, NR, NC, o) {
     c.lerp(warm, (_g((ax - .74) / .24) * _g((Y + .6) / .26) * .2 + _g(x / .2) * _g((Y - F.nY - .02) / .12) * .1) * front);   // скулы и кончик носа
     { const ph = Math.atan2(pos[k], pos[k + 2] + .004 * 0), Yh = golHairline(F, ph);      // у линии роста кожа чуть темнее — пушок, переход мягкий
       c.lerp(hairC, smooth(Yh - .26, Yh + .02, Y) * (1 - smooth(Yh + .1, Yh + .3, Y)) * .22); }
+    if (F.t === "g") {   // q3 07.12 вечер: ноздри, складка у крыла носа, желобок над губой — нос и рот читаются
+      c.lerp(crease, (_g((ax - .1) / .045) * _g((Y - F.nY + .085) / .03) * .55 + _g((ax - .25) / .04) * _g((Y - F.nY + .02) / .07) * .22 + _g((ax - .055) / .025) * _g((Y - (F.mY + F.nY) / 2 + .02) / .1) * .12) * front);
+    }
     c.lerp(light, (_g(x / .09) * _g((Y + .25) / .32) * .2 + _g(x / .5) * _g((Y - .95) / .3) * .12 + _g(x / .16) * _g((Y - F.chinY - .2) / .1) * .14) * front);   // блики: спинка носа, лоб, подбородок
     col[k] = c.r; col[k + 1] = c.g; col[k + 2] = c.b;
   }
@@ -21152,7 +21236,7 @@ function golovaEyeTex(eye, eye2) {
   const sc = x.createLinearGradient(0, 0, 0, H);
   sc.addColorStop(0, "#a8a098"); sc.addColorStop(.38, "#efeae3"); sc.addColorStop(.55, "#faf7f2"); sc.addColorStop(1, "#e6dfd8");
   x.fillStyle = sc; x.fillRect(0, 0, W, H);
-  const cx = W * .25, cy = H * .5, R = 45;
+  const cx = W * .25, cy = H * .5, R = 48;   // q3 07.12 вечер: радужка чуть крупнее (было 45)
   const side = x.createRadialGradient(cx, cy, R * 1.2, cx, cy, R * 3.2);       // к уголкам белок чуть розовее и темнее
   side.addColorStop(0, "rgba(0,0,0,0)"); side.addColorStop(1, "rgba(150,90,80,.22)");
   x.fillStyle = side; x.fillRect(0, 0, W / 2 + 40, H);
@@ -21176,11 +21260,11 @@ function golovaEyeTex(eye, eye2) {
     x.fillStyle = "rgba(0,0,0,.14)"; x.beginPath(); x.ellipse(cx + Math.cos(a) * r, cy + Math.sin(a) * r, 2.6, 1.4, a, 0, TAU); x.fill();
   }
   x.strokeStyle = "rgba(255,240,210,.22)"; x.lineWidth = 2.2; x.beginPath(); x.arc(cx, cy, 21, 0, TAU); x.stroke();     // кольцо у зрачка
-  x.strokeStyle = "rgba(10,8,8,.5)"; x.lineWidth = 3.5; x.beginPath(); x.arc(cx, cy, R - 1.5, 0, TAU); x.stroke();      // ободок
+  x.strokeStyle = "rgba(10,8,8,.72)"; x.lineWidth = 4.5; x.beginPath(); x.arc(cx, cy, R - 2, 0, TAU); x.stroke();      // ободок (q3: плотнее — радужка читается издали)
   const pg = x.createRadialGradient(cx, cy, 10, cx, cy, 16); pg.addColorStop(0, "#050404"); pg.addColorStop(1, "rgba(5,4,4,0)");
   x.fillStyle = "#070505"; x.beginPath(); x.arc(cx, cy, 13.5, 0, TAU); x.fill();
   x.fillStyle = pg; x.beginPath(); x.arc(cx, cy, 16, 0, TAU); x.fill();
-  x.fillStyle = "rgba(255,255,255,.85)"; x.beginPath(); x.ellipse(cx - 11, cy - 13, 4.5, 3.6, -.5, 0, TAU); x.fill();   // блик окна
+  x.fillStyle = "rgba(255,255,255,.95)"; x.beginPath(); x.ellipse(cx - 12, cy - 14, 5.5, 4.4, -.5, 0, TAU); x.fill();   // блик окна (q3: ярче и крупнее)
   x.fillStyle = "rgba(255,255,255,.35)"; x.beginPath(); x.arc(cx + 10, cy + 10, 2, 0, TAU); x.fill();
   const t = _ctex(c, false); t.anisotropy = 4;
   GOLOVA.eyeTex.set(key, t); return t;
@@ -21188,7 +21272,7 @@ function golovaEyeTex(eye, eye2) {
 /* прядки (ресницы, брови, волосы): полоски на прозрачном — режутся по alphaTest */
 function golStrandTex(kind) {
   if (GOLOVA.strand.has(kind)) return GOLOVA.strand.get(kind);
-  const W = kind === "hair" ? 256 : 256, H = kind === "hair" ? 256 : 64, c = document.createElement("canvas"); c.width = W; c.height = H;
+  const W = kind === "hair" ? 256 : 256, H = kind === "hair" || kind === "lock" ? 256 : 64, c = document.createElement("canvas"); c.width = W; c.height = H;
   const x = c.getContext("2d");
   if (kind === "lash") {                                                       // ресницы: от основания (низ) вверх, тоньше к концу
     for (let k = 0; k < 90; k++) {
@@ -21211,6 +21295,14 @@ function golStrandTex(kind) {
       if (hash2(k, 5, 645) > al + .1) continue;
       x.strokeStyle = "rgba(255,255,255,1)"; x.lineWidth = 2;
       x.beginPath(); x.moveTo(u, v); x.lineTo(u + Math.cos(ang) * l, v + Math.sin(ang) * l); x.stroke();
+    }
+  } else if (kind === "lock") {                                               // q3: прядь — волоски вдоль v, рваные края и концы (alphaMap)
+    x.fillStyle = "#000"; x.fillRect(0, 0, W, H);
+    for (let k = 0; k < 150; k++) {
+      const u = hash2(k, 1, 701), e = 1 - Math.pow(Math.abs(u * 2 - 1), 3), v0 = hash2(k, 2, 702) * .12 / Math.max(e, .2), v1 = 1 - hash2(k, 3, 703) * .3 / Math.max(e, .3);
+      if (hash2(k, 4, 704) > e + .15) continue;
+      const g = 150 + hash2(k, 5, 705) * 105 | 0; x.strokeStyle = "rgb(" + g + "," + g + "," + g + ")"; x.lineWidth = 2 + hash2(k, 6, 706) * 3;
+      x.beginPath(); x.moveTo(u * W, v0 * H); x.quadraticCurveTo(u * W + (hash2(k, 7, 707) - .5) * 10, H * (v0 + v1) / 2, u * W + (hash2(k, 8, 708) - .5) * 6, v1 * H); x.stroke();
     }
   } else {                                                                     // волосы: пряди вдоль v, разная яркость
     const im = x.createImageData(W, H), D = im.data;
@@ -21271,7 +21363,12 @@ function golovaLips(F, Zs, p, pos, col, lipC, skC) {
       const z = Zs(x, y) + .0003 + dz;
       pos[k * 3] = x; pos[k * 3 + 1] = y; pos[k * 3 + 2] = z;
       const m = j === 0 ? .45 : j >= 5 ? 1 : 1;
-      const c = skC.clone().lerp(lipC, m); if (j >= 4) c.multiplyScalar(j === 4 ? .93 : .7);
+      const c = skC.clone().lerp(lipC, F.t === "g" && j === 0 ? .62 : m); if (j >= 4) c.multiplyScalar(j === 4 ? .93 : .7);
+      if (F.t === "g") {   // q3 07.12 вечер: верхняя губа в тени, на нижней блик посередине, уголки темнее — губы объёмные, не полоской
+        if (up > 0 && j < 4) c.multiplyScalar(.9);
+        if (up < 0 && j >= 1 && j <= 3) c.lerp(new THREE.Color(0xffe6e0), .14 * cf * _g((j - 2) / 1.2));
+        c.multiplyScalar(1 - .28 * _g((Math.abs(xn) - 1) / .18));
+      }
       col[k * 3] = c.r; col[k * 3 + 1] = c.g; col[k * 3 + 2] = c.b; k++;
     }
   }
@@ -21395,6 +21492,7 @@ function golovaVolosy(head, F, o, mHairIn) {
       const t2 = new THREE.Mesh(new THREE.CapsuleGeometry(.021, .1, 4, 10), o.hairEnd ? rigMat(o.hairEnd, "hair") : mH); t2.position.y = -.06; tail2.add(t2);
     }
     if (F.t === "g") golVoloski(head, F, o, fine);                           // 07.12: выбившиеся волоски у лица
+    if (F.t === "g") golPryadi(head, F, o, fine, th, tex);                     // q3 07.12 вечер: пряди поверх шапки
     const cl = [0, 0, 0]; golPos(F, 1.15, .95, null, cl);                      // заколка у виска
     const clip = new THREE.Mesh(new THREE.OctahedronGeometry(.018), new THREE.MeshLambertMaterial({ color: 0xffd94a, emissive: 0x332200 }));
     clip.position.set(cl[0] + .008, cl[1], cl[2] + .002); clip.scale.set(1, 1, .45); clip.rotation.y = .6; head.add(clip);
@@ -21441,6 +21539,66 @@ function golVoloski(head, F, o, fine) {
     for (let i = 0; i <= 4; i++) { const t = i / 4; pts.push(at(Yh + .08 + t * L * .25, ph + (hash2(k, 3, 683) - .5) * .2 * t, .003 + .004 * Math.sin(t * Math.PI * .8))); }
     add(pts, .0004);
   }
+}
+
+/* 07.12 вечер (q3, «волосы монолитом — до образца далеко»): поверх шапки волос — пряди-ленты от линии роста назад к резинке
+   хвоста (по макушке и по бокам дугой над ухом): у каждой свой тон, края и концы рваные (alphaTest), посередине чуть выпуклые —
+   видно отдельные пряди и тени между ними; у висков свободные пряди вдоль щеки, как на образце. Одна сетка, один вызов. */
+function golPryadi(head, F, o, fine, th, tex) {
+  const d = F.d, p = [0, 0, 0], hc = new THREE.Color(o.hairC), V = THREE.Vector3;
+  const at = (Y, phi, extra) => {   // точка на шапке волос (как в golovaVolosy) и нормаль
+    const Yh = golHairline(F, phi), Yc = Math.min(Math.max(Y, Yh - .06), F.top - .002), tt = clamp((Yc - Yh) / Math.max(.01, F.top - Yh), 0, 1), t = 1 - Math.pow(1 - tt, 1 / 1.6);
+    golPos(F, Yc, phi, null, p);
+    const [W, Zf, Zb] = golRing(F, Yc), c = Math.cos(phi);
+    let nx = Math.sin(phi) / Math.max(W, .05), ny = Yc > GOL_YC ? (Yc - GOL_YC) / Math.max(.05, F.top - GOL_YC) * 2 : .15, nz = c / (c >= 0 ? Zf : Zb);
+    if (Yc > F.top - .05) { nx = 0; ny = 1; nz = 0; }
+    const nl = Math.hypot(nx, ny, nz), h = th(Yc, phi, t) + extra;
+    return [new V(p[0] + nx / nl * h, p[1] + ny / nl * h, p[2] + nz / nl * h), new V(nx / nl, ny / nl, nz / nl)];
+  };
+  const pos = [], uv = [], col = [], idx = [];
+  const strip = (pts, nrm, w0, w1, cc) => {   // лента по точкам: ширина w0 → w1, выпуклая посередине
+    const n = pts.length, b = pos.length / 3, tg = new V(), sd = new V(), P = new V();
+    for (let i = 0; i < n; i++) {
+      tg.subVectors(pts[Math.min(n - 1, i + 1)], pts[Math.max(0, i - 1)]).normalize(); sd.crossVectors(tg, nrm[i]).normalize();
+      const s = i / (n - 1), w = lerp(w0, w1, s) * (s < .1 ? .55 + s * 4.5 : 1);
+      for (let k = 0; k < 3; k++) {
+        const q = k / 2 - .5; P.copy(pts[i]).addScaledVector(sd, q * w).addScaledVector(nrm[i], (1 - 4 * q * q) * w * .09);
+        pos.push(P.x, P.y, P.z); uv.push(k / 2, s); const sh = k === 1 ? 1.06 : .9; col.push(cc.r * sh, cc.g * sh, cc.b * sh);
+      }
+    }
+    for (let i = 0; i < n - 1; i++) for (let k = 0; k < 2; k++) { const a = b + i * 3 + k, c = a + 3; idx.push(a, c, a + 1, a + 1, c, c + 1); }
+  };
+  const NL = fine ? 46 : 28, NS = fine ? 16 : 11;
+  for (let k = 0; k < NL; k++) {
+    const u = (k + .5) / NL, phi0 = (u * 2 - 1) * 1.38 + (hash2(k, 1, 691) - .5) * .05, sg = phi0 < 0 ? -1 : 1, over = Math.abs(phi0) < .5;
+    const cc = hc.clone().multiplyScalar(.78 + hash2(k, 2, 692) * .46), ex = .0006 + hash2(k, 3, 693) * .0012;
+    const pts = [], nrm = [];
+    for (let i = 0; i < NS; i++) {
+      const s = i / (NS - 1); let Y, phi;
+      if (over) {   // через макушку: вверх, потом по затылку вниз к резинке
+        if (s < .5) { const a = s / .5; Y = lerp(golHairline(F, phi0) - .04, F.top - .004, Math.sin(a * Math.PI / 2)); phi = phi0; }
+        else { const a = (s - .5) / .5; Y = lerp(F.top - .004, .8, a * a * (3 - 2 * a)); phi = sg * Math.PI - phi0 * (1 - a) * .6; }
+      } else {      // по боку назад к резинке, дугой над ухом
+        phi = phi0 + (sg * Math.PI - phi0) * Math.pow(s, .9);
+        Y = Math.max(lerp(golHairline(F, phi0) - .04, .8, s) + .42 * Math.sin(Math.PI * s) * (Math.abs(phi0) > 1 ? 1.3 : 1), golHairline(F, phi) - .02);
+      }
+      const [P, N] = at(Y, phi, ex + .0012 * Math.sin(Math.PI * s));
+      pts.push(P); nrm.push(N);
+    }
+    strip(pts, nrm, .013 + hash2(k, 4, 694) * .009, .006, cc);
+  }
+  for (const s of [-1, 1]) for (let q = 0; q < (fine ? 2 : 1); q++) {   // свободные пряди у висков вдоль щеки
+    const ph = s * (1.06 + q * .16), [P0, N0] = at(golHairline(F, ph) + .2 + q * .1, ph, .0008); N0.y = 0; N0.normalize();
+    const pts = [], nrm = [], L = .042 + q * .016;
+    for (let i = 0; i < NS; i++) { const t = i / (NS - 1); pts.push(P0.clone().add(new V(0, -t * L, .004 * t - .003 * t * t)).addScaledVector(N0, .0012 + .0045 * t * t + .001 * Math.sin(t * 5 + q))); nrm.push(N0); }
+    strip(pts, nrm, .012, .005, hc.clone().multiplyScalar(1.05 + q * .1));
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
+  g.setIndex(idx); g.computeVertexNormals();
+  const m = new THREE.MeshPhongMaterial({ color: 0xffffff, map: tex, vertexColors: true, alphaMap: golStrandTex("lock"), alphaTest: .5, side: THREE.DoubleSide, specular: 0x4a3a2c, shininess: 34,
+    polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
+  const mesh = new THREE.Mesh(g, m); head.add(mesh); return mesh;
 }
 
 /* собрать голову в группу head (кость головы); вернуть «материал лица» для faceSet/faceLive */
@@ -23260,9 +23418,31 @@ function postInit(r) {
   PP.M.fin = ppMat(`uniform sampler2D tS; uniform sampler2D tB1; uniform sampler2D tB2; uniform sampler2D tB3; uniform sampler2D tR;
     uniform vec2 uSun; uniform float uAsp; uniform float uBloom; uniform float uRay; uniform float uFlare; uniform vec3 uSunC; uniform float uB3; uniform float uShade;
     varying vec2 vUv;
+    uniform vec2 uPxF; uniform float uAA; uniform float uSharp;
     float hexd(vec2 p){ p = abs(p); return max(p.x * .866025 + p.y * .5, p.y); }
+    float lumT(vec3 c){ float l = dot(c, vec3(.2126, .7152, .0722)); return l / (1. + l); }   // яркость «как после тона» — для краёв
     void main(){
       vec3 c = texture2D(tS, vUv).rgb;
+      /* q1 07.12 («улучши графику»): сглаживание краёв (FXAA) там, где нет сглаживания самого кадра (телефон на среднем),
+         и лёгкая резкость на остальном: картинка телефона растягивается на экран в 2–2,5 раза — без неё мыльно.
+         Те же 4 соседние точки на оба дела; на крае — ещё 4 вдоль края. Отдельного прохода нет. */
+      if (uAA + uSharp > .001) {
+        vec3 nw = texture2D(tS, vUv + uPxF * vec2(-1., 1.)).rgb, ne = texture2D(tS, vUv + uPxF).rgb;
+        vec3 sw = texture2D(tS, vUv - uPxF).rgb, se = texture2D(tS, vUv + uPxF * vec2(1., -1.)).rgb;
+        float lM = lumT(c), lNW = lumT(nw), lNE = lumT(ne), lSW = lumT(sw), lSE = lumT(se);
+        float lMin = min(lM, min(min(lNW, lNE), min(lSW, lSE))), lMax = max(lM, max(max(lNW, lNE), max(lSW, lSE)));
+        if (uAA > .5 && lMax - lMin > max(.035, lMax * .16)) {
+          vec2 dir = vec2(-((lNW + lNE) - (lSW + lSE)), (lNW + lSW) - (lNE + lSE));
+          float rd = max((lNW + lNE + lSW + lSE) * .03125, .0078125), rc = 1. / (min(abs(dir.x), abs(dir.y)) + rd);
+          dir = clamp(dir * rc, -6., 6.) * uPxF;
+          vec3 a = .5 * (texture2D(tS, vUv - dir * .16667).rgb + texture2D(tS, vUv + dir * .16667).rgb);
+          vec3 b = a * .5 + .25 * (texture2D(tS, vUv - dir * .5).rgb + texture2D(tS, vUv + dir * .5).rgb);
+          float lB = lumT(b); c = lB < lMin || lB > lMax ? a : b;
+        } else if (uSharp > .001) {
+          vec3 mn = min(c, min(min(nw, ne), min(sw, se))), mx = max(c, max(max(nw, ne), max(sw, se)));
+          c = clamp(c + (c - (nw + ne + sw + se) * .25) * uSharp, mn, mx);   // без ореолов: не выходим за соседей
+        }
+      }
       vec3 b = texture2D(tB1, vUv).rgb * .55 + texture2D(tB2, vUv).rgb * .45 + texture2D(tB3, vUv).rgb * .4 * uB3;
       c += b * uBloom;
       { vec2 rq = (vUv - uSun) * vec2(uAsp, 1.) / min(uAsp, 1.);   // вдали от солнца лучи слабее — дома и лес не в дымке
@@ -23303,9 +23483,10 @@ function postInit(r) {
       #include <colorspace_fragment>
       /* чуть сочнее и контрастнее, как в шейдерах из ролика: небо глубже, тени плотнее */
       { vec3 o = gl_FragColor.rgb; float l = dot(o, vec3(.2126, .7152, .0722));
-        o = mix(vec3(l), o, 1.12); o = clamp((o - .5) * 1.07 + .5, 0., 1.); gl_FragColor.rgb = o; }
+        o = mix(vec3(l), o, 1.17); o = clamp((o - .5) * 1.1 + .5, 0., 1.); gl_FragColor.rgb = o; }   // q1 07.12: было 1.12 / 1.07 — после AgX картинка серела
     }`, { tS: T(), tB1: T(), tB2: T(), tB3: T(), tR: T(), uSun: { value: new THREE.Vector2(-9, -9) }, uAsp: { value: 1 }, uBloom: { value: .22 },
-    uRay: { value: 0 }, uFlare: { value: 0 }, uSunC: { value: new THREE.Color(1, .9, .75) }, uB3: { value: 1 }, uShade: { value: 0 } }, true);
+    uRay: { value: 0 }, uFlare: { value: 0 }, uSunC: { value: new THREE.Color(1, .9, .75) }, uB3: { value: 1 }, uShade: { value: 0 },
+    uPxF: { value: new THREE.Vector2() }, uAA: { value: 0 }, uSharp: { value: 0 } }, true);
 }
 function ppRT(w, h, samples, depth) {
   return new THREE.WebGLRenderTarget(Math.max(1, w), Math.max(1, h), { type: THREE.HalfFloatType, depthBuffer: !!depth, samples: samples || 0,
@@ -23371,6 +23552,9 @@ function postRender(r, scene, cam) {
   F.uFlare.value = sunK > .01 ? sunK * on : 0;
   F.uSunC.value.copy(sc).multiplyScalar(1 / Math.max(.3, sc.r * .3 + sc.g * .55 + sc.b * .15));
   F.uBloom.value = .16;
+  F.uPxF.value.set(1 / PP.w, 1 / PP.h);   // q1 07.12: сглаживание краёв — только без сглаживания кадра; резкость — телефону чуть больше (картинка растянута)
+  F.uAA.value = PP.aa != null ? PP.aa : PP.main.samples ? 0 : 1;
+  F.uSharp.value = PP.sharp != null ? PP.sharp : IS_TOUCH ? .4 : .22;
   ppPass(M.fin, null);
 }
 
