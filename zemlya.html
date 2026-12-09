@@ -14,8 +14,8 @@
 <meta name="format-detection" content="telephone=no,date=no,address=no">
 <link rel="icon" href="assets/ic192.webp" type="image/webp">
 <link rel="modulepreload" href="assets/mir/three.module.min.js">
-<link rel="preload" href="assets/zemlya/map.bin?v=20261209-0251" as="fetch" crossorigin>
-<!-- «Большая земля» — отдельный мир из кубиков сайта «Мой космос». Сборка 20261209-0251.
+<link rel="preload" href="assets/zemlya/map.bin?v=20261209-1037" as="fetch" crossorigin>
+<!-- «Большая земля» — отдельный мир из кубиков сайта «Мой космос». Сборка 20261209-1037.
      Мир построен генератором zemlya_gen.py так же, как в ролике: зерно → материк → плиты и хребты → вода моет горы →
      реки, озёра, водопады → пояса климата → деревни. Вход — тот же ключ, что на основной странице. -->
 <script>try{if(!localStorage.getItem("doch.k"))location.replace("./")}catch(e){location.replace("./")}</script>
@@ -260,7 +260,7 @@ const BI = { OCEAN: 0, BEACH: 1, SNOW: 2, TAIGA: 3, FOREST: 4, AUTUMN: 5, CHERRY
 
 async function loadMap() {
   loadStage("Читаю зерно мира…", .04);
-  const r = await fetch("assets/zemlya/map.bin?v=20261209-0251");
+  const r = await fetch("assets/zemlya/map.bin?v=20261209-1037");
   if (!r.ok) throw new Error("карта мира не загрузилась (" + r.status + ")");
   const buf = await r.arrayBuffer();
   loadStage("Рисую карту…", .12);
@@ -1215,7 +1215,16 @@ function zMat(kind) {
         float a = gN(p * .21), b = gN(p * 1.1 + 7.3), c = gN(p * 4.3 + 3.1), d = gN(p * 19. + 11.7) * .6 + gN(p * 41. + 5.) * .4;
         vec3 g = gk < 1.5 ? mix(vec3(.088, .29, .034), vec3(.22, .34, .055), smoothstep(.4, .85, a) * .75)
                : gk < 2.5 ? mix(vec3(.36, .3, .1), vec3(.46, .38, .15), a) : mix(vec3(.16, .13, .05), vec3(.08, .16, .04), a);
-        g = mix(g, g * vec3(.55, .62, .58), smoothstep(.55, .92, b) * .5 * mf);
+        /* r2 09.12 (фото 191745 «тёмно-зелёные штампы-кляксы»): тёмные пятна были одного размера и формы (один шум ~1 м) —
+           теперь три размера (0,3–6 м), изогнутые (сдвиг по шуму), где гуще, где реже; край мягкий */
+        { vec2 pb = p + (vec2(gN(p * .13 + 3.1), gN(p * .13 + 8.7)) - .5) * 6.;
+          float bb = gN(pb * .19 + 1.3) * .45 + gN(pb * 1.1 + 7.3) * .35 + gN(pb * 3.7 + 2.9) * .2, th = .58 + (gN(p * .05 + 6.1) - .5) * .2;
+          g = mix(g, g * vec3(.6, .68, .6), smoothstep(th, th + .2, bb) * .45 * mf);
+          if (gk > 2.5) {   // подзол (лесная подстилка материка): сухие светлые и сырые тёмные места, мох и травка пятнами разного размера
+            float f2 = gN(pb * .55 + 2.), f3 = gN(pb * 1.7 + 5.);
+            g = mix(g, g * vec3(1.3, 1.15, .9), smoothstep(.55, .85, a * .5 + f2 * .5) * .45);
+            g *= 1. - smoothstep(.62, .85, f2 * .5 + f3 * .5) * .28;
+            g = mix(g, vec3(.05, .1, .028) * (.8 + .4 * f3), smoothstep(.6, .78, gN(pb * .3 + 11.) * .55 + gN(pb * 1.2 + 4.) * .3 + f3 * .15) * .7); } }
         g *= .86 + c * .26 * mf;
         g *= mix(1., .72 + d * .56, hf);
         if (gk < 1.5 && vWP.x > uJpBB.x && vWP.z > uJpBB.y && vWP.x < uJpBB.z && vWP.z < uJpBB.w) {   // jp-flora 06.12: остров — земля под травой мшистая, холоднее
@@ -1620,6 +1629,10 @@ function waterMat(ocean, kind) {
         float ground = texture(uHTex, (vWP.xz + .5) / uSize).r;
         float lvl = ${kind === 0 ? "vLvl" : "uSeaL - .12"};               // уровень спокойной воды
         float depth = vWP.y - ground, depth0 = max(lvl - ground, 0.);
+        /* r2 09.12 (фото 191736 «море сверху — лесенка из квадратов на границе глубины»): дно моря — ступени по 1 м по клеткам,
+           и цвет толщи (бирюза → синева) менялся ступенькой по их краю. Глубина для цвета — по гладкому дну (среднее по клеткам 4 м,
+           размыто ~8 м, uSeaF.w); у самой кромки (мельче ~1,5 м) — по настоящему дну; кромка, пена и прозрачность берега — как были */
+        if (uOcean > .5) depth0 = mix(depth0, max(lvl - texture(uSeaF, clamp(vWP.xz, vec2(0.), vec2(uSize)) / uSize).w, 0.), smoothstep(.3, 1.6, depth0));
         if (uOcean > .5 && depth < -.35) discard;   // берег гладкий: гладь под землёй прячет сама земля
         vec3 v = normalize(cameraPosition - vWP);
         float dist = length(cameraPosition - vWP);
@@ -1683,7 +1696,7 @@ function waterMat(ocean, kind) {
         S += vec3(.03, .3, .26) * sss * uSunCol + vec3(.008, .05, .05) * clamp(crest * 3., 0., 1.) * uAmb;
         float wb = 0.; vec3 bc = vec3(0.);
         #if WQ >= 1
-        if (depth0 < 12. && vFall < .5 && dist < WQ_BD) {   // дно, преломлённое волной (видно сквозь воду), и блики на нём; вдали не видно — не считаем
+        if (depth0 < (uOcean > .5 ? 22. : 12.) && vFall < .5 && dist < WQ_BD) {   /* r2 09.12: в море — глубже (см. wb) */   // дно, преломлённое волной (видно сквозь воду), и блики на нём; вдали не видно — не считаем
           vec3 rd = refract(-v, n, .75);
           vec2 pb = vWP.xz + rd.xz * depth0 / max(-rd.y, .3);
           float sd = zN(pb * .7) * .5 + zN(pb * 2.6) * .3 + zN(pb * 9.) * .2;
@@ -1691,9 +1704,12 @@ function waterMat(ocean, kind) {
           // 07.12 (p2, фото 043328): у вулкана острова дно — чёрный песок (было светлое — у кромки светлые треугольники на чёрном пляже)
           if (uOcean > .5 && pb.x > uJzB.x && pb.y > uJzB.y && pb.x < uJzB.z && pb.y < uJzB.w)
             bc = mix(bc, vec3(.05, .047, .044) * (.75 + .5 * sd), 1. - smoothstep(uJzF.w - 24., uJzF.w + 24., pb.y));
+          /* r2 09.12 (фото 191736): дно моря — кубики (под водой гладкой земли нет): песок и галька клетками по 1 м и ступени по 1 м
+             просвечивали сквозь воду «лесенкой». Глубже ~1,5 м видно своё дно (гладкое, пятна гальки и камня по шуму), кубики — нет (wb ниже) */
+          if (uOcean > .5) bc = mix(bc, vec3(.12, .118, .1) * (.75 + .5 * sd), smoothstep(.5, .7, zN(pb * .07 + 5.3) * .7 + zN(pb * .23 + 1.7) * .3) * smoothstep(1.5, 4., depth0) * .75);
           float ca = caust(pb, uTime * .7) * sunUp * (1. - uCov * .75) * (1. - smoothstep(1., 9., depth0));
           bc *= uAmb * .5 + uSunCol * max(uSunDir.y, 0.) * (.28 + ca * .6);
-          wb = (uOcean > .5 ? smoothstep(.2, 1.3, depth0) * .6 : smoothstep(.03, .7, depth0) * .85) * (1. - smoothstep(6., 12., depth0));   // река и озеро — вода плотнее, дно видно только у самой кромки
+          wb = (uOcean > .5 ? smoothstep(.2, 1.3, depth0) * mix(.6, 1., smoothstep(1.3, 3.5, depth0)) * (1. - smoothstep(WQ_BD * .6, WQ_BD, dist)) : smoothstep(.03, .7, depth0) * .85) * (1. - (uOcean > .5 ? smoothstep(10., 22., depth0) : smoothstep(6., 12., depth0)));   // r2 09.12: глубже — своё дно (в море — до ~20 м: за 6 м кубики дна снова просвечивали ступенями)   // река и озеро — вода плотнее, дно видно только у самой кромки
         }
         #endif
         float Tg = T.g;
@@ -1940,8 +1956,10 @@ function seaFieldInit() {
   const S = MAP.size, c = SEAF.c, n = Math.ceil(S / c), H = MAP.H, W = MAP.W, sea = MAP.sea, N2 = n * n;
   const h16 = THREE.DataUtils.toHalfFloat, f16 = THREE.DataUtils.fromHalfFloat, q16 = (x) => f16(h16(x));
   // 1) море по клеткам 4×4: доля морской воды
-  const fr = new Float32Array(N2);
-  for (let z = 0; z < S; z++) for (let x = 0; x < S; x++) { const i = z * S + x; if (W[i] > H[i] && W[i] <= sea) fr[(z / c | 0) * n + (x / c | 0)] += 1 / (c * c); }
+  const fr = new Float32Array(N2), bd = new Float32Array(N2), bn = new Float32Array(N2);   // r2 09.12: bd — гладкое дно моря (на суше — уровень моря)
+  for (let z = 0; z < S; z++) for (let x = 0; x < S; x++) { const i = z * S + x, k = (z / c | 0) * n + (x / c | 0), sw = W[i] > H[i] && W[i] <= sea; if (sw) fr[k] += 1 / (c * c); bd[k] += sw ? H[i] : sea; bn[k]++; }
+  for (let i = 0; i < N2; i++) bd[i] = bn[i] ? bd[i] / bn[i] : sea;
+  blurN(bd, n, 2, 2);                                        // ступени дна по 1 м — плавным склоном (для цвета воды в шейдере, uSeaF.w)
   const isSea = new Uint8Array(N2), isLand = new Uint8Array(N2);
   for (let i = 0; i < N2; i++) { isSea[i] = fr[i] >= .5 ? 1 : 0; isLand[i] = 1 - isSea[i]; }
   const dL = edt2(isLand, n), dS = edt2(isSea, n);
@@ -1957,7 +1975,7 @@ function seaFieldInit() {
   const d1 = new Uint16Array(N2 * 4);
   for (let i = 0; i < N2; i++) {
     phi[i] = q16(phi[i]); gx[i] = q16(gx[i]); gz[i] = q16(gz[i]);
-    d1[i * 4] = h16(phi[i]); d1[i * 4 + 1] = h16(gx[i]); d1[i * 4 + 2] = h16(gz[i]); d1[i * 4 + 3] = h16(1);
+    d1[i * 4] = h16(phi[i]); d1[i * 4 + 1] = h16(gx[i]); d1[i * 4 + 2] = h16(gz[i]); d1[i * 4 + 3] = h16(bd[i]);
   }
   Object.assign(SEAF, { n, phi, gx, gz });
   // 2) реки: путь по воде до устья (поиск в ширину от моря, у озёр без стока — от самой низкой точки); течение — к меньшему пути
@@ -2244,8 +2262,8 @@ function zgSoftAt(E, ox, oz) {
   if (E.s1 === E.s2) return E.s1;
   const fx = ox - E.X, fz = oz - E.Z;
   const w = fx >= fz ? E.a + (E.b - E.a) * fx + (E.c - E.b) * fz : E.a + (E.c - E.d) * fx + (E.d - E.a) * fz;
-  const nb = jzGN(ox * .8 + 1.7, oz * .8 + 1.7) * .5 + jzGN(ox * 2.9 + 5.3, oz * 2.9 + 5.3) * .3 + jzGN(ox * 9.7 + 2.1, oz * 9.7 + 2.1) * .2;
-  return (w + (E.l2 > E.lay ? 1 : -1) * (nb - .5) * .8 > .5) ? E.s2 : E.s1;
+  const nb = jzGN(ox * .23 + 4.4, oz * .23 + 4.4) * .3 + jzGN(ox * .8 + 1.7, oz * .8 + 1.7) * .35 + jzGN(ox * 2.9 + 5.3, oz * 2.9 + 5.3) * .2 + jzGN(ox * 9.7 + 2.1, oz * 9.7 + 2.1) * .15;   // r2 09.12: как jzBw (47v)
+  return (w + (E.l2 > E.lay ? 1 : -1) * (nb - .5) * 1.05 > .5) ? E.s2 : E.s1;
 }
 
 /* ══════ 26c_kaktus.js ══════ */
@@ -5171,17 +5189,17 @@ const JZ_MIX = [
 /* мелочь у ног по смесям: [вид, штук на м², цвета, ×размер, сплющенность] */
 const JZ_OBJ = {
   kurozuna: [["karuishi", .035, "d9d5c9 cbc5b7 b5ad9d e3dfd3"], ["ishi", .05, "2a2826 3b3836 4b4541 1f1f21 55504a"], ["ryuboku", .005, "c1b9a9 a9a191 8f877b"], ["kaiso", .016, "2b2b17 3b3519 23271b"], ["kai", .005, "d9d1c1 c9b9a1 e8e0d0"]],
-  sunabashiri: [["scoria", .05, "2b2523 3b2f29 8b3b25 5b3325"], ["yogan", .015, "2f2b29 3b3531 4b3b31"], ["karuishi", .015, "c9c1a9 b5a989"]],
-  kako: [["scoria", .04, "8b3b25 6b2f1f 9b4b2b 2b2523"], ["yogan", .02, "c9b13b 8b7b3b 5b4b3b 6b6b5b"]],
-  yogan: [["yogan", .1, "2b2725 3b3331 1f1d1b 4b3b33"], ["scoria", .04, "3b2f29 8b3b25"], ["kokeishi", .012, "ffffff e9f1e1"]],
-  kazangan: [["yogan", .035, "3b3531 4b4541 2b2725"], ["scoria", .02, "8b3b25 3b2f29"]],
+  sunabashiri: [["scoria", .05, "3d3532 4a3d36 8b3b25 5b3325"], ["yogan", .015, "4a4440 55504a 5b4b41"], ["karuishi", .015, "c9c1a9 b5a989"]],
+  kako: [["scoria", .04, "8b3b25 6b2f1f 9b4b2b 2b2523"], ["yogan", .02, "c9b13b 8b7b3b 5b4b3b 6b6b5b"]],   // r2 09.12: глыбы лавы и шлак — светлее (были почти чёрные «дыры» без света), фактура — в шейдере jzObjInit
+  yogan: [["yogan", .1, "4a4440 57504a 3f3a37 5e5048"], ["scoria", .04, "4a3d36 8b3b25"], ["kokeishi", .012, "ffffff e9f1e1"]],
+  kazangan: [["yogan", .035, "55504a 5f5852 4a4440"], ["scoria", .02, "8b3b25 4a3d36"]],
   sakuragai: [["kai", .05, "e9e1d1 d9c9b1 f3c3c9 c9a991 b9a181 f1d9d9"], ["sazae", .01, "8b7b5b 6b6b4b 9b8b6b"], ["ishi", .025, "6b675f 8b857b 4b4741 a59f93"], ["ryuboku", .007, "c9c1b1 b1a999 9b9385"], ["kaiso", .018, "3b3519 2b2b17 4b4b23"], ["karuishi", .008, "d9d5c9 c3bba9"]],
   hoshizuna: [["sango", .05, "f1ede5 e9e1d5 f9f5ef d9cfc1"], ["kai", .03, "f1e9d9 e1d1b1 f9f1e1 d9b9a1"], ["ishi", .008, "c9c1b1 d9d1c1"]],
   sakyu: [["kai", .004, "e9e1d1 d9c9b1"], ["ryuboku", .003, "c9c1b1 b1a999"], ["karuishi", .003, "d9d5c9"]],
   goishi: [["ishi", .45, "1c1c1e 26262a 33302e 2b2b2d 3b3b3f 4b4b4f 1f2321 2f3b33 5b6b5b", .55, .42], ["kai", .006, "d9d1c1"], ["kaiso", .014, "2b2b17 3b3519"]],
   iwa_kaigan: [["ishi", .04, "4b4741 5b5751 3b3935"], ["kai", .006, "c9c5b9 2b2b3f"], ["kaiso", .01, "2b2b17"]],
   yama_iwa: [["ishi", .035, "7b776f 6b675f 8b877f"], ["kokeishi", .01, "ffffff"]],
-  aokigahara: [["kokeishi", .07, "ffffff f1f9e9 e1e9d9"], ["eda", .02, "5b4531 4b3b29 6b5b41"], ["yogan", .012, "2b2725 3b3331"]],
+  aokigahara: [["kokeishi", .07, "ffffff f1f9e9 e1e9d9"], ["eda", .02, "5b4531 4b3b29 6b5b41"], ["yogan", .012, "4a4440 57504a"]],
   sugi_rin: [["kasa", .045, "6b4b2b 5b3f25 7b5533"], ["eda", .04, "5b4531 4b3b29 6b5b41"]],
   masado: [["ishi", .015, "c5bdb1 a59b8b d9d1c5", .6]],
   yamamichi: [["ishi", .035, "6f6b65 8b857b 5b5149"], ["eda", .015, "5b4531 4b3b29"]],
@@ -5553,7 +5571,7 @@ function jzGlsl() {
     return normalize(vec3(h0 - hx, 1., h0 - hz)); }
   float zgSteep(vec3 N){ vec2 p = vWP.xz; return abs(N.y) + (gN(p * .9 + vWP.y * .6) - .5) * .14 + (gN(p * 3.1 - vWP.y * 1.3) - .5) * .06; }
   float jzBw(){ vec2 p = vWP.xz; float dq = length(vWP - cameraPosition), fq = smoothstep(12., 45., dq), w = mix(.07, .45, smoothstep(18., 90., dq));   /* 07.12 (p2, волна 2, a_vostok «пятна земли как вырезанные»): издали край мягче, мелкий шум гаснет */
-    float nb = gN(p * .8 + 1.7) * .5 + gN(p * 2.9 + 5.3) * .3 + mix(gN(p * 9.7 + 2.1), .5, fq) * .2; return smoothstep(.5 - w, .5 + w, (vBl.y - 2.) / 252. + (floor(vBl.x + .5) > floor(vL + .5) ? 1. : -1.) * (nb - .5) * mix(.8, .5, fq)); }   // знак шума — по порядку видов: обе клетки края видят одну и ту же кромку (раньше на ребре клетки они расходились — ступенька)
+    float nb = gN(p * .23 + 4.4) * .3 + gN(p * .8 + 1.7) * .35 + gN(p * 2.9 + 5.3) * .2 + mix(gN(p * 9.7 + 2.1), .5, fq) * .15; return smoothstep(.5 - w, .5 + w, (vBl.y - 2.) / 252. + (floor(vBl.x + .5) > floor(vL + .5) ? 1. : -1.) * (nb - .5) * mix(1.05, .6, fq)); }   // r2 09.12 (фото 191745 «прямые края»): + крупный изгиб ~4 м — край не идёт прямой по клеткам (тот же расчёт — 26b zgSoftAt)   // знак шума — по порядку видов: обе клетки края видят одну и ту же кромку (раньше на ребре клетки они расходились — ступенька)
   bool jzGround(float Lg, vec3 base, bool flat0, out vec3 oc) {
     oc = base; int slot = jzN; jzN++;
     if (uJzOn < .5) return false;
@@ -5573,7 +5591,8 @@ function jzGlsl() {
     int m2; float t2;
     int m = jzMix(k, p, phi, nz, m2, t2);
     /* 07.12 (p2, волна 2, j_pliazh «сосульки на тёмной скале»): пятна соседней смеси — по x, z и высоте; по одним x, z на стене шли вертикальными зубьями */
-    if (m2 >= 0 && t2 > .004) { vec2 pd = p + vWP.y * vec2(.71, -.63) * (1. - smoothstep(.5, .8, min(fn.y, abs(fq.y)))); float d = smoothstep(.18, .82, gN(pd * 3.1 + 9.1) * .62 + gN(pd * 13.7 + 2.9) * .38); if (t2 > d) m = m2; }
+    float tw = 0.;   // r2 09.12: доля цвета соседней земли на тропе (см. ниже)
+    if (m2 >= 0 && t2 > .004) { vec2 pd = p + vWP.y * vec2(.71, -.63) * (1. - smoothstep(.5, .8, min(fn.y, abs(fq.y)))); if ((m == JZ_MASADO || m == JZ_YAMAMICHI) && (m2 == JZ_MASADO || m2 == JZ_YAMAMICHI)) {   /* r2 09.12 (тропа «камуфляжем»: пятна с рваными краями-ступеньками): на тропе вид земли не переключаем, а плавно тянем цвет к соседнему — пятна мельче, края мягкие, контраст спокойнее */ vec2 pt = pd + (vec2(gN(pd * .9 + 1.3), gN(pd * .9 + 6.1)) - .5) * .7; float ds = smoothstep(.2, .8, gN(pt * 5.3 + 9.1) * .65 + gN(pt * 12.7 + 2.9) * .35); tw = smoothstep(ds - .15, ds + .15, t2) * .45; } else { float d = smoothstep(.18, .82, gN(pd * 3.1 + 9.1) * .62 + gN(pd * 13.7 + 2.9) * .38); if (t2 > d) m = m2; } }
     vec4 A = jzD(m, 0), P = jzD(m, 1), MM = jzD(m, 2);
     // рисунок сверху на пологом, сбоку на крутом; граница проекций — пятнами, а не по ребру треугольника
     float pn = gN(vWP.xz * 2.3 + vWP.y * 1.7) - .5;
@@ -5590,6 +5609,16 @@ function jzGlsl() {
     float n1 = gN(pw * .09 + float(m) * 1.7), n2 = gN(pw * .41 + 4.1);
     c *= .89 + n1 * .22;
     c *= max(vec3(.25), 1. + (MM.rgb / max(A.rgb, vec3(.003)) - 1.) * (n2 - .5) * 2. * MM.a);
+    if (tw > .002) c = mix(c, c * jzD(m2, 0).rgb / max(A.rgb, vec3(.003)), tw);   // r2 09.12: тропа — цвет соседней земли пятнами без резкого края
+    /* r2 09.12 (фото 191745 «рыжее пятно земли одной заливкой»): подстилка криптомерий и лесная тропа — сухая светлая хвоя пятнами,
+       сырые тёмные места, мох и травка пятнами разного размера и формы (изогнутые, 0,3–5 м), а не ровный рыжий цвет */
+    if (m == JZ_SUGI_RIN || m == JZ_YAMAMICHI || m == JZ_KUROBOKU) {
+      vec2 pq = pw + (vec2(gN(pw * .17 + 3.), gN(pw * .17 + 8.)) - .5) * 5.;
+      float f1 = gN(pq * .21), f2 = gN(pq * .63 + 2.), f3 = gN(pq * 1.9 + 5.);
+      c = mix(c, c * vec3(1.28, 1.12, .9), smoothstep(.55, .85, f1 * .6 + f2 * .4) * (m == JZ_YAMAMICHI ? .2 : .45));   // r2 09.12: на тропе спокойнее
+      c *= 1. - smoothstep(.6, .85, f2 * .5 + f3 * .5) * (m == JZ_YAMAMICHI ? .12 : .3);
+      float ms = smoothstep(.6, .78, gN(pq * .27 + 11.) * .55 + gN(pq * 1.1 + 4.) * .3 + f3 * .15) * (m == JZ_YAMAMICHI ? .15 : .8) * (.55 + .45 * fn.y);
+      c = mix(c, vec3(.045, .085, .022) * (.75 + .5 * f3), ms); }
     float Lh = vWP.y - (uJzSeaL - .12), wet = 0., sheen = 0., hx = 0., gb = 0.;
     bool beach = m == JZ_KUROZUNA || m == JZ_SAKURAGAI || m == JZ_HOSHIZUNA || m == JZ_SAKYU;
     if (beach && phi > -30.) {
@@ -5803,9 +5832,23 @@ function jzObjInit(scene) {
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, U);
-    sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\n varying vec3 vJzWP;")
-      .replace("#include <project_vertex>", "#include <project_vertex>\n vJzWP = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;");
-    sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\n varying vec3 vJzWP;" + FOG_GLSL)
+    sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\n varying vec3 vJzWP; varying vec3 vJzN;")
+      .replace("#include <project_vertex>", "#include <project_vertex>\n vJzWP = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz; vJzN = mat3(modelMatrix) * mat3(instanceMatrix) * objectNormal;");
+    /* r2 09.12 (фото 191740 «камень сверху — сплошное чёрное пятно без света и фактуры»): это глыба лавы (yogan) в мшистом лесу
+       у вулкана — цвет был почти чёрный (~0,02), свет на гранях не читался. Палитры стали светлее, а здесь — фактура по миру:
+       зерно, у тёмного камня (лава, шлак, чёрная галька) — поры и пятна; в поясе леса у вулкана — мох сверху */
+    sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\n varying vec3 vJzWP; varying vec3 vJzN; uniform vec4 uJzF;" + FOG_GLSL +
+        "\n float jzkH(vec3 p){ return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }" +
+        "\n float jzkN(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);" +
+        " return mix(mix(mix(jzkH(i), jzkH(i + vec3(1,0,0)), f.x), mix(jzkH(i + vec3(0,1,0)), jzkH(i + vec3(1,1,0)), f.x), f.y)," +
+        " mix(mix(jzkH(i + vec3(0,0,1)), jzkH(i + vec3(1,0,1)), f.x), mix(jzkH(i + vec3(0,1,1)), jzkH(i + vec3(1,1,1)), f.x), f.y), f.z); }")
+      .replace("#include <color_fragment>", "#include <color_fragment>\n { float jl = dot(diffuseColor.rgb, vec3(.3, .55, .15)), st = 1. - smoothstep(.07, .16, jl);" +
+        " vec3 q = vJzWP * 7.; float n = jzkN(q) * .5 + jzkN(q * 2.7 + 3.1) * .3 + jzkN(q * 7.3 + 7.7) * .2;" +
+        " diffuseColor.rgb *= mix(.9 + .2 * n, .7 + .6 * n, st);" +
+        " diffuseColor.rgb *= 1. - smoothstep(.6, .76, jzkN(vJzWP * 14. + 5.)) * st * .45;" +
+        " float tF = length(vJzWP.xz - uJzF.xy) / uJzF.z, mo = st * smoothstep(.55, .72, tF) * (1. - smoothstep(1.05, 1.25, tF))" +
+        " * smoothstep(.3, .75, normalize(vJzN).y + (jzkN(vJzWP * 3.3) - .5) * .8);" +
+        " diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.05, .085, .025) * (.8 + .4 * n), mo * .8); }")
       .replace("#include <tonemapping_fragment>", "gl_FragColor.rgb = zSat(zFog(gl_FragColor.rgb, vJzWP));\n #include <tonemapping_fragment>").replace("#include <fog_fragment>", "");
   };
   mat.customProgramCacheKey = () => "jz-meloch";
@@ -6015,15 +6058,22 @@ function jpdPair(n, seed, draw) {
   const c = jpdCanvas(n, (g) => draw(g, n, h, jpdRnd(seed)));
   return { c, hc };
 }
+function* jpdPairG(n, seed, draw) {   // r1 09.12: то же, что jpdPair, но рисунок — генератор: рисуется по частям между кадрами
+  const hc = document.createElement("canvas"); hc.width = hc.height = n; const h = hc.getContext("2d", { willReadFrequently: true });
+  h.fillStyle = "#808080"; h.fillRect(0, 0, n, n);
+  const c = document.createElement("canvas"); c.width = c.height = n;
+  yield* draw(c.getContext("2d"), n, h, jpdRnd(seed));
+  return { c, hc };
+}
 const jpdHex = (r, g, b) => "rgb(" + (r | 0) + "," + (g | 0) + "," + (b | 0) + ")";
 
-function jpdMaterials() {
+function* jpdMaterialsGen() {   // r1 09.12: по рисунку за шаг (между ними yield) — на подходе к острову без рывка
   if (JPD.mats) return JPD.mats;
   const M = {};
   const std = (o) => { const m = new THREE.MeshStandardMaterial(Object.assign({ roughness: .8, metalness: 0 }, o)); jpdFog(m); return m; };
   /* черепица кавара: ряды круглых (маругавара) и плоских, торец ряда — тень; 4 колонки × 4 ряда на 1,2 м */
-  const kaw = (base, seed) => {
-    const P = jpdPair(256, seed, (g, n, h, r) => {
+  const kaw = function* (base, seed) {   // r1 09.12: генератор — по плитке черепицы за шаг (на подходе к острову без рывка)
+    const P = yield* jpdPairG(256, seed, function* (g, n, h, r) {
       const cw = n / 4, rh = n / 4;
       for (let row = 0; row < 4; row++) for (let col = 0; col < 4; col++) {
         const v = .82 + r() * .3, x0 = col * cw, y0 = row * rh;
@@ -6036,12 +6086,13 @@ function jpdMaterials() {
             const hv = (hh * (.75 + .25 * w) - (w > .92 ? .25 : 0)) * 255; h.fillStyle = jpdHex(hv, hv, hv); h.fillRect(x0 + x, y0 + y, 1, 1);
           }
         }
+        yield;
       }
       for (let i = 0; i < 900; i++) { g.fillStyle = "rgba(255,255,255," + (r() * .05) + ")"; g.fillRect(r() * n, r() * n, 1 + r() * 2, 1); }   // блеск глазури
     });
     return { map: jpdTex(P.c, 1.2), normalMap: jpdTex(jpdNormal(P.hc, 3.5), 1.2, false) };
   };
-  const tg = kaw([88, 93, 104], 11), tt = kaw([70, 72, 80], 12);
+  const tg = yield* kaw([88, 93, 104], 11); yield; const tt = yield* kaw([70, 72, 80], 12); yield;
   M.kawara = std(Object.assign({ roughness: .5, metalness: .12, normalScale: new THREE.Vector2(1, 1) }, tg));
   M.kawaraT = std(Object.assign({ roughness: .46, metalness: .15 }, tt));
   /* солома: старая серо-бурая с золотыми свежими прядями, пучки внахлёст, мох в тени, внизу ровный срез */
@@ -6067,9 +6118,10 @@ function jpdMaterials() {
       for (let i = 0; i < 700; i++) { const v = .6 + r() * .6; g.fillStyle = jpdHex(150 * v, 126 * v, 84 * v); g.beginPath(); g.arc(r() * n, r() * n, .6 + r() * 1.2, 0, 7); g.fill(); } });
     M.kayaEdge = std({ map: jpdTex(E, .25), roughness: 1 });   // срез соломы на карнизе — торцы стеблей
   }
+  yield;
   /* дерево: доски по 18 см, волокна, у краёв темнее; три тона — светлый кедр, тёмный, обожжённый якисуги */
-  const wood = (base, seed, burnt) => {
-    const P = jpdPair(256, seed, (g, n, h, r) => {
+  const wood = function* (base, seed, burnt) {   // r1 09.12: генератор — по доске за шаг
+    const P = yield* jpdPairG(256, seed, function* (g, n, h, r) {
       const bw = n / 5;
       for (let b = 0; b < 5; b++) {
         const v = .85 + r() * .25;
@@ -6080,14 +6132,16 @@ function jpdMaterials() {
           g.fillStyle = jpdHex(base[0] * k, base[1] * k, base[2] * k); g.fillRect(b * bw + x, y, 1, 2);
           const hv = (x < 1 || x > bw - 2 ? 60 : 150 + gr * 600) | 0; h.fillStyle = jpdHex(hv, hv, hv); h.fillRect(b * bw + x, y, 1, 2);
         }
+        yield;
       }
     });
     return { map: jpdTex(P.c, .9), normalMap: jpdTex(jpdNormal(P.hc, burnt ? 3 : 1.6), .9, false) };
   };
-  M.wood = std(Object.assign({ roughness: .78 }, wood([128, 92, 60], 31)));
-  M.woodD = std(Object.assign({ roughness: .8 }, wood([62, 44, 32], 32)));
-  M.yaki = std(Object.assign({ roughness: .9 }, wood([34, 31, 30], 33, true)));
-  M.hinoki = std(Object.assign({ roughness: .7 }, wood([176, 140, 98], 34)));
+  M.wood = std(Object.assign({ roughness: .78 }, yield* wood([128, 92, 60], 31))); yield;
+  M.woodD = std(Object.assign({ roughness: .8 }, yield* wood([62, 44, 32], 32))); yield;
+  M.yaki = std(Object.assign({ roughness: .9 }, yield* wood([34, 31, 30], 33, true))); yield;
+  M.hinoki = std(Object.assign({ roughness: .7 }, yield* wood([176, 140, 98], 34))); yield;
+  yield;
   /* лак сю (киноварь) с потёртостями и тёмный низ */
   {
     const c = jpdCanvas(128, (g, n) => { const r = jpdRnd(41); g.fillStyle = "#b8361f"; g.fillRect(0, 0, n, n);
@@ -6098,6 +6152,7 @@ function jpdMaterials() {
   M.gold = std({ color: 0xc9a24a, roughness: .3, metalness: .85 });
   M.bronze = std({ color: 0x4f6b58, roughness: .5, metalness: .6 });
   M.copper = std({ color: 0x5f9a86, roughness: .55, metalness: .25 });
+  yield;
   /* 07.12: бронза сорина в патине — голубовато-зелёная ярь с потёками, в углублениях тёмная бронза */
   {
     const c = jpdCanvas(128, (g, n) => { const r = jpdRnd(91); g.fillStyle = "#6f9f8e"; g.fillRect(0, 0, n, n);
@@ -6105,6 +6160,7 @@ function jpdMaterials() {
       for (let i = 0; i < 500; i++) { g.fillStyle = "rgba(40,52,40," + r() * .15 + ")"; g.fillRect(r() * n, r() * n, 2, 2); } });
     M.sorin = std({ map: jpdTex(c, 1), roughness: .62, metalness: .12 });
   }
+  yield;
   /* штукатурка: белая сикkуи и глиняная цутикабэ */
   {
     const c = jpdCanvas(128, (g, n) => { const r = jpdRnd(51); g.fillStyle = "#ece8de"; g.fillRect(0, 0, n, n);
@@ -6114,6 +6170,7 @@ function jpdMaterials() {
       for (let i = 0; i < 2600; i++) { const v = r(); g.fillStyle = v < .7 ? "rgba(90,66,40," + r() * .12 + ")" : "rgba(214,190,130,.5)"; g.fillRect(r() * n, r() * n, v < .7 ? 3 : 4, v < .7 ? 3 : 1); } });
     M.tsuchi = std({ map: jpdTex(c2, 1.4), roughness: .96 });
   }
+  yield;
   /* сёдзи: рамка и решётка кумико, бумага; ночью светится тёплым */
   {
     const c = jpdCanvas(256, (g, n) => {
@@ -6130,11 +6187,13 @@ function jpdMaterials() {
     M.shoji = std({ map, emissive: 0xffffff, emissiveMap: em, emissiveIntensity: 0, roughness: .9 });
     JPD.glow.push([M.shoji, 1.3]);
   }
+  yield;
   /* решётка косимадо (тёмные рейки) — для окон и ворот */
   {
     const c = jpdCanvas(64, (g, n) => { g.fillStyle = "#1a1410"; g.fillRect(0, 0, n, n); g.fillStyle = "#6b4f36"; for (let k = 0; k < 8; k++) g.fillRect(k * 8 + 1, 0, 4, n); });
     M.koshi = std({ map: jpdTex(c, .35), roughness: .8 });
   }
+  yield;
   /* гранит с вкраплениями и мхом на стыках */
   {
     const P = jpdPair(256, 71, (g, n, h, r) => {
@@ -6148,6 +6207,7 @@ function jpdMaterials() {
   }
   M.tatami = std({ color: 0xc8bc82, roughness: .9 });
   M.dark = std({ color: 0x17120e, roughness: 1 });
+  yield;
   /* норэн — индиговая занавеска с белым знаком */
   {
     const c = jpdCanvas(128, (g, n) => { g.fillStyle = "#1f2f55"; g.fillRect(0, 0, n, n); g.strokeStyle = "#e9e4d8"; g.lineWidth = 7;
@@ -6156,6 +6216,7 @@ function jpdMaterials() {
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
     M.noren = std({ map: t, side: THREE.DoubleSide, roughness: 1 });
   }
+  yield;
   /* бумажный фонарь тётин: красный, с чёрными полосами, светится */
   {
     const c = jpdCanvas(64, (g, n) => { g.fillStyle = "#d8402a"; g.fillRect(0, 0, n, n); g.fillStyle = "rgba(60,10,5,.35)"; for (let k = 0; k < 10; k++) g.fillRect(0, k * n / 10, n, 1.5);
@@ -6171,6 +6232,7 @@ function jpdMaterials() {
   M.net = std({ color: 0x4a4c3e, roughness: 1, transparent: true, opacity: .55, side: THREE.DoubleSide });
   return (JPD.mats = M);
 }
+function jpdMaterials() { if (!JPD.mats) for (const _ of jpdMaterialsGen()); return JPD.mats; }   // r1 09.12: сразу целиком
 /* туман и цвет мира — как у остальных сеток (25_mat zFog) */
 function jpdFog(m) {
   m.onBeforeCompile = (sh) => {
@@ -6486,7 +6548,7 @@ JPD_B.minka = (o, G, C) => {
   else if (st === 2) jpdRoof(G, "irimoya", X, Z + eng / 2, wallTop, ov, { top: "kawara", pitch: .5, p: 1.3, tiles: "kawara", lift: .12, cw: .25, t0: .5, nv: 8 });
   else jpdRoof(G, "kirizuma", X, Z + eng / 2, wallTop, ov, { top: "kawara", pitch: st === 4 ? .42 : .47, p: 1.18, tiles: "kawara", wallTop, gable: st === 1 || st === 4 ? lowK : "plaster", nv: 7 });
   // мелочи: бочка для дождя, у крестьян — поленница, у рыбаков — сети на жердях
-  G.cyl("wood", X + .55, -Z + .6, 0, .75, .32, .32, 10); G.box("black", X + .23, .7, -Z + .28, X + .87, .75, -Z + .92);
+  jpTaru(G, C, X + .55, -Z + .6);   // r4 09.12: бочка тэнсуй-оке — обручи, круглая крышка, ковшик (была чурбаком с чёрным квадратом; 47zg)
   if (st === 3) { for (let k = 0; k < 5; k++) G.cyl("wood", -X - .45, -Z + .4 + k * .26, .05 + (k % 2) * .02, .9, .12, .12, 6); }
   if (st === 4) { G.beam("bamboo", [-X - 1.6, 0, Z + 1.2], [-X - 1.6, 2.1, Z + 1.2], .06, .06); G.beam("bamboo", [-X - 1.6, 0, -Z + .5], [-X - 1.6, 2.1, -Z + .5], .06, .06);
     G.beam("bamboo", [-X - 1.6, 2.05, Z + 1.2], [-X - 1.6, 2.05, -Z + .5], .05, .05);
@@ -6689,8 +6751,7 @@ JPD_B.torii = (o, G, C) => {
   const yN = H - (big ? 3.2 : 1.35);
   G.box("shu", -span / 2 - (big ? 1.4 : .45), yN - (big ? .45 : .15), -(big ? .35 : .1), span / 2 + (big ? 1.4 : .45), yN + (big ? .45 : .15), big ? .35 : .1);
   G.box("shu", -(big ? .4 : .12), yN, -(big ? .3 : .09), big ? .4 : .12, H - .75, big ? .3 : .09);
-  G.box("black", -(big ? 1.0 : .32), yN + (big ? .5 : .2), (big ? .32 : .1), big ? 1.0 : .32, yN + (big ? 2.0 : .7), big ? .4 : .13);
-  G.box("gold", -(big ? .8 : .26), yN + (big ? .65 : .26), (big ? .4 : .13), big ? .8 : .26, yN + (big ? 1.85 : .64), big ? .42 : .14);
+  jpGaku(G, big, yN, H);   // r4 09.12: табличка гаку — рамка, чёрная доска, золотые «星花» (была пустым тёмным квадратом; 47zg)
   // симаги (красная) и касаги (чёрная) с изгибом вверх к концам
   const seg = 14, curve = (x) => Math.pow(Math.abs(x) / (L / 2), 3.2) * (big ? .9 : .3);
   for (let i = 0; i < seg; i++) {
@@ -6886,9 +6947,9 @@ function jpHit(x, y, z) {
 }
 
 /* ── запуск: строим всё сразу (постройки лёгкие), видно ближе 900 м ── */
-function jpDoma(scene) {
+function* jpDomaGen(scene) {   // r1 09.12: по дому за шаг (вдали от острова строится в кадрах на подходе — 89_r1_pozzhe.js)
   const J = MAP.meta.jp; if (!J) return;
-  const M = jpdMaterials();
+  yield* jpdMaterialsGen(); const M = JPD.mats;   // r1 09.12: рисунки тоже по частям
   const root = JPD.root = new THREE.Group(); scene.add(root);
   for (const o of J.s) {
     const f = JPD_B[o.t]; if (!f) continue;
@@ -6902,9 +6963,11 @@ function jpDoma(scene) {
     const G = jpdG(cx, cy, cz, fx, fz), C = jpdC(G, cy);
     try { f(o, G, C); } catch (e) { console.warn("jp дом", o.t, e); continue; }
     const g = G.finish(M); g.userData = { x: cx, z: cz }; root.add(g); JPD.items.push(g);
+    yield;
   }
   JPD.on = true;
 }
+function jpDoma(scene) { for (const _ of jpDomaGen(scene)); }   // r1 09.12: сразу целиком (появилась у острова)
 function jpDomaUpdate() {
   if (!JPD.on) return;
   const glow = U.uGlow ? U.uGlow.value : 0;
@@ -7434,8 +7497,38 @@ const JPFAM = {
     }
     g.restore();
     m.save(); m.lineCap = "round"; m.strokeStyle = "#fff"; m.lineWidth = Math.max(.8, s * .008);
-    for (let i = 0; i < 160; i++) { const a = r() * TAU, k = .9 + r() * .15, x = Math.cos(a) * hw * k, y = cy + Math.sin(a) * s * .44 * k, b = a + (r() - .5) * .8, l = s * P.nl * .7; m.beginPath(); m.moveTo(x, y); m.lineTo(x + Math.cos(b) * l, y + Math.sin(b) * l); m.stroke(); g.strokeStyle = jc(P.c, .9); g.lineWidth = m.lineWidth; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(b) * l, y + Math.sin(b) * l); g.stroke(); }
+    for (let i = 0; i < 160; i++) { const a = r() * TAU, k = (.9 + r() * .15) * (P.fk || 1), x = Math.cos(a) * hw * k, y = cy + Math.sin(a) * s * .44 * k, b = a + (r() - .5) * .8, l = s * P.nl * .7; m.beginPath(); m.moveTo(x, y); m.lineTo(x + Math.cos(b) * l, y + Math.sin(b) * l); m.stroke(); g.strokeStyle = jc(P.c, .9); g.lineWidth = m.lineWidth; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(b) * l, y + Math.sin(b) * l); g.stroke(); }
     m.restore();
+  },
+  /* r5 09.12 (фото 191739 «сад с высоты — бледная россыпь серо-белых пятен, пепел»): облако цветения — карточка средней и дальней
+     детализации сакуры и подложка в глубине кроны вблизи. Плотная шапка из комков, в ней сотни мелких цветков; свет сверху (у карточки
+     «верх» — верх мира), снизу и в глубине — розовая тень; край — бахрома цветков, а не ровный круг. c1 — свет, c0 — тень, cc — серединка */
+  kumo(g, m, P, s, r, v, w) {
+    const hw = s * w * .5, cy = -s * .5, K = [[0, cy, s * .29]], nk = 6 + (v % 3);
+    for (let i = 0; i < nk; i++) {
+      const a = (i + r() * .5) / nk * TAU, sn = Math.sin(a), rl = s * (.15 + r() * .06) * (sn < 0 ? 1.15 : .9);   // верхние комки крупнее — шапка, низ площе
+      K.push([Math.cos(a) * (hw * .9 - rl) * (.7 + r() * .3), cy + sn * (s * .44 - rl) * (.75 + r() * .25), rl]);
+    }
+    K.sort((a, b) => b[1] - a[1]);   // снизу вверх: верхние комки ложатся на нижние, между ними — тень
+    for (const [x, y, rl] of K) {
+      const p = new Path2D(); p.arc(x, y, rl, 0, TAU);
+      const gr = g.createRadialGradient(x - rl * .2, y - rl * .5, rl * .05, x, y, rl * 1.1);
+      gr.addColorStop(0, jc(P.c1)); gr.addColorStop(.5, jc(jmix(P.c0, P.c1, .6))); gr.addColorStop(1, jc(P.c0, .8));
+      jF(g, m, p, gr);
+    }
+    if (P.twd) for (let i = 0; i < 5; i++) { const x = (r() - .5) * hw * 1.1, y = cy + s * (.05 + r() * .25), a = (r() - .5) * 2; g.strokeStyle = jc(P.tw, 1, .5); g.lineWidth = Math.max(.6, s * .012); g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.sin(a) * s * .12, y - Math.cos(a) * s * .08); g.stroke(); }   // тёмные веточки в просветах — глубина
+    let sw = 0; for (const q of K) sw += q[2] * q[2];
+    const nf = P.nf || 150;
+    for (let i = 0; i < nf; i++) {
+      let u = r() * sw, k = 0; while (k < K.length - 1 && u > K[k][2] * K[k][2]) { u -= K[k][2] * K[k][2]; k++; }
+      const [lx, ly, rl] = K[k], a = r() * TAU, d = Math.sqrt(r()) * 1.04, x = lx + Math.cos(a) * rl * d, y = ly + Math.sin(a) * rl * d;
+      const up = clamp((y - (ly - rl)) / (2 * rl), 0, 1), li = clamp(1 - up * .75 - Math.max(0, d - .8) * .3 + (r() - .5) * .2, 0, 1);   // свет — сверху комка
+      const fr = s * (.026 + r() * .018) * (P.fs || 1), col = jmix(P.c0, P.c1, .25 + .75 * li), p = new Path2D(), ro = r() * TAU;
+      for (let q = 0; q < 5; q++) { const b = ro + q * TAU / 5; p.moveTo(x + Math.cos(b) * fr * .55 + fr * .45, y + Math.sin(b) * fr * .55); p.arc(x + Math.cos(b) * fr * .55, y + Math.sin(b) * fr * .55, fr * .45, 0, TAU); }
+      jF(g, m, p, jc(col));
+      if (P.cc && fr > 1.2) { g.fillStyle = jc(P.cc, 1, .7); g.beginPath(); g.arc(x, y, fr * .2, 0, TAU); g.fill(); }
+    }
+    if (P.lf) for (let i = 0; i < 14; i++) { const x = (r() - .5) * hw * 1.3, y = cy + (r() - .3) * s * .6, p = new Path2D(); p.ellipse(x, y, s * .03, s * .016, r() * TAU, 0, TAU); jF(g, m, p, jc(jjit(P.lf, r, .2))); }   // ямадзакура: бронзово-красные молодые листья
   },
   /* стриженый куст (самшит, азалия): плотная россыпь мелких листьев, сверху цветы */
   dense(g, m, P, s, r, v, w) {
@@ -7664,8 +7757,17 @@ const JPLT = [
   ["shirabiso", "Пихта сирабисо: короткая тёмная хвоя, шишки торчком", "flat2", .6, [.22, .28], { nl: .08, c: [32, 66, 46], cone: [70, 60, 120] }],
   ["kamba", "Каменная берёза: двоякопильчатые листья", "spray", .8, [.24, .3], { lf: JLF.kamba, n: [5, 7], la: [.28, .34], ang: [35, 60], tw: [140, 110, 90] }],
   ["haimatsu", "Стланик хаймацу: густые пучки по 5", "needles", .95, [.16, .22], { nb: 5, nf: [20, 26], nl: .26, c: [40, 78, 58], c2: [96, 130, 116], nw: .009, lines: 1 }],
+  // r5 09.12: облака цветения сакуры и подушки хвои сосен — для средней и дальней детализации (вдали отдельные цветки и пучки тают)
+  ["somei_kumo", "Сомэй-ёсино: облако цветения", "kumo", 1, [.34, .44], { c1: [255, 250, 247], c0: [238, 168, 176], cc: [214, 96, 120] }],
+  ["yae_kumo", "Яэдзакура: розовое облако", "kumo", 1, [.34, .44], { c1: [252, 208, 220], c0: [210, 92, 124], cc: [170, 50, 80], fs: 1.15 }],
+  ["shidare_kumo", "Сидарэдзакура: розовое облако", "kumo", .85, [.34, .44], { c1: [253, 224, 230], c0: [222, 122, 146], cc: [190, 60, 96] }],
+  ["yama_kumo", "Ямадзакура: белое облако с бронзовой листвой", "kumo", 1, [.34, .44], { c1: [255, 254, 250], c0: [230, 196, 190], cc: [210, 150, 140], lf: [156, 76, 50] }],
+  ["kuro_pad", "Чёрная сосна: подушка хвои", "pad", 1.3, [.36, .46], { c: [42, 76, 50], nl: .09, fk: .84 }],
+  ["aka_pad", "Красная сосна: подушка хвои", "pad", 1.3, [.36, .46], { c: [62, 98, 58], nl: .09, fk: .84 }],
 ];
 
+const JPF_KUMO = { somei: "somei_kumo", somei_um: "somei_kumo", somei_bud: "somei_kumo", yae: "yae_kumo", yae_bud: "yae_kumo", shidare: "shidare_kumo", shidare_str: "shidare_kumo",
+  yama: "yama_kumo", kuro: "kuro_pad", kuro_cd: "kuro_pad", kuro_cone: "kuro_pad", aka: "aka_pad", goyo: "goyo_pad" };   // r5 09.12: карточка вблизи → облако вдали (48 dvLeafGeo)
 /* ── атлас листьев: 100 видов × 4 рисунка; цвет — настоящий (у вершины — только свет и тень) ── */
 /* атлас из клеток: каждая рисуется на маленьком холсте (быстро, без огромного холста) и кладётся в общий массив;
    прозрачное — средним цветом клетки, чтобы вдали у листа не было тёмной каймы */
@@ -7737,6 +7839,36 @@ const JPBK = {
   nara: { c: [104, 94, 80], st: "furrow", b: 1.5 },      // К13 06.12: дубы и сии — серая в продольных бороздах
   kara: { c: [118, 82, 64], st: "blocks", b: 1.2 },      // К13 06.12: лиственница — буро-красная мелкими чешуями
 };
+/* r5 09.12 (po5_jp_kuromatsu_up: на толстых ветвях чёрной сосны ещё угадываются ряды «кирпичей»): кора — крупные неровные
+   пластины вразброс, как панцирь: ячейки вокруг случайных точек (у каждой пластины свой размер и форма, рядов нет), между
+   ними — глубокие тёмные трещины; пластина к краю темнее и выпуклая (рельеф — из яркости, как у всей коры) */
+function jpfPlates(g, W, H, sc, rnd, base) {
+  const nx = 7, ny = 11, cw = W / nx, ch = H / ny, pts = [];
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) pts.push([(i + .08 + rnd() * .84) * cw, (j + .08 + rnd() * .84) * ch, .74 + rnd() * .46, (rnd() - .5) * .5]);
+  const im = g.getImageData(0, 0, W, H), d = im.data, cr = 2.4 * sc, dark = jmix(base, [34, 20, 14], .7);
+  for (let y = 0; y < H; y++) {
+    const gy = Math.floor(y / ch);
+    for (let x = 0; x < W; x++) {
+      const gx = Math.floor(x / cw); let d1 = 1e9, d2 = 1e9, b1 = null, vx = 0, vy = 0;
+      for (let oy = -1; oy <= 1; oy++) for (let ox = -1; ox <= 1; ox++) {
+        const ii = gx + ox, jj = gy + oy, P = pts[((jj + ny) % ny) * nx + (ii + nx) % nx];
+        const px = P[0] + (ii < 0 ? -W : ii >= nx ? W : 0), py = P[1] + (jj < 0 ? -H : jj >= ny ? H : 0);
+        const dx = x - px, dy = (y - py) * .82, q = dx * dx + dy * dy;   // пластины чуть вытянуты вдоль ствола
+        if (q < d1) { d2 = d1; d1 = q; b1 = P; vx = dx; vy = dy; } else if (q < d2) d2 = q;
+      }
+      const e = Math.sqrt(d2) - Math.sqrt(d1), o = (y * W + x) * 4;   // до трещины
+      let c;
+      if (e < cr) { const k = .55 + .45 * e / cr; c = [dark[0] * k, dark[1] * k, dark[2] * k]; }
+      else {
+        const rr = Math.sqrt(d1) / Math.max(cw, ch), l = b1[2] * (1 - .32 * smooth(.2, .75, rr) + .18 * smooth(cr * 4, cr, e)) * (1 - .14 * clamp(vy / ch * 2, -1, 1)) + b1[3] * .2;   // край темнее, верх пластины светлее
+        c = [base[0] * l, base[1] * l * .98, base[2] * l * .96];
+      }
+      d[o] = clamp(c[0], 0, 255); d[o + 1] = clamp(c[1], 0, 255); d[o + 2] = clamp(c[2], 0, 255); d[o + 3] = 255;
+    }
+  }
+  g.putImageData(im, 0, 0);
+  for (let i = 0; i < 70; i++) { const x = rnd() * W, y = rnd() * H, w = (4 + rnd() * 10) * sc, a = (rnd() - .5) * .5; g.strokeStyle = "rgba(20,14,12,.35)"; g.lineWidth = .8 * sc; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * w, y + Math.sin(a) * w); g.stroke(); }   // мелкие чешуйки на пластинах
+}
 function jpfBark(k) {
   const P = JPBK[k], W = IS_TOUCH ? 128 : 256, H = W * 2, cv = document.createElement("canvas"); cv.width = W; cv.height = H;
   const g = cv.getContext("2d", { willReadFrequently: true }), rnd = drng(k.length * 7717 + k.charCodeAt(0) * 131 + k.charCodeAt(1)), sc = W / 256;   // r1 08.12: читается (getImageData) — в памяти
@@ -7755,15 +7887,18 @@ function jpfBark(k) {
       blot(26, 6, 22, "rgba(150,160,130,.35)"); blot(30, 3, 9, "rgba(200,200,180,.25)");
       break;
     case "plates": case "blocks": {
+      if (P.st === "plates") { jpfPlates(g, W, H, sc, rnd, base); break; }   // r5 09.12: чёрная сосна — пластины вразброс, без рядов
       const bw = P.st === "plates" ? 26 : 12, bh = P.st === "plates" ? 34 : 13, dark = jmix(base, [10, 8, 6], .7);
       g.fillStyle = C(dark); g.fillRect(0, 0, W, H);
       for (let y = 0; y < H; y += bh * sc * (.8 + rnd() * .5)) {
         let x = rnd() * bw * sc;
         const hh = bh * sc * (.75 + rnd() * .5);
         while (x < W + bw * sc) {
-          const w = bw * sc * (.6 + rnd() * .7), l = .75 + rnd() * .45, xx = x, yy = y, gap = (2 + rnd() * 3) * sc, j1 = rnd(), j2 = rnd(), j3 = rnd();
-          wrap(() => { const p = new Path2D(); p.moveTo(xx + gap, yy + gap * (1 + j1)); p.lineTo(xx + w - gap, yy + gap); p.lineTo(xx + w - gap * (.6 + j2), yy + hh - gap); p.lineTo(xx + gap * (.6 + j3), yy + hh - gap * 1.4); p.closePath();
-            g.fillStyle = C(base, l); g.fill(p); const gr = g.createLinearGradient(xx, yy, xx + w, yy + hh); gr.addColorStop(0, "rgba(255,245,230,.16)"); gr.addColorStop(1, "rgba(0,0,0,.3)"); g.fillStyle = gr; g.fill(p); });
+          const w = bw * sc * (.6 + rnd() * .7), l = .75 + rnd() * .45, xx = x, gap = (2 + rnd() * 3) * sc, j1 = rnd(), j2 = rnd(), j3 = rnd();
+          // r3 09.12 (фото 191737 «кирпичная кладка»): у каждой плитки своя высота и сдвиг по вертикали, бока скошены — швы не выстраиваются в ряды
+          const h1 = hh * (.65 + rnd() * .75), yy = y + (rnd() - .5) * hh * .55, sk = (rnd() - .5) * w * .35;
+          wrap(() => { const p = new Path2D(); p.moveTo(xx + gap + sk, yy + gap * (1 + j1)); p.lineTo(xx + w - gap + sk * .4, yy + gap); p.lineTo(xx + w - gap * (.6 + j2) - sk * .4, yy + h1 - gap); p.lineTo(xx + gap * (.6 + j3) - sk, yy + h1 - gap * 1.4); p.closePath();
+            g.fillStyle = C(base, l); g.fill(p); const gr = g.createLinearGradient(xx, yy, xx + w, yy + h1); gr.addColorStop(0, "rgba(255,245,230,.16)"); gr.addColorStop(1, "rgba(0,0,0,.3)"); g.fillStyle = gr; g.fill(p); });
           x += w;
         }
       }
@@ -7933,10 +8068,10 @@ function jpfBranch(T, par, at, p, d, L, dep, st, bendUp, wig) {
   for (let i = 1; i <= n; i++) { const t = i / n; dy += (bendUp || 0) * (t > .6 ? 1 : -.4) + (rnd() - .5) * wig * .4; dx += (rnd() - .5) * wig; dz += (rnd() - .5) * wig; const l = h3(dx, dy, dz); dx /= l; dy /= l; dz /= l; x += dx * sl; y += dy * sl; z += dz * sl; b.p.push([x, y, z]); }
   b.len = L; return id;
 }
-function jpfClump(T, c, rx, ry, rz, n, lo) {
-  const rnd = T.rnd;
+function jpfClump(T, c, rx, ry, rz, n, lo, fill) {
+  const rnd = T.rnd;   // r3 09.12: fill — хвоя и внутри подушки, не только по оболочке (сосны: сквозь подушку не видно голой палки)
   for (let i = 0; i < n; i++) {
-    const th = rnd() * TAU, dy = lerp(lo == null ? -.45 : lo, 1, Math.pow(rnd(), .75)), rr = Math.sqrt(Math.max(0, 1 - dy * dy)), d = [Math.cos(th) * rr, dy, Math.sin(th) * rr], dp = .72 + .3 * rnd();
+    const th = rnd() * TAU, dy = lerp(lo == null ? -.45 : lo, 1, Math.pow(rnd(), .75)), rr = Math.sqrt(Math.max(0, 1 - dy * dy)), d = [Math.cos(th) * rr, dy, Math.sin(th) * rr], dp = fill ? .48 + .54 * rnd() : .72 + .3 * rnd();
     const p = [c[0] + d[0] * rx * dp, c[1] + d[1] * ry * dp, c[2] + d[2] * rz * dp];
     let nr = [d[0] / rx, d[1] / ry, d[2] / rz]; { const l = h3(nr[0], nr[1], nr[2]) || 1; nr = nr.map((q) => q / l); }
     const tg = dvBasis(nr), ta = rnd() * TAU;
@@ -7944,7 +8079,7 @@ function jpfClump(T, c, rx, ry, rz, n, lo) {
     { const l = h3(a[0], a[1], a[2]) || 1; a = a.map((q) => q / l); }
     const n0 = [nr[0] * .6 + (rnd() - .5) * .4, .75 + nr[1] * .35, nr[2] * .6 + (rnd() - .5) * .4], dn = n0[0] * a[0] + n0[1] * a[1] + n0[2] * a[2];
     let nn = [n0[0] - a[0] * dn, n0[1] - a[1] * dn, n0[2] - a[2] * dn]; { const l = h3(nn[0], nn[1], nn[2]); nn = l < 1e-3 ? dvBasis(a)[0] : nn.map((q) => q / l); }
-    T.L.push({ p, a, n: nn, s: .3, w: 1, kind: 0, cell: 0, fold: .06 + rnd() * .12, curl: (rnd() - .6) * .3, ph: rnd(), off: .38 });
+    T.L.push({ p, a, n: nn, s: .3, w: 1, kind: 0, cell: 0, fold: .06 + rnd() * .12, curl: (rnd() - .6) * .3, ph: rnd(), off: .38, pn: nr });   // pn — r5 09.12: нормаль подушки (облако хвои вдали — лицом наружу из подушки)
   }
 }
 function jpfPine(T) {
@@ -7961,7 +8096,7 @@ function jpfPine(T) {
   { const q = tr.p[tr.p.length - 1]; tr.p.push([q[0] + (rnd() - .5) * .2, H, q[2] + (rnd() - .5) * .2]); }
   if (S.fl) dvTrunkLow(tr, S);   // r3 08.12: у земли кольца чаще — комель плавный (48_derevya)
   const near = (y) => { let i = 1; while (i < tr.p.length - 1 && tr.p[i][1] < y) i++; return i; };
-  const pads = [];
+  const pads = [], mains = [];   // mains — r3 09.12
   let y = T.yb, a0 = rnd() * TAU;
   while (y < H - (nw ? .8 : .7)) {
     const yr = (y - T.yb) / Math.max(.5, H - T.yb), nb = nw ? 1 : 1 + (rnd() < .45 ? 1 : 0);
@@ -7970,7 +8105,7 @@ function jpfPine(T) {
       const L = CR * (1 - yr * (nw ? .55 : .7)) * (.6 + rnd() * .55) + .3;
       const el = nw ? .35 : lerp(.15, .45, yr) - (S.yb < .4 ? .1 : 0), d = [Math.cos(a) * Math.cos(el), Math.sin(el), Math.sin(a) * Math.cos(el)];
       const id = jpfBranch(T, 0, at, p, d, L, 1, .35, nw ? -.02 : -.025, nw ? .12 : .22);
-      const b = B[id], e = b.p[b.p.length - 1];
+      const b = B[id], e = b.p[b.p.length - 1]; mains.push(id);
       const pr = nw ? .55 + L * .32 : lerp(S.pr[0], S.pr[1], rnd()) * (1 - yr * .35);
       pads.push([e, pr, pr * (nw ? .42 : .48)]);
       if (!nw) {   // боковые веточки с подушками
@@ -7987,8 +8122,42 @@ function jpfPine(T) {
   }
   { const e = tr.p[tr.p.length - 1]; const pr = nw ? .6 : lerp(S.pr[0], S.pr[1], .7); pads.push([[e[0], e[1] + .1, e[2]], pr, pr * .6]); }
   let tot = 0; for (const q of pads) tot += q[1] * q[1];
-  const nL = S.nL * DV.leafK;
-  for (const [c, rx, ry] of pads) jpfClump(T, [c[0], c[1] + ry * .25, c[2]], rx, ry, rx * (.85 + rnd() * .3), Math.max(6, Math.round(nL * rx * rx / tot)), -.5);
+  /* r3 09.12 (фото 191737 «хвоя редкими карточками на концах голых палок», 191738 «издали скелет»): у сосен ещё по две подушки
+     хвои вдоль каждой большой ветви (свои случайные числа — ветки, толщина ствола и места те же), хвоя и внутри подушек,
+     на телефоне хвои больше (было ×.5, как у всех) — ветвь одета от середины до конца, крона издали полная */
+  const tot0 = tot, ex = [];
+  if (!nw) { const r2 = drng(Math.round(H * 977) + B.length * 31 + 11);
+    for (const id of mains) { const b = B[id], m = b.p.length;
+      for (const t of [.42, .68]) { const q = b.p[Math.min(m - 2, Math.max(1, Math.round(t * (m - 1))))], pr = lerp(S.pr[0], S.pr[1], r2()) * (.5 + r2() * .15); ex.push([q, pr, pr * .5, .85 + r2() * .3]); tot += pr * pr; } } }
+  /* r5 09.12 (фото 191737 «толстые голые ветви-палки, хвоя только на концах», 191738 «прямой ствол, редкие короткие голые ветки
+     с клочками хвои»): у настоящей сосны ветвь сужается и ветвится на веточки, хвоя подушками по всей внешней части ветви, голые
+     только толстые ветви у ствола. Чёрная и красная сосна: каждая большая ветвь с трети длины ветвится на 2–5 веточек (длинные —
+     ещё раз), на конце каждой — подушка хвои; по правилу трубок (48 dvPipe) ветвь к концу тоньше. Числа свои (T.rnd подменён
+     на время): ствол, большие ветви, места и толщина ствола у земли (её читают столкновения 60b_stolk) — те же. Хвои всего —
+     на 10% больше, чем было (r3), она та же, только разложена по веточкам. */
+  const sub = [], tot3 = tot, ram = !nw && (T.key === "jp_kuromatsu" || T.key === "jp_akamatsu" || T.key === "jp_hamamatsu");
+  if (ram) { const r5 = drng(Math.round(H * 613) + mains.length * 17 + 5), keep = T.rnd; T.rnd = r5;   // jpfBranch берёт T.rnd
+    for (const id of mains) {
+      const b = B[id], m = b.p.length, L = b.len, k = clamp(Math.round(L * 1.1), 2, 5), sz = lerp(S.pr[0], S.pr[1], r5()) * .5;
+      for (let j = 0; j < k; j++) {
+        const t = .34 + .6 * (j + r5() * .7) / k, i0 = clamp(Math.round(t * (m - 1)), 1, m - 2), q = b.p[i0], qa = b.p[i0 - 1], qb = b.p[i0 + 1];
+        const sd = (j + id) % 2 ? 1 : -1, sa = Math.atan2(qb[2] - qa[2], qb[0] - qa[0]) + sd * (.6 + r5() * .55);
+        const L2 = Math.max(.35, L * (.2 + r5() * .16) * (1.2 - t * .5)), pr = sz * (.75 + r5() * .4) * (1.1 - t * .3);
+        const id2 = jpfBranch(T, id, i0, q, [Math.cos(sa), .12 + r5() * .2, Math.sin(sa)], L2, 2, Math.max(.3, L2 * .5), .03, .25), b2 = B[id2];
+        sub.push([b2.p[b2.p.length - 1], pr, pr * .5]); tot += pr * pr;
+        if (L2 > .9) {   // длинная веточка — ещё веточка со своей подушкой
+          const i1 = b2.p.length - 2, sa2 = sa - sd * (.5 + r5() * .4), L3 = L2 * (.4 + r5() * .2);
+          const id3 = jpfBranch(T, id2, i1, b2.p[i1], [Math.cos(sa2), .15 + r5() * .15, Math.sin(sa2)], L3, 3, Math.max(.3, L3 * .6), .03, .25), b3 = B[id3];
+          sub.push([b3.p[b3.p.length - 1], pr * .8, pr * .4]); tot += pr * pr * .64;
+        }
+      }
+    }
+    T.rnd = keep;
+  }
+  const nL = S.nL * (nw ? DV.leafK : Math.max(DV.leafK, .62)) * (ram ? tot3 / tot0 * 1.1 : tot / tot0);
+  for (const [c, rx, ry] of pads) jpfClump(T, [c[0], c[1] + ry * .25, c[2]], rx, ry, rx * (.85 + rnd() * .3), Math.max(6, Math.round(nL * rx * rx / tot)), -.5, !nw);
+  for (const [c, rx, ry, kz] of ex) jpfClump(T, [c[0], c[1] + ry * .3, c[2]], rx, ry, rx * kz, Math.max(4, Math.round(nL * rx * rx / tot)), -.4, true);
+  for (const [c, rx, ry] of sub) jpfClump(T, [c[0], c[1] + ry * .3, c[2]], rx, ry, rx * .95, Math.max(4, Math.round(nL * rx * rx / tot)), -.4, true);   // r5 09.12
 }
 /* стриженый шар (азалия, самшит): несколько стеблей из земли, 1–2 слитых купола, карточки по поверхности */
 function jpfBall(T) {
@@ -8053,6 +8222,7 @@ function jpfLeaves(T, vi) {
   let cx = 0, cy = 0, cz = 0; for (const f of L) { cx += f.p[0]; cy += f.p[1]; cz += f.p[2]; } cx /= L.length; cy /= L.length; cz /= L.length;
   let rh = 0, y1 = -1e9; for (const f of L) { rh = Math.max(rh, h2(f.p[0] - cx, f.p[2] - cz)); y1 = Math.max(y1, f.p[1]); }
   const ks = S.ks || 1, hang = S.weep;
+  let li = 0;   // r5 09.12: номер карточки — вариант облака вдали (свои числа: rnd листвы не сдвигается)
   for (const f of L) {
     const o = clamp(h2(f.p[0] - cx, f.p[2] - cz) / Math.max(.5, rh) * .7 + (f.p[1] - cy) / Math.max(1, y1 - cy) * .3, 0, 1);
     const hg = hang && f.a[1] < -.3, top = f.p[1] > y1 - Math.max(.6, (y1 - cy) * .35);
@@ -8060,11 +8230,20 @@ function jpfLeaves(T, vi) {
     let u = rnd() * sum, k = 0; while (k < mix.length - 1 && u > w[k]) { u -= w[k]; k++; }
     const A = mix[k][0];
     f.uv = JPF.cells[A.i * JPF.V + Math.floor(rnd() * JPF.V)];
+    { const K = JPF_KUMO[A.key] && JPF.by[JPF_KUMO[A.key]];   // r5 09.12: облако цветения / подушка хвои — для средней и дальней детализации и подложки вблизи (48 dvLeafGeo)
+      if (K) { f.uv2 = JPF.cells[K.i * JPF.V + (li * 7 + (li >> 3)) % JPF.V]; f.w2 = K.w; f.s2 = lerp(K.sz[0], K.sz[1], ((li * 2654435761) >>> 0) / 4294967296) * ks * (IS_TOUCH ? 1.12 : 1); } }
+    li++;
     f.s = lerp(A.sz[0], A.sz[1], rnd()) * ks * (A.fam === "flowers" || A.fam === "strand" || A.fam === "raceme" || A.fam === "mophead" ? Math.min(1.15, JPF_KC(S)) : JPF_KC(S)); f.w = A.w;   // цветы сакуры и плети — почти как были
     if (f.off) { f.p = [f.p[0] - f.a[0] * f.s * f.off, f.p[1] - f.a[1] * f.s * f.off, f.p[2] - f.a[2] * f.s * f.off]; }
     f.fold = Math.min(f.fold, .16); f.curl = clamp(f.curl, -.18, .12);
     const fl = A.fam === "flowers" || A.fam === "strand" || A.fam === "raceme" || A.fam === "mophead";
-    f.c = f.c.map((q) => Math.min(1, fl ? .32 + q * .75 : q * 1.02));   // цветы в глубине кроны не чернеют
+    if (fl) {   /* r3 09.12 (фото 191739 «сад с высоты — серо-белый шум, без объёма»): цветы со светом и тенью — сверху и снаружи
+       белые, в глубине и снизу темнее и розовее (было .32 + q·.75 — все одной яркости, издали «пепел»); свет — больше по форме
+       кроны, чем по каждой карточке (cw), вдали карточки цветов крупнее (gk) — облако без просветов */
+      const q = Math.min(1.1, f.c[0]), s = 1 - Math.min(1, q), v = Math.min(1, .14 + q * .93);
+      f.c = [v, v * (.95 - .15 * s), v * (.97 - .07 * s)]; f.cw = .72; f.gk = 1.2;
+      { const t = clamp((q - .28) / .72, 0, 1); f.c = [lerp(.72, 1, t), lerp(.5, .97, t), lerp(.52, .96, t)]; }   // r5 09.12: тень в глубине и снизу — розовая, не серая (было v·… — издали «пепел»); 2-й заход: теплее (было .6/.4/.5 — сиреневая)
+    } else { f.c = f.c.map((q) => Math.min(1, q * 1.02)); if (S.form === "pine") f.gk = 1.15; }   // r3 09.12: хвоя сосен вдали крупнее — крона без просветов
   }
 }
 
@@ -8185,15 +8364,35 @@ function jpfShinboku() {
   });
   return out;
 }
+/* r5 09.12 (r3: «вблизи верёвка — пряди светлой «пилой» зубцов»): фактура витой рисовой соломы — соломины вдоль пряди, светлые,
+   золотистые и тёмные, разной длины и толщины; рисуется один раз */
+function jpfStraw() {
+  if (JPF.straw) return JPF.straw;
+  const W = 256, H = 64, cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+  const g = cv.getContext("2d"), r = drng(4471);
+  g.fillStyle = "rgb(206,174,108)"; g.fillRect(0, 0, W, H);
+  for (let i = 0; i < 300; i++) {
+    const y = r() * H, x = r() * W, L = 30 + r() * 180, k = r(), sl = (r() - .5) * 5, c = k < .45 ? [246, 228, 170] : k < .82 ? [220, 186, 116] : [138, 104, 56];
+    g.strokeStyle = jc(c, .92 + r() * .16, .5 + r() * .45); g.lineWidth = .7 + r() * 1.8;
+    for (const ox of [-W, 0]) { g.beginPath(); g.moveTo(x + ox, y); g.lineTo(x + ox + L, y + sl); g.stroke(); }
+  }
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4;
+  return (JPF.straw = t);
+}
 function jpfShinRope() {
   for (const S of JPF.shin || []) {
     if (S.rope) continue;
     const o = DV.tpl.get(dvTplKey(S.e.key, S.e.vi)); if (!o || !o.r1) continue;
-    const R = o.r1 * S.e.sc * .97 + .05, y = S.e.y + S.y0;
+    /* r3 09.12 (фото 191746 «верёвка висит кольцом в воздухе»): радиус — по настоящей толщине ствола на высоте верёвки
+       (образец хранит толщину по высоте, o.trk), по плоским граням коры; верёвка на четверть толщины врезается в кору — без щели */
+    let rr = o.r1;
+    if (o.trk) { const [ys, rs] = o.trk, hy = S.y0 / S.e.sc; let i = 1; while (i < ys.length - 1 && ys[i] < hy) i++; rr = lerp(rs[i - 1], rs[i], clamp((hy - ys[i - 1]) / ((ys[i] - ys[i - 1]) || 1), 0, 1)); }
+    const R = rr * S.e.sc * .975 + .124, y = S.e.y + S.y0;
     const g = new THREE.Group(); g.position.set(S.e.x, y, S.e.z);
     // К13 07.12: верёвка — три свитые пряди рисовой соломы, в желобках между прядями тень (было два гладких кольца — издали бледная доска)
     {
-      const P = [], C = [], I = [], r1 = .07, r2 = .066, NA = Math.max(120, Math.round(R * 110)), NT = 7, tw = Math.max(8, Math.round(TAU * R / .3));
+      const P = [], C = [], I = [], r1 = .085, r2 = .08, NA = Math.max(120, Math.round(R * 110)), NT = 7, tw = Math.max(8, Math.round(TAU * R / .3));
+      const UV = [], rep = Math.max(1, Math.round(NA / 6));   // r5 09.12: фактура соломы — u вдоль пряди, v вокруг
       for (let s = 0; s < 3; s++) {
         const b0 = P.length / 3;
         for (let i = 0; i <= NA; i++) {
@@ -8201,21 +8400,22 @@ function jpfShinRope() {
           const rr = R + Math.cos(ph) * r1, cy = Math.sin(ph) * r1;
           for (let j = 0; j <= NT; j++) {
             const th = j / NT * TAU, ct = Math.cos(th), st = Math.sin(th);
-            P.push(ca * (rr + ct * r2), cy + st * r2, sa * (rr + ct * r2));
+            P.push(ca * (rr + ct * r2), cy + st * r2, sa * (rr + ct * r2)); UV.push(i / NA * rep, j / NT);
             const k = (.6 + .4 * (.5 + .5 * Math.cos(th - ph))) * (.93 + .07 * Math.sin(i * 1.9 + j * 2.3 + s * 1.3));   // к середине верёвки — тень, волокна
-            C.push(.7 * k, .57 * k, .32 * k);
+            C.push(1.08 * (.25 + .75 * k), 1.04 * (.25 + .75 * k), (.25 + .75 * k));   // r5 09.12: цвет — от соломы (jpfStraw), здесь только тень желобков, мягче (было .78/.6/.3·k: гребни прядей — светлой «пилой»)
           }
         }
         for (let i = 0; i < NA; i++) for (let j = 0; j < NT; j++) { const q = b0 + i * (NT + 1) + j, c = q + NT + 1; I.push(q, c, q + 1, q + 1, c, c + 1); }
       }
       const rg = new THREE.BufferGeometry(); rg.setAttribute("position", new THREE.Float32BufferAttribute(P, 3)); rg.setAttribute("color", new THREE.Float32BufferAttribute(C, 3));
+      rg.setAttribute("uv", new THREE.Float32BufferAttribute(UV, 2));   // r5 09.12
       rg.setIndex(I); rg.computeVertexNormals();
-      g.add(new THREE.Mesh(rg, new THREE.MeshLambertMaterial({ vertexColors: true })));
+      g.add(new THREE.Mesh(rg, new THREE.MeshLambertMaterial({ vertexColors: true, map: jpfStraw() })));   // r5 09.12: map — солома
     }
     // сидэ: бумажные молнии-зигзаги свисают с верёвки
     const P = [], I = [], sw = .08, sh = .42;
     for (let k = 0; k < 5; k++) {
-      const a = k / 5 * TAU + .3, cx = Math.cos(a) * (R + .15), cz = Math.sin(a) * (R + .15), tx = -Math.sin(a), tz = Math.cos(a);
+      const a = k / 5 * TAU + .3, cx = Math.cos(a) * (R + .13), cz = Math.sin(a) * (R + .13), tx = -Math.sin(a), tz = Math.cos(a);   // r3 09.12: сидэ — с наружного края верёвки
       for (let q = 0; q < 4; q++) {   // четыре ступеньки зигзага: сдвиг то влево, то вправо
         const u0 = q % 2 ? .3 : 0, u1 = u0 + .7, v0 = -q * .25 - .1, v1 = v0 - .27, b = P.length / 3;
         for (const [u, v] of [[u0, v0], [u1, v0], [u1, v1], [u0, v1]]) P.push(cx + tx * (u - .5) * sw * 2, v * sh, cz + tz * (u - .5) * sw * 2);
@@ -9397,7 +9597,10 @@ function jpTop(x, z, h, w, b, sl) {
   if (b === BI.FIELD) return ID.grass;                                // межи между чеками — трава
   /* 07.12 вечер (q2, a_vostok «бурые пятна на склоне с высоты»): в лесу криптомерий подстилка (podzol) лежала на половине земли пятнами по 10–40 м —
      сверху бурые кляксы на зелёном склоне. Теперь подстилка — небольшими пятнами (~10% земли), остальное — мох и трава */
-  if (b === BI.TAIGA && sl < 4) return vnoise(x * .13, z * .13, 10) > .75 ? ID.podzol : ID.grass;
+  /* К 09.12 (фото 191745 «рыжее пятно с прямыми краями и углом»): шум значений на сетке по осям мира с высоким порогом давал пятна-прямоугольники
+     вокруг узлов сетки — оси повёрнуты, край изогнут сдвигом, мелкая октава (как у лавы ниже); доля подстилки та же (~10%) */
+  if (b === BI.TAIGA && sl < 4) { const u = x * .107 + z * .074, v = z * .107 - x * .074, wu = vnoise(x * .05 + 3.1, z * .05, 11) * 1.6, wv = vnoise(z * .05, x * .05 + 7.7, 12) * 1.6;
+    return vnoise(u + wu, v + wv, 10) * .88 + vnoise(u * 2.2 + 1.3, v * 2.2, 13) * .12 > .72 ? ID.podzol : ID.grass; }
   if (b === BI.ROCK) {
     const f = J.fuji, d = Math.hypot(x - f[0], z - f[1]);
     /* r2 08.12 (Андрей, фото 191730 «квадраты на горе»): верх вулкана — лава и шлак пятнами по шуму; скала на крутом — только шейдером
@@ -9848,7 +10051,7 @@ function jpBuild(put, x0, z0, X1, Z1) {
 const JPZ = { on: false, root: null, near: false, deer: [], birds: [], koi: null, cat: null, wheel: null, boats: [], petals: null, flies: null, steam: null,
   glow: [], scrolls: [], t: 0, bell: 0 };
 
-function jpLive(scene) {
+function* jpLiveGen(scene) {   // r1 09.12: по частям, между частями — yield (вдали от острова строится в кадрах на подходе — 89_r1_pozzhe.js)
   const J = MAP.meta.jp; if (!J) return;
   const root = JPZ.root = new THREE.Group(); scene.add(root); JPZ.on = true;
   const g0 = (x, z) => groundAt(x, z);
@@ -9881,6 +10084,7 @@ function jpLive(scene) {
     // камера чуть шире своего каркаса — окошки светятся сквозь тёмный камень (box торчит из шестигранника с четырёх сторон)
     for (const q of pos) { const k = fnKey(q[0] | 0, q[2] | 0); let a = FN.grid.get(k); if (!a) FN.grid.set(k, (a = [])); a.push([q[0], q[1], q[2]]); }
   }
+  yield;
 
   /* ── камни: сад камней (5 групп, мох у подножия), кольцо камней вокруг источника, камни у водопадов ── */
   // jp-zhizn 06.12: валуны гладкие и природные — сетка со сшитыми вершинами (плавные нормали), форма по шуму, низ приплюснут;
@@ -9926,6 +10130,7 @@ function jpLive(scene) {
       const n = Math.round((o.w + o.d) * 1.3);
       for (let k = 0; k < n; k++) {
         const a = k / n * TAU, x = cx + Math.cos(a) * rx, z = cz + Math.sin(a) * rz, s = .55 + hash2(k, 7, 312) * .45;
+        if (typeof jpOnsenPar === "function" && Math.abs(a - Math.PI / 2) < .75) continue;   // r4 09.12: спереди — настил и ступени в воду (47zg)
         rocks.push([x, g0(x, z) - .15, z, s, .55 + hash2(k, 8, 313) * .4, 0]);
       }
     }
@@ -9941,6 +10146,7 @@ function jpLive(scene) {
     L.forEach((r, i) => { _q.setFromEuler(_e.set(0, (r[0] * 3.1 + r[2]) % TAU, 0)); im.setMatrixAt(i, _m.compose(_p.set(r[0], r[1], r[2]), _q, _s.set(r[3], r[4], r[3] * .85))); });
     im.castShadow = !mm; im.receiveShadow = true; im.frustumCulled = false; root.add(im);
   }
+  yield;
   JPZ.rocks = rocks;   // r4 08.12: камни твёрдые — сквозь не пройти, можно запрыгнуть (60b_stolk.js)
 
   /* ── лодки у пристани: корпус сужается к носу и корме, нос приподнят, внутри скамья ── */
@@ -9997,6 +10203,7 @@ function jpLive(scene) {
       JPZ.boats.push({ g: b, y0: b.position.y, ph: x * .3, dry: !wet, sea, ry, x, z });
     }
   }
+  yield;
 
   /* ── колесо мельницы: в реке у стены домика, ось в стену; обод, спицы, лопатки; крутится ── */
   for (const o of J.s) if (o.t === "suisha") {
@@ -10052,6 +10259,7 @@ function jpLive(scene) {
     }
     jpChochinHang(root, CH, pts);
   }
+  yield;
 
   /* ── комаину: стражи на каменных постаментах, смотрят на тропу (на запад) ── */
   for (const o of J.s) if (o.t === "komainu") {
@@ -10075,6 +10283,7 @@ function jpLive(scene) {
   const sph = new THREE.SphereGeometry(.5, 12, 10), cyl = new THREE.CylinderGeometry(.5, .5, 1, 8);
   const part = (par, geo, mat, px, py, pz, sx, sy, sz, rx) => { const m = new THREE.Mesh(geo, mat); m.position.set(px, py, pz); m.scale.set(sx, sy, sz); if (rx) m.rotation.x = rx; m.castShadow = true; par.add(m); return m; };
   const F = J.fauna || {};
+  yield;
   jpoInit(root, F);   // jp-zhizn 06.12: олени сика — гладкие, со скелетом (47za_jp_olen.js)
   const bird = (x, z, heron) => {   // журавль / цапля: стоит в воде на длинных ногах, иногда опускает голову (07.12: гладкие, 47zf)
     const B = jpBirdMake(root, x, z, heron);
@@ -10089,7 +10298,9 @@ function jpLive(scene) {
       const p = PL.pos; PL.vel.x = PL.vel.z = 0; PL.rot = Math.atan2(cx - p.x, cz - p.z); PL.gest = { k: "kneel", t: 2.6 }; C.pet = 4.5;
       caption("🐈 Мур-р… кошка Мики довольна", 2600); } });
   }
+  yield;
   jprInit(root, F);   // jp-zhizn 06.12: рыбы — кои, аю, медака, золотые рыбки в чашах, стайки и скаты в заливе (47zb_jp_ryby.js)
+  yield;
   jmShishiInit(root); jpaInit(root);   // jp-zhizn 06.12: сиси-одоси у пруда (47zc), пар над водой (47zd)
 
   /* ── колокол храма: бронзовый, отлит по профилю, висит на балке колокольни; рядом на верёвках бревно-било ── */
@@ -10132,6 +10343,7 @@ function jpLive(scene) {
         caption("🔔 Бом-м-м… Хосихана благодарит тебя! Лепестки летят по всему острову 🌸", 6500);
       } });
   }
+  yield;
 
   /* ── частицы: лепестки сакуры, светлячки, пар над источником ── */
   const dotTex = (draw) => { const c = document.createElement("canvas"); c.width = c.height = 32; draw(c.getContext("2d")); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };
@@ -10156,6 +10368,7 @@ function jpLive(scene) {
     JPZ.flies = { p, pos, base, m };
   }
   for (const o of J.s) if (o.t === "onsen") {
+    if (typeof jpOnsenPar === "function") { jpOnsenPar(root, o); continue; }   // r4 09.12: пар клубами, кнопка «Отдохнуть в источнике» (47zg_jp_onsen.js)
     // 07.12 (p2, фото 043331 «туман пятном»): пар мягче — облачка больше, прозрачнее, край без кромки, над всей водой
     const tex = dotTex((x) => { const gr = x.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, "rgba(255,255,255,.42)"); gr.addColorStop(.45, "rgba(255,255,255,.2)"); gr.addColorStop(1, "rgba(255,255,255,0)"); x.fillStyle = gr; x.fillRect(0, 0, 32, 32); });
     const n = 34, sp = [], wy = wSmooth(o.x0 + o.w / 2, o.z0 + o.d / 2);
@@ -10168,6 +10381,7 @@ function jpLive(scene) {
   }
   root.traverse((m) => { if (m.isMesh && !m.isInstancedMesh && m.castShadow) m.receiveShadow = true; });
 }
+function jpLive(scene) { for (const _ of jpLiveGen(scene)); }   // r1 09.12: сразу целиком (появилась у острова)
 
 /* звук колокола: низкий тон с обертонами, долгое затухание (если звук включён) */
 function jpBellSound() {
@@ -10237,6 +10451,7 @@ function jpLiveUpdate(dt) {
       Fl.m.size = .35 + Math.sin(t * 3) * .1;
     }
   }
+  if (JPZ.onsen) jpOnsenUpdate(dt, t);   // r4 09.12: пар клубами, Полина идёт в воду, круги (47zg_jp_onsen.js)
   // пар над источником
   if (JPZ.steam) for (const s of JPZ.steam.sp) {
     const k = ((t * .25 + s.t) % 1);
@@ -10965,9 +11180,10 @@ function jprInit(root, F) {
   }
   // ── реки и ручьи: аю против течения; чеки и болотце: медака стайками ──
   {
-    const Zp = J.zones.pond, bb = J.bb, riv = [], pad = [];
+    const Zp = J.zones.pond, bb = J.bb, riv = [], pad = [], ons = J.s.find((o) => o.t === "onsen");   // r4 09.12: в горячем источнике рыб нет
     for (let z = bb[1]; z < bb[3]; z += 3) for (let x = bb[0]; x < bb[2]; x += 3) {
       const w = wAt(x, z), h = hAt(x, z); if (w <= h) continue;
+      if (ons && x >= ons.x0 - 2 && x < ons.x0 + ons.w + 2 && z >= ons.z0 - 2 && z < ons.z0 + ons.d + 2) continue;
       const ex = (x - Zp[0]) / (Zp[2] + 4), ez = (z - Zp[1]) / (Zp[3] + 4); if (ex * ex + ez * ez < 1) continue;
       if (bAt(x, z) === BI.FIELD) { if (w - h >= 1) pad.push([x + .5, z + .5]); continue; }
       if (w > MAP.sea + 1 && w - h >= 1) riv.push([x + .5, z + .5]);
@@ -12400,7 +12616,7 @@ function jzFony(kd) {
   jzBed("mushi", .032 * Math.max(M.night, M.eve * .35) * M.dry * M.grass * (1 - M.pik) * (1 - .5 * M.mtn) * L, 0, { wd: .65 });
   jzBed("kaeru", (.05 * M.fld * Math.max(M.night, M.eve * .7, Math.min(1, M.rain) * .6) * (1 + .5 * Math.min(1, M.rain)) + .02 * M.pond * M.night) * (1 - M.snowy) * L, jzPan(M.fldD), { wd: .6 });
   { const a = jzD(P.choz), b = jzD(P.tsuku), n = a < b ? P.choz : P.tsuku; jzBed("kakehi", .05 * g(Math.min(a, b), 3.5) * w, jzPP(n), { wd: .1 }); }
-  jzBed("onsen", .06 * g(jzD(P.onsen), 5) * w, jzPP(P.onsen), { wd: .2 });
+  jzBed("onsen", .06 * g(jzD(P.onsen), 5) * w * (PL.seat && PL.seat.key === "onsen" ? 1.6 : 1), jzPP(P.onsen), { wd: .2 });   // r4 09.12: сидит в воде — бульканье ближе
   { let dp = 1e4, px = 0; if (P.pier) { px = clamp(p.x, P.pier.x0, P.pier.x1); dp = Math.hypot(px - p.x, P.pier.z - p.z); } let db = 1e4; for (const b of P.boats) db = Math.min(db, jzD(b));
     jzBed("chapu", (.06 * g(dp, 6) + .03 * g(db, 5)) * w, P.pier ? zvPanTo(px - p.x, P.pier.z - p.z) : 0, { wd: .35 }); }
   jzBed("suisha", .085 * g(jzD(P.mill), 7) * w, jzPP(P.mill), { wd: .2 });
@@ -12987,6 +13203,260 @@ function jpBirdMake(root, x, z, heron) {
   g.position.set(x, y, z); g.rotation.y = hash2(x | 0, z | 0, 9) * TAU;
   g.traverse((m) => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } });
   return { g, neck };
+}
+
+/* ══════ 47zg_jp_onsen.js ══════ */
+/* ══ Онсэн — горячий источник острова Хосихана (r4 09.12, Андрей, фото 191744: «Там где пар — надо оборудовать место и дать
+   возможность релакснуть там»; пар стоял молочной стеной, к воде мешали подойти валуны) ══
+   • Постройка (JPD_B.onsen — её собирает jpDoma, 47w_yaponiya_doma.js; местные координаты: x, z — как в мире, y — от уровня
+     площадки): плоские камни по краю воды; со стороны настила — проём, каменные ступени в воду и подводная скамья вдоль края;
+     настил из хиноки со ступенькой, скамья с полотенцем, бамбуковая вешалка с полотенцем, деревянные вёдра и табуретки,
+     каменный фонарь (ночью светит), бамбуковый жёлоб — струйка горячей воды. Ходить — по настилу и ступеням (C.floor),
+     твёрдое — фонарь, вёдра, скамья, вешалка (C.post).
+   • Пар (jpOnsenPar из jpLive, jpOnsenUpdate из jpLiveUpdate, 47z_yaponiya_zhizn.js): мягкие клубы отрываются от воды,
+     поднимаются, растут, сносятся и тают; у воды — тонкие пряди; у самой камеры клуб прозрачнее (в воде пар не закрывает экран).
+   • Кнопка «♨️ Отдохнуть в источнике» (ACT, 56_things.js): Полина сама спускается по ступеням, по подводной скамье проходит
+     к месту и садится по плечи, плеск, круги по воде; сидеть сколько хочет; встать — «Выйти из воды» или джойстиком.
+   • Табличка тории (jpGaku) и бочка у дома (jpTaru) — здесь же, их зовёт 47w_yaponiya_doma.js. */
+const JPON = { o: null, g: null, steam: [], wisp: [], walk: null, rip: [], t: 0, act: false };
+
+/* общие размеры: всё в мире; местные координаты постройки — от (o.x + .5, o.z + .5) (jpDoma, «прочее») */
+function jpOnsenGeo(o) {
+  if (JPON.g && JPON.o === o) return JPON.g;
+  const ox = o.x + .5, oz = o.z + .5, X0 = o.x0 - ox, Z0 = o.z0 - oz, X1 = X0 + o.w, Z1 = Z0 + o.d, XC = (X0 + X1) / 2;
+  const wy = typeof wSmooth === "function" ? wSmooth(o.x0 + o.w / 2, o.z0 + o.d / 2) : o.y, wl = wy - o.y;   // уровень воды
+  const g = { ox, oz, X0, Z0, X1, Z1, XC, wl, wy, deck: .14,
+    seat: [ox + XC + 1.55, oz + Z1 - .3], ent: [ox + XC, oz + Z1 + 1.25],
+    path: [[ox + XC, oz + Z1 + .9], [ox + XC, oz + Z1 + .15], [ox + XC, oz + Z1 - .3], [ox + XC + .95, oz + Z1 - .3], [ox + XC + 1.55, oz + Z1 - .3]] };
+  JPON.o = o; JPON.g = g; return g;
+}
+
+/* свои материалы: полотенце тэнугуи (белое с синими полосками), струйка воды, табличка тории */
+function jpOnsenMats(M) {
+  if (M.tenugui) return M;
+  const std = (o) => { const m = new THREE.MeshStandardMaterial(Object.assign({ roughness: .9, metalness: 0 }, o)); jpdFog(m); return m; };
+  const tc = jpdCanvas(64, (x, n) => { x.fillStyle = "#f4f2ea"; x.fillRect(0, 0, n, n); x.fillStyle = "#2c4f86";
+    for (const y of [6, 12, 50, 56]) x.fillRect(0, y, n, 3); x.fillStyle = "rgba(44,79,134,.55)"; for (let i = 0; i < 8; i++) x.fillRect(i * 8 + 2, 24, 4, 14); });
+  const tt = new THREE.CanvasTexture(tc); tt.colorSpace = THREE.SRGBColorSpace;
+  M.tenugui = std({ map: tt, side: THREE.DoubleSide });
+  M.struya = std({ color: 0xe8f4f6, roughness: .1, transparent: true, opacity: .55, depthWrite: false });
+  return M;
+}
+
+/* ── постройка ── */
+JPD_B.onsen = (o, G, C) => {
+  const M = jpOnsenMats(JPD.mats || jpdMaterials()), g = jpOnsenGeo(o), { X0, Z0, X1, Z1, XC, wl } = g, h2 = (i, j, s) => hash2(i, j, s);
+  void M;
+  // плоские камни по краю воды: свес над водой 10 см, швы 3 см, чуть вразнобой по высоте и повороту
+  const rim = (ax, az, bx, bz, nx, nz, gap, sd) => {
+    const L = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / L, uz = (bz - az) / L;
+    let s = -.3, i = 0;
+    while (s < L + .25) {
+      let s1 = Math.min(L + .3, s + .5 + h2(i, sd, 411) * .38);
+      if (gap) {   // проём под ступени: камень, заходящий в проём, обрезать по краю
+        if (s >= L / 2 - gap - .05 && s < L / 2 + gap) { s = L / 2 + gap; continue; }
+        if (s < L / 2 - gap && s1 > L / 2 - gap) { s1 = L / 2 - gap; if (s1 - s < .18) { s = L / 2 + gap; continue; } }
+      }
+      const m = (s + s1) / 2;
+      const wd = .44 + h2(i, sd, 412) * .16, off = wd / 2 - .1, top = wl + .12 + h2(i, sd, 413) * .05, th = .45, tw = (h2(i, sd, 414) - .5) * .06;
+      const cx = ax + ux * m + nx * off, cz = az + uz * m + nz * off, hl = (s1 - s) / 2 - .015;
+      G.beam("stone", [cx - ux * hl + nx * tw, top - th / 2, cz - uz * hl + nz * tw], [cx + ux * hl - nx * tw, top - th / 2, cz + uz * hl - nz * tw], wd, th);
+      s = s1 + .03; i++;
+    }
+  };
+  rim(X0, Z0, X1, Z0, 0, -1, 0, 1); rim(X0, Z1, X1, Z1, 0, 1, .78, 2); rim(X0, Z0, X0, Z1, -1, 0, 0, 3); rim(X1, Z0, X1, Z1, 1, 0, 0, 4);
+  // ступени в воду (в проёме) и подводная скамья вдоль края со стороны настила
+  G.box("stone", XC - .72, wl - .4, Z1 - .06, XC + .72, wl + .07, Z1 + .38); C.floor(XC - .72, Z1 - .06, XC + .72, Z1 + .38, wl + .07, .05);
+  G.box("stone", XC - .66, wl - 1.05, Z1 - .5, XC + .66, wl - .28, Z1 - .06); C.floor(XC - .66, Z1 - .5, XC + .66, Z1 - .06, wl - .28, .05);
+  G.box("stone", XC - .6, wl - 1.05, Z1 - .94, XC + .6, wl - .6, Z1 - .5); C.floor(XC - .6, Z1 - .94, XC + .6, Z1 - .5, wl - .6, .05);
+  for (const [a, b] of [[X0 + .04, XC - .66], [XC + .66, X1 - .04]]) { G.box("stone", a, wl - 1.05, Z1 - .58, b, wl - .48, Z1 - .02); C.floor(a, Z1 - .58, b, Z1 - .02, wl - .48, .04); }
+  // настил из хиноки: доски вдоль, щели 3 см, торцевые доски, ступенька к земле
+  const dx0 = X0 - 1.85, dx1 = X1 + 1.85, dz0 = Z1 + .34, dz1 = Z1 + 2.75, D = g.deck;
+  for (let k = 0; k < 8; k++) { const z0 = dz0 + k * .3, z1 = Math.min(dz1, z0 + .27); G.box("hinoki", dx0, D - .06, z0, dx1, D, z1); }
+  G.box("woodD", dx0, D - .3, dz1 - .02, dx1, D - .05, dz1 + .04); G.box("woodD", dx0, D - .3, dz0 - .03, XC - .74, D - .05, dz0 + .02); G.box("woodD", XC + .74, D - .3, dz0 - .03, dx1, D - .05, dz0 + .02);
+  for (const x of [dx0, dx1]) G.box("woodD", x - .03, D - .3, dz0, x + .03, D - .05, dz1);
+  G.box("hinoki", XC - .9, -.08, dz1, XC + .9, D * .5, dz1 + .32);   // ступенька с настила на землю
+  C.floor(dx0, dz0, dx1, dz1, D, .35);
+  // скамья с полотенцем (слева)
+  const bx0 = X0 - 1.6, bx1 = X0 + .4, bz0 = Z1 + 2.12, bz1 = Z1 + 2.5, BH = D + .44;
+  G.box("hinoki", bx0, BH - .05, bz0, bx1, BH, bz1);
+  for (const x of [bx0 + .12, bx1 - .16]) G.box("woodD", x, D, bz0 + .04, x + .05, BH - .05, bz1 - .04);
+  G.box("tenugui", X0 - .95, BH, bz0 + .06, X0 - .6, BH + .05, bz0 + .3); G.box("tenugui", X0 - .93, BH + .05, bz0 + .08, X0 - .62, BH + .09, bz0 + .28);
+  C.post(bx0 + .3, (bz0 + bz1) / 2, .3, D, BH); C.post(bx1 - .3, (bz0 + bz1) / 2, .3, D, BH);
+  // бамбуковая вешалка с полотенцем (у левой изгороди)
+  const rx = X0 - 1.72;
+  for (const z of [Z1 + .6, Z1 + 1.55]) { G.cyl("bamboo", rx, z, D, D + 1.2, .03, .028, 7); C.post(rx, z, .08, D, D + 1.2); }
+  G.beam("bamboo", [rx, D + 1.16, Z1 + .55], [rx, D + 1.16, Z1 + 1.6], .045, .045);
+  for (const s of [-1, 1]) G.quad("tenugui", [rx + s * .025, D + 1.17, Z1 + .85], [rx + s * .025, D + 1.17, Z1 + 1.25], [rx + s * .06, D + .62, Z1 + 1.25], [rx + s * .06, D + .62, Z1 + .85], [0, 1], [1, 1], [1, 0], [0, 0]);
+  // мойка: табуретки ю-ису и деревянные вёдра (справа)
+  const oke = (x, z, y) => {   // ведро: клёпки хиноки, два обруча, дно
+    G.lathe("hinoki", x, z, [[.0, y], [.15, y], [.162, y + .2], [.145, y + .2], [.135, y + .03], [.0, y + .03]], 12);
+    G.cyl("bronze", x, z, y + .035, y + .06, .153, .154, 12, false); G.cyl("bronze", x, z, y + .15, y + .175, .16, .161, 12, false);
+  };
+  const isu = (x, z) => { G.box("hinoki", x - .2, D + .2, z - .13, x + .2, D + .25, z + .13); for (const s of [-1, 1]) G.box("hinoki", x + s * .17 - .025, D, z - .12, x + s * .17 + .025, D + .2, z + .12); C.post(x, z, .2, D, D + .25); };
+  isu(X1 + .7, Z1 + 1.25); isu(X1 + .7, Z1 + 2.15); oke(X1 + .7, Z1 + 1.25, D + .25); oke(X1 + 1.45, Z1 + 1.7, D); oke(X1 + 1.45, Z1 + 1.7, D + .2); oke(X1 + 1.42, Z1 + 2.25, D);
+  C.post(X1 + 1.45, Z1 + 1.95, .3, D, D + .4);
+  // каменный фонарь оки-доро (у левого дальнего угла): тумба, светящаяся камера, шестигранная крыша, навершие
+  const lx = X0 - 1.25, lz = Z0 - .85;
+  G.cyl("stone", lx, lz, -.1, .32, .2, .16, 8); G.box("stone", lx - .2, .32, lz - .2, lx + .2, .4, lz + .2);
+  G.box("chochin", lx - .13, .4, lz - .13, lx + .13, .64, lz + .13); for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) G.box("stone", lx + a * .13 - .03, .4, lz + b * .13 - .03, lx + a * .13 + .03, .64, lz + b * .13 + .03);
+  G.lathe("stone", lx, lz, [[.0, .64], [.32, .64], [.3, .7], [.08, .86], [.0, .88]], 6); G.lathe("stone", lx, lz, [[.0, .87], [.06, .88], [.07, .95], [.0, 1.03]], 6);
+  C.post(lx, lz, .25, 0, 1.03);
+  // бамбуковый жёлоб какэхи: стойка у дальней изгороди, труба над водой, струйка
+  const kx = XC + 1.2, kz0 = Z0 - 1.75, kz1 = Z0 + .38;
+  G.cyl("bamboo", kx, kz0, -.1, 1.05, .05, .05, 7); G.beam("bamboo", [kx, 1.0, kz0], [kx, .72, kz1], .07, .07);
+  G.cyl("struya", kx, kz1 + .04, wl, .7, .018, .026, 6, false);
+};
+
+/* ── пар и кнопка (из jpLive, 47z: раньше 34 больших пятна стояли стеной) ── */
+function jpOnsenPar(root, o) {
+  const g = jpOnsenGeo(o);
+  JPON.steam = []; JPON.wisp = []; JPON.rip = [];
+  // клуб: несколько мягких пятен разной величины — край неровный, середина неплотная
+  const tex = (() => { const c = document.createElement("canvas"); c.width = c.height = 64; const x = c.getContext("2d");
+    const r = jpdRnd(77);
+    for (let i = 0; i < 7; i++) { const px = 22 + r() * 20, py = 22 + r() * 20, rr = 10 + r() * 12, gr = x.createRadialGradient(px, py, 0, px, py, rr);
+      gr.addColorStop(0, "rgba(255,255,255,.34)"); gr.addColorStop(.55, "rgba(255,255,255,.14)"); gr.addColorStop(1, "rgba(255,255,255,0)"); x.fillStyle = gr; x.fillRect(0, 0, 64, 64); }
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+  const n = IS_TOUCH ? 26 : 40, nw = IS_TOUCH ? 7 : 11, W = o.w - .6, Dd = o.d - .6;
+  const mk = () => { const m = new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, opacity: 0, color: 0xf3f6f7 }); const s = new THREE.Sprite(m); s.userData.noShadow = true; s.renderOrder = 2; root.add(s); return { s, m }; };
+  for (let i = 0; i < n; i++) JPON.steam.push(Object.assign(mk(), { x: o.x0 + .3 + hash2(i, 1, 71) * W, z: o.z0 + .3 + hash2(i, 2, 72) * Dd, ph: hash2(i, 3, 73),
+    L: 4.5 + hash2(i, 4, 74) * 3, up: 1.3 + hash2(i, 5, 75) * .9, sm: 1.1 + hash2(i, 6, 76) * .9, a: .55 + hash2(i, 7, 77) * .45, rot: hash2(i, 8, 78) * 6.28, sp: (hash2(i, 9, 79) - .5) * .6 }));
+  for (let i = 0; i < nw; i++) JPON.wisp.push(Object.assign(mk(), { x: o.x0 + .4 + hash2(i, 11, 81) * (W - .2), z: o.z0 + .4 + hash2(i, 12, 82) * (Dd - .2), ph: hash2(i, 13, 83) * 9, sm: 1.1 + hash2(i, 14, 84) * .7 }));
+  // круги по воде вокруг Полины (сидит)
+  const rg = new THREE.RingGeometry(.86, 1, 28); rg.rotateX(-Math.PI / 2);
+  for (let i = 0; i < 2; i++) { const m = new THREE.MeshBasicMaterial({ color: 0xeaf6f6, transparent: true, opacity: 0, depthWrite: false }); const r = new THREE.Mesh(rg, m); r.visible = false; r.userData.noShadow = true; root.add(r); JPON.rip.push({ r, m, ph: i * .5 }); }
+  JPZ.onsen = JPON; JPZ.steam = null;
+  if (!JPON.act) {
+    JPON.act = true;
+    actAdd({ x: () => g.ent[0], y: () => o.y, z: () => g.ent[1], r: 3.6, ico: "♨️", txt: "Отдохнуть в источнике",
+      ok: () => JPZ.near && !PL.seat && !PL.fly && !JPON.walk, go: () => jpOnsenZaiti() });
+    actAdd({ x: () => g.seat[0], y: () => o.y + g.deck, z: () => g.seat[1], r: 2.5, pri: 2, ico: "🚶‍♀️", txt: "Выйти из воды",
+      ok: () => PL.seat && PL.seat.key === "onsen", go: () => standUp() });
+  }
+}
+
+/* нажала кнопку: идёт к ступеням, спускается, по скамье к месту — и садится */
+function jpOnsenZaiti() {
+  const g = JPON.g; if (!g) return;
+  JPON.walk = { i: 0, t: 0 };
+  // ближняя к ней точка пути — с неё и начинать (стоит уже на ступенях — не возвращаться на настил)
+  let bi = 0, bd = 1e9; g.path.forEach((q, i) => { const d = Math.hypot(q[0] - PL.pos.x, q[1] - PL.pos.z); if (d < bd && i < 3) { bd = d; bi = i; } });
+  JPON.walk.i = bi;
+  PL.vel.x = PL.vel.z = 0;
+}
+function jpOnsenSest() {
+  const g = JPON.g, o = JPON.o, H0 = PLOTS.home;
+  JPON.walk = null;
+  JPON.cam = [PL.dist, PL.pitch];
+  PL.seat = { x: g.seat[0], y: o.y + g.wl - .48 - .78, gy: o.y + g.deck + .02, z: g.seat[1], rot: Math.PI, act: "onsen", key: "onsen",
+    out: [g.ent[0] - H0.x, g.ent[1] - .35 - H0.z], onUp: jpOnsenVstala };
+  JPON.camGo = { yaw: Math.PI - .55, pitch: -.3, dist: 3.3, t: 0 };   // камера мягко уходит вперёд-вбок: видно лицо, пар и настил за ней
+  PL.vel.set(0, 0, 0);
+  JPON.sitT = 0; jpOnsenPlesk(.9);
+  caption("♨️ Тёплая вода… Сиди сколько хочешь. Встать — кнопкой или джойстиком", 4200);
+}
+function jpOnsenVstala() {
+  JPON.camGo = null; if (JPON.cam) { PL.dist = JPON.cam[0]; PL.pitch = JPON.cam[1]; JPON.cam = null; }
+  jpOnsenPlesk(.6);
+}
+/* плеск: короткий шум через полосовой фильтр и пара капель */
+function jpOnsenPlesk(a) {
+  try {
+    if (typeof ZV === "undefined" || !ZV.ac || !ZV.on) return;
+    const ac = ZV.ac, t0 = ac.currentTime, n = Math.floor(ac.sampleRate * .7), b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0);
+    for (let i = 0; i < n; i++) { const u = i / n; d[i] = (Math.random() * 2 - 1) * Math.pow(1 - u, 3) * (u < .02 ? u / .02 : 1); }
+    const s = ac.createBufferSource(), f = ac.createBiquadFilter(), gn = ac.createGain(); s.buffer = b; f.type = "bandpass"; f.frequency.value = 900; f.Q.value = .7;
+    gn.gain.value = .22 * a; s.connect(f); f.connect(gn); gn.connect(ZV.out || ac.destination); s.start(t0);
+    for (const [dt, fr] of [[.32, 1500], [.55, 1900]]) { const o = ac.createOscillator(), g2 = ac.createGain(); o.frequency.setValueAtTime(fr, t0 + dt); o.frequency.exponentialRampToValueAtTime(fr * 1.6, t0 + dt + .06);
+      g2.gain.setValueAtTime(0, t0 + dt); g2.gain.linearRampToValueAtTime(.035 * a, t0 + dt + .005); g2.gain.exponentialRampToValueAtTime(.0005, t0 + dt + .09); o.connect(g2); g2.connect(ZV.out || ac.destination); o.start(t0 + dt); o.stop(t0 + dt + .12); }
+  } catch (e) {}
+}
+
+/* ── каждый кадр (из jpLiveUpdate) ── */
+function jpOnsenUpdate(dt, t) {
+  const g = JPON.g; if (!g) return;
+  // идёт в воду
+  const W = JPON.walk;
+  if (W) {
+    if (Math.hypot(IN.mx || 0, IN.mz || 0) > .35 || PL.fly || PL.seat) JPON.walk = null;
+    else {
+      const q = g.path[W.i], dx = q[0] - PL.pos.x, dz = q[1] - PL.pos.z, d = Math.hypot(dx, dz), sp = 1.1;
+      W.t += dt;
+      if (d < .12 || W.t > 9) { W.i++; if (W.i >= g.path.length || W.t > 9) jpOnsenSest(); }
+      else {   // идёт сама своими ногами: скорость задаём так, чтобы после торможения в playerUpdate (следующий кадр) осталась sp
+        const vv = Math.min(sp, d / Math.max(dt, .016)) / (1 - Math.min(.9, 14 * dt));
+        PL.vel.x = dx / d * vv; PL.vel.z = dz / d * vv;
+      }
+    }
+  }
+  // пар: клуб отрывается от воды, растёт и тает; у камеры — прозрачнее
+  const cam = R.cam.position, wind = (typeof SKY !== "undefined" && SKY.wv && SKY.wv.wind) || .4;
+  for (const s of JPON.steam) {
+    const k = ((t / s.L + s.ph) % 1), x = s.x + Math.sin(t * .35 + s.ph * 9) * .18 + k * k * .5 * wind, y = g.wy + .08 + k * s.up, z = s.z + Math.cos(t * .3 + s.ph * 7) * .15;
+    s.s.position.set(x, y, z); s.s.scale.setScalar(.35 + k * s.sm); s.m.rotation = s.rot + k * s.sp;
+    const near = smooth(.5, 2.2, Math.hypot(cam.x - x, cam.y - y, cam.z - z));
+    s.m.opacity = smooth(0, .2, k) * Math.pow(1 - k, 1.5) * .6 * s.a * near;
+  }
+  for (const s of JPON.wisp) {   // пряди у самой воды: медленно ползут и дышат
+    const x = s.x + Math.sin(t * .12 + s.ph) * .35, z = s.z + Math.cos(t * .1 + s.ph * 1.3) * .25;
+    s.s.position.set(x, g.wy + .14, z); s.s.scale.setScalar(s.sm + Math.sin(t * .4 + s.ph) * .12);
+    s.m.opacity = (.16 + .06 * Math.sin(t * .5 + s.ph * 2)) * smooth(.5, 2, Math.hypot(cam.x - x, cam.y - g.wy, cam.z - z));
+  }
+  // круги по воде, пока сидит
+  const on = PL.seat && PL.seat.key === "onsen";
+  if (on) JPON.sitT += dt;
+  const cg = JPON.camGo;
+  if (on && cg) { const k = Math.min(1, dt * 2.2); PL.yaw = lerpAngle(PL.yaw, cg.yaw, k); PL.pitch = lerp(PL.pitch, cg.pitch, k); PL.dist = lerp(PL.dist, cg.dist, k); if ((cg.t += dt) > 2.2) JPON.camGo = null; }
+  for (const r of JPON.rip) {
+    r.r.visible = on;
+    if (!on) continue;
+    const k = ((JPON.sitT * .45 + r.ph) % 1);
+    r.r.position.set(g.seat[0], g.wy + .02, g.seat[1]); r.r.scale.setScalar(.35 + k * 1.1); r.m.opacity = (1 - k) * .22 * smooth(0, 1.5, JPON.sitT);
+  }
+}
+
+/* ── табличка тории (гакудзука): чёрная лаковая доска, золотая рамка, «星花» — Хосихана, столбиком; с обеих сторон ──
+   r4 09.12 (Андрей, фото 191735: на табличке пустой тёмный квадрат). Иероглифы нарисованы чертами (шрифт CJK есть не везде). */
+function jpGakuMat() {
+  const M = JPD.mats || jpdMaterials(); if (M.gaku) return M.gaku;
+  const c = document.createElement("canvas"); c.width = 160; c.height = 256; const x = c.getContext("2d");
+  const gr = x.createLinearGradient(0, 0, 160, 256); gr.addColorStop(0, "#241a13"); gr.addColorStop(1, "#140f0b"); x.fillStyle = gr; x.fillRect(0, 0, 160, 256);
+  const gold = "#e2bd62";
+  x.strokeStyle = gold; x.lineWidth = 9; x.strokeRect(6, 6, 148, 244); x.lineWidth = 2.5; x.strokeRect(17, 17, 126, 222);
+  x.lineCap = "round"; x.lineJoin = "round";
+  const kanji = (strokes, ox, oy, s) => { x.lineWidth = 7.2 * s / 100 * 1.35; x.strokeStyle = gold; x.shadowColor = "rgba(0,0,0,.6)"; x.shadowBlur = 2;
+    x.beginPath(); for (const st of strokes) st.forEach(([a, b], i) => (i ? x.lineTo : x.moveTo).call(x, ox + a * s / 100, oy + b * s / 100)); x.stroke(); x.shadowBlur = 0; };
+  // 星: 日 сверху, 生 снизу
+  kanji([[[28, 8], [28, 40]], [[28, 8], [72, 8], [72, 40]], [[28, 24], [72, 24]], [[28, 40], [72, 40]],
+    [[38, 46], [26, 62]], [[30, 57], [76, 57]], [[50, 46], [50, 92]], [[33, 75], [68, 75]], [[16, 93], [84, 93]]], 30, 28, 100);
+  // 花: 艹 сверху, 化 снизу (亻 и 匕)
+  kanji([[[10, 18], [90, 18]], [[34, 6], [34, 31]], [[66, 6], [66, 31]],
+    [[40, 37], [17, 63]], [[28, 52], [28, 97]], [[52, 40], [52, 84], [58, 92], [86, 92], [86, 80]], [[52, 70], [84, 49]]], 30, 132, 100);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  const m = new THREE.MeshStandardMaterial({ map: t, emissive: 0x3a2a12, emissiveMap: t, emissiveIntensity: .35, roughness: .45, metalness: .1 }); jpdFog(m);
+  return (M.gaku = m);
+}
+function jpGaku(G, big, yN, H) {
+  jpGakuMat();
+  // доска чуть выше и уже квадрата: стоит на нуки, верх заходит на симаги — как у настоящих тории
+  const w = big ? .68 : .25, y0 = big ? yN + .3 : yN + .02, y1 = big ? H - .9 : yN + .74, zf = big ? .4 : .135, th = big ? .07 : .035;
+  for (const s of [1, -1]) {
+    G.box("black", -w, y0, s > 0 ? zf : -zf - th, w, y1, s > 0 ? zf + th : -zf);
+    const z = s * (zf + th + .002);
+    if (s > 0) G.quad("gaku", [-w + .02, y0 + .02, z], [w - .02, y0 + .02, z], [w - .02, y1 - .02, z], [-w + .02, y1 - .02, z], [0, 0], [1, 0], [1, 1], [0, 1]);
+    else G.quad("gaku", [w - .02, y0 + .02, z], [-w + .02, y0 + .02, z], [-w + .02, y1 - .02, z], [w - .02, y1 - .02, z], [0, 0], [1, 0], [1, 1], [0, 1]);
+  }
+}
+
+/* ── бочка для дождевой воды тэнсуй-оке у дома (r4 09.12, Андрей, фото 191742: «странный предмет» — чурбак с чёрной квадратной
+   крышкой): клёпки с выпуклостью, три бамбуковых обруча, круглая крышка с ручкой, на ней ковшик хисяку; твёрдая ── */
+function jpTaru(G, C, x, z) {
+  G.lathe("wood", x, z, [[.27, 0], [.31, .2], [.325, .4], [.31, .6], [.28, .78], [.26, .78], [.26, .7]], 14);
+  for (const [y, r] of [[.06, .293], [.38, .332], [.6, .318]]) G.cyl("bamboo", x, z, y, y + .045, r, r, 14, false);
+  G.cyl("woodD", x, z, .77, .81, .3, .3, 14); G.box("woodD", x - .2, .81, z - .025, x + .2, .85, z + .025);
+  G.cyl("hinoki", x + .1, z - .12, .81, .89, .055, .06, 8); G.beam("bamboo", [x + .1, .86, z - .07], [x - .02, .93, z + .36], .025, .025);
+  C.post(x, z, .33, 0, .85);
 }
 
 /* ══════ 48_derevya.js ══════ */
@@ -13788,6 +14258,7 @@ function dvBarkGeo(T, lvl) {
     const FL = b.dep === 0 && lvl < 2 && S.fl && T.rootTh ? { h: dvFlareH(S), a: .8 * S.fl, sg: 0 } : null;
     if (FL) { ns = dvTrunkNs(lvl); FL.sg = Math.max(.5, 1.25 * TAU / ns); }   // 3-й заход: валики шире и мягче
     const ku = Math.max(1, Math.round(TAU * b.r[0] / .8)), base = pos.length / 3, ph = (bi * .618) % 1;
+    const kv = 1.6 * Math.min(1, Math.max(.12, TAU * b.r[0] / ku / .8));   // r3 09.12 (фото 191737 «кирпичи на ветвях»): у тонкой ветви рисунок коры по длине мельче — в той же пропорции, что вокруг (было 1,6 м на любой толщине: плитки во всю ширину ветви)
     let N = null, vl = 0;
     for (let i = 0; i < n; i++) {
       const P = b.p[i], Pa = b.p[Math.max(0, i - 1)], Pb = b.p[Math.min(n - 1, i + 1)];
@@ -13812,8 +14283,8 @@ function dvBarkGeo(T, lvl) {
         }
         pos.push(P[0] + rx * rr, P[1] + ry * rr, P[2] + rz * rr);
         nor.push(rx, ry, rz);
-        uv.push(j / ns * ku, vl / 1.6);
-        ag.push(b.root ? 1 : FL ? .98 * (1 - smooth(-.05, FL.h * .95, P[1])) : 0);   // ствол ≤ .98, корень 1 — шейдер различает
+        uv.push(j / ns * ku, vl / kv);
+        ag.push(b.root ? 1 : b.dep === 0 ? Math.max(.004, FL ? .98 * (1 - smooth(-.05, FL.h * .95, P[1])) : 0) : 0);   // r3 09.12: весь ствол ≥ .004 — метка «ствол» для ветвей у девочки (DV_WIND): толстый ствол не мнётся   // ствол ≤ .98, корень 1 — шейдер различает
         let k = 1, g = 1, bl = 1;
         if (b.dep === 0 || b.root) k = .72 + .28 * smooth(-.4, 1.3 * sc, P[1]);   // r3 08.12: низ ствола и корни темнее не так сильно (было .55 — «чёрные лапы»)
         if (birch && (b.dep === 0 || b.root)) { const q = smooth(2.2, .1, P[1]) * (.55 + .45 * Math.sin(th * 5 + P[1] * 7) * Math.sin(th * 3 - P[1] * 4)); k *= 1 - .7 * Math.max(0, q); }
@@ -13846,8 +14317,39 @@ function dvBarkGeo(T, lvl) {
 function dvLeafGeo(T, lvl) {
   const L = T.L, step = [1, 3, 8][lvl], grow = [1, 1.62, 2.55][lvl], rows = lvl ? 2 : DV.rows, cols = lvl ? 2 : 3;
   const pos = [], nor = [], uv = [], col = [], aw = [], idx = [];
+  /* r5 09.12 (фото 191739 «сакуровый сад с высоты — бледная россыпь, пепел, без объёма», 191738 «сосна с высоты — скелет»):
+     облако цветения сакуры / подушка хвои сосны (f.uv2 — 47x jpfLeaves): плотная карточка лицом наружу — от середины кроны (f.cn)
+     или своей подушки (f.pn), «верх» карточки — верх мира, нормали куполом (сверху свет, снизу тень). Вдали — вместо отдельных
+     цветков и пучков (в их рисунке много пустоты, вдали они тают — сквозь крону небо пятнами); вблизи — каждая 5-я ещё и подложкой,
+     утопленной внутрь кроны (темнее): крона к середине плотная, отдельные цветки — как были, поверх. */
+  const kumo = (f, k, sink) => {
+    const n0 = f.pn || f.cn, len = f.s2 * k, hw = len * f.w2 * .5, cell = f.uv2;
+    /* 2-й заход: каждая карточка наклонена в случайную сторону на 15–65° от «наружу» — на краю кроны они не встают все ребром
+       к взгляду (было: по краю крон «перья» — карточки ребром, рисунок вытянут в полосы) */
+    const tz = .26 + .88 * ((f.ph * 7919.31) % 1), az = f.ph * TAU * 3, [u0, v0] = dvBasis(n0), ct = Math.cos(tz), st = Math.sin(tz) * Math.cos(az), sv = Math.sin(tz) * Math.sin(az);
+    const nn = [n0[0] * ct + u0[0] * st + v0[0] * sv, n0[1] * ct + u0[1] * st + v0[1] * sv, n0[2] * ct + u0[2] * st + v0[2] * sv];
+    let ax = [-nn[0] * nn[1], 1 - nn[1] * nn[1], -nn[2] * nn[1]], l = h3(ax[0], ax[1], ax[2]);
+    if (l < .3) { ax = dvBasis(nn)[0]; l = 1; }
+    ax = [ax[0] / l, ax[1] / l, ax[2] / l];
+    const sd = [nn[1] * ax[2] - nn[2] * ax[1], nn[2] * ax[0] - nn[0] * ax[2], nn[0] * ax[1] - nn[1] * ax[0]], base = pos.length / 3, dk = sink ? .88 : 1;
+    const c = [f.p[0] - nn[0] * len * sink - ax[0] * len * .5, f.p[1] - nn[1] * len * sink - ax[1] * len * .5, f.p[2] - nn[2] * len * sink - ax[2] * len * .5];
+    for (let r = 0; r < 2; r++) for (let q = 0; q < 2; q++) {
+      const s = q * 2 - 1;
+      pos.push(c[0] + ax[0] * r * len + sd[0] * s * hw, c[1] + ax[1] * r * len + sd[1] * s * hw, c[2] + ax[2] * r * len + sd[2] * s * hw);
+      const nx = n0[0] + nn[0] * .3 + ax[0] * (r - .5) * .5 + sd[0] * s * .2, ny = n0[1] + nn[1] * .3 + ax[1] * (r - .5) * .5 + sd[1] * s * .2, nz = n0[2] + nn[2] * .3 + ax[2] * (r - .5) * .5 + sd[2] * s * .2, nl = h3(nx, ny, nz) || 1;   // 3-й заход: свет по нормали кроны — карточки светятся вместе, шапка светлая, низ в тени (было: по своей нормали — каждая отдельным серым «диском»)
+      nor.push(nx / nl, ny / nl, nz / nl);
+      uv.push(cell[0] + q * cell[2], cell[1] + (1 - r) * cell[3]);
+      const sh = dk * (.88 + .12 * r);
+      col.push(f.c[0] * sh * 1.03, f.c[1] * sh * .98, f.c[2] * sh * .92);   // 3-й заход: чуть теплее — тень облака розово-серая, не сиреневая
+      aw.push(f.fx, f.ph);
+    }
+    idx.push(base, base + 1, base + 2, base + 1, base + 3, base + 2);
+  };
+  const KK = [1, 1.6, 2.45];
+  /* r5 09.12, 3-й заход: подложка облаков на ближней детализации снята — вблизи под цветками висели крупные сиреневые «блины»; вблизи — отдельные цветки как были */
   for (let i = lvl ? 1 : 0; i < L.length; i += step) {
-    const f = L[i], len = f.s * grow, hw = len * f.w * .5, a = f.a, n = f.n, cell = f.uv || DV.cells[f.cell];   // f.uv — атлас острова (jp-flora 06.12)
+    if (lvl && L[i].uv2) { kumo(L[i], KK[lvl], 0); continue; }   // r5 09.12
+    const f = L[i], len = f.s * grow * (lvl && f.gk ? f.gk : 1), hw = len * f.w * .5, a = f.a, n = f.n, cell = f.uv || DV.cells[f.cell];   // f.uv — атлас острова (jp-flora 06.12)
     const sd = [n[1] * a[2] - n[2] * a[1], n[2] * a[0] - n[0] * a[2], n[0] * a[1] - n[1] * a[0]];
     const base = pos.length / 3, fold = lvl ? 0 : f.fold, curl = lvl ? 0 : f.curl;
     for (let r = 0; r < rows; r++) {
@@ -13859,7 +14361,8 @@ function dvLeafGeo(T, lvl) {
         const sg = Math.sign(s), k2 = 2 * curl * t;
         let nx = n[0] - sd[0] * sg * fold - a[0] * k2, ny = n[1] - sd[1] * sg * fold - a[1] * k2, nz = n[2] - sd[2] * sg * fold - a[2] * k2;
         let l = h3(nx, ny, nz) || 1;
-        nx = nx / l * .58 + f.cn[0] * .42; ny = ny / l * .58 + f.cn[1] * .42; nz = nz / l * .58 + f.cn[2] * .42;
+        const cw = f.cw || .42;   // r3 09.12: f.cw — доля нормали «по форме кроны» (цветы сакуры — облаком), f.gk — крупнее вдали (47x jpfLeaves)
+        nx = nx / l * (1 - cw) + f.cn[0] * cw; ny = ny / l * (1 - cw) + f.cn[1] * cw; nz = nz / l * (1 - cw) + f.cn[2] * cw;
         l = h3(nx, ny, nz) || 1;
         nor.push(nx / l, ny / l, nz / l);
         uv.push(cell[0] + (s * .5 + .5) * cell[2], cell[1] + (1 - t) * cell[3]);
@@ -13892,7 +14395,7 @@ function dvGeo(pos, nor, uv, col, aw, idx, leaf, ag) {
 /* ── материалы: ветер, свет сквозь лист, туман и цвет как у всего мира ── */
 const DV_WIND = (leaf) => `${leaf ? "" : `
   /* r3 08.12: на склоне комель и корни ложатся по земле: вниз по склону — опускаются, вверх — прячутся (aGs — уклон земли у дерева) */
-  if (aG > .002) { vec2 oxz = (instanceMatrix * vec4(transformed, 0.)).xz; float sh = clamp(dot(aGs, oxz), -2.6, 2.6); transformed.y += (sh < 0. ? sh * 1.15 : sh * .6 * step(.99, aG)) * aG / length(instanceMatrix[1].xyz); }`}   /* по склону корни глубже плоскости (земля не плоская — иначе выходят «пластиной» или висят): вниз — опускаются больше; вверх поднимаются только корни и меньше склона, ствол вверх не сдвигается (3-й заход: иначе кольца комля сходились — «рваная юбка») */
+  if (aG > .005) { vec2 oxz = (instanceMatrix * vec4(transformed, 0.)).xz; float sh = clamp(dot(aGs, oxz), -2.6, 2.6); transformed.y += (sh < 0. ? sh * 1.15 : sh * .6 * step(.99, aG)) * aG / length(instanceMatrix[1].xyz); }`}   /* по склону корни глубже плоскости (земля не плоская — иначе выходят «пластиной» или висят): вниз — опускаются больше; вверх поднимаются только корни и меньше склона, ствол вверх не сдвигается (3-й заход: иначе кольца комля сходились — «рваная юбка») */
   { float tph = instanceMatrix[3][0] * .071 + instanceMatrix[3][2] * .053;
     float sw = (sin(uTime * .83 + tph) * .7 + sin(uTime * 1.71 + tph * 1.7 + aW.y * 2.) * .3) * uWind;
     transformed.x += sw * aW.x * .34; transformed.z += cos(uTime * .67 + tph) * aW.x * .2 * uWind;
@@ -13901,10 +14404,11 @@ const DV_WIND = (leaf) => `${leaf ? "" : `
      естественным»): у тела ветки и листья отгибаются в стороны, чуть вверх и по ходу движения (тело тащит ветку). Сила uBrush.w —
      пружина (61c_vetki.js): нарастает и спадает с запаздыванием, на выходе чуть перелетает. Где ветку отпустили (uBrushT — точка,
      отстающая за спиной), ветка качается туда-обратно и затихает (uBrushT.w). Листья у тела мелко дрожат (uBrushD.z).
-     uBrushD: xy — куда идёт, z — дрожь, w — скорость. Ствол (у оси дерева) не двигается; r3 08.12: комель и корни (aG) — тоже. */
+     uBrushD: xy — куда идёт, z — дрожь, w — скорость. Ствол (у оси дерева) не двигается; r3 08.12: комель и корни (aG) — тоже; r3 09.12: и весь толстый ствол (aG ≥ .004 —
+     раньше кора синбоку у девочки вдавливалась, и верёвка симэнава висела в воздухе, фото 191746). */
   if (abs(uBrush.w) > .001 || uBrushT.w > .001) {
     vec3 wq = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;
-    float ax = length(wq.xz - instanceMatrix[3].xz), stem = smoothstep(.3, .85, ax)${leaf ? "" : " * (1. - aG)"}, vph = dot(wq.xz, vec2(3.1, 2.3)) + wq.y * 1.7;
+    float ax = length(wq.xz - instanceMatrix[3].xz), stem = smoothstep(.3, .85, ax)${leaf ? "" : " * (1. - step(.003, aG))"}, vph = dot(wq.xz, vec2(3.1, 2.3)) + wq.y * 1.7;
     vec3 dd = wq - uBrush.xyz; float r = length(dd.xz);
     float k = (1. - smoothstep(.3, 1.7, r)) * smoothstep(-1.25, -.75, dd.y) * (1. - smoothstep(.55, 1.2, dd.y)) * stem * uBrush.w;
     /* r4 08.12 (Андрей: «момент прохождения кустов не похож на настоящий»): куст, в котором девочка (uBrushB, 61c_vetki.js) —
@@ -14007,6 +14511,7 @@ function dvStage(J) {
   if (J.s < 7) return false;
   const T = J.T, S = T.S;
   const o = { key: J.key, vi: J.vi, H: T.H, rad: T.rad || T.CR || 2, r1: S.bush ? 0 : T.r1, ch: T.ch, gB: J.gB, gL: J.gL, P: [null, null, null], sh: null };
+  o.trk = T.B[0] && T.B[0].r ? [T.B[0].p.map((q) => q[1]), T.B[0].r] : null;   // r3 09.12: толщина ствола по высоте — верёвка симэнава по стволу (47x jpfShinRope)
   o.nLeaf = T.L.length; o.nB = T.B.length;
   DV.tpl.set(dvTplKey(J.key, J.vi), o);
   DV.genMs += J.ms; DV.nGen++;
@@ -14110,14 +14615,20 @@ function dvSync() {
 /* при запуске: сразу вырастить образцы всех деревьев вокруг */
 async function treesBoot(cam) {
   dvSync();
-  const need = new Set();
-  for (const L of DV.chunks.values()) for (const t of L) need.add(dvTplKey(t.key, t.vi));
+  // r1 09.12 (Андрей: «загрузка игры очень долгая»): при загрузке — только образцы деревьев ближе DV.mid + 25 м (их видно
+  //   в первом кадре крупно); дальние растут уже в игре по кадрам (dvStep в treesUpdate), ближние к девочке первыми
+  const need = new Set(), later = new Map(), p = PL.pos, R2 = (DV.mid + 25) * (DV.mid + 25);
+  for (const L of DV.chunks.values()) for (const t of L) {
+    const k = dvTplKey(t.key, t.vi), d2 = (t.x - p.x) * (t.x - p.x) + (t.z - p.z) * (t.z - p.z);
+    if (d2 < R2) need.add(k); else if (!(later.get(k) <= d2)) later.set(k, d2);
+  }
   let i = 0;
   for (const k of need) {
     if (!DV.tpl.has(k)) { const [key, vi] = k.split("#"); dvMake(key, +vi); }
     if (++i % 4 === 0) { loadStage("Сажаю деревья… " + i + " из " + need.size, .9 + .06 * i / need.size); await nextFrame(); }
   }
   DV.want.clear();
+  for (const [k] of [...later].sort((a, b) => a[1] - b[1])) if (!DV.tpl.has(k)) DV.want.add(k);   // r1 09.12: дальние — после появления
   treesUpdate(cam, 0, true); treesShadow();
 }
 const _dvd = new THREE.Vector3();
@@ -14849,7 +15360,7 @@ function fotoFaceMat(o) {
   if (!F.img && !F.loading) {
     const img = new Image();
     img.onload = () => { F.img = img; fotoPrep(F); for (const q of F.users) { const k = q.key; q.key = ""; fotoDraw(q.x, q.o, q.ex || {}); q.t.needsUpdate = true; q.key = k; } };
-    img.src = "assets/zemlya/" + F.src + "?v=20261209-0251";
+    img.src = "assets/zemlya/" + F.src + "?v=20261209-1037";
     F.loading = img;
   }
   return m;
@@ -18566,7 +19077,7 @@ function knigiInit() {
 }
 function knigiLoad() {
   if (KN.data) return Promise.resolve(KN.data);
-  if (!KN.load) KN.load = fetch("assets/zemlya/knigi.json?v=20261209-0251").then((r) => r.json()).then((j) => {
+  if (!KN.load) KN.load = fetch("assets/zemlya/knigi.json?v=20261209-1037").then((r) => r.json()).then((j) => {
     // сказки из 58b_dom.js — тоже на полку
     if (typeof BOOKS !== "undefined") j.shelves.push({ k: "skazki", n: "Сказки", ico: "🧚", c: "#e9a0c0", books: BOOKS.map((b, i) => ({ id: "sk" + i, t: b[0], a: "", parts: [{ t: b[0], x: b[1] }] })) });
     return (KN.data = j);
@@ -21624,6 +22135,7 @@ function golPos(F, Y, phi, E, out) {
   const [W, Zf, Zb, tb, zc, bN] = golRing(F, Y), s = Math.sin(phi), c = Math.cos(phi);
   let x = W * s, z = c >= 0 ? Zf * Math.pow(c, .62) : -Zb * Math.pow(-c, .92);
   if (tb > 0) z = lerp(z, zc + bN * c, tb * tb * (3 - 2 * tb));   // низ — сечение как у трубки шеи (эллипс с центром сзади)
+  if (F.t === "g" && c > 0) z -= .014 / F.d * c * smooth(-1.9, -2.5, Y);   // r1 09.12: перёд шеи к низу уходит назад, к трубке шеи тела — срез не стоит полкой перед воротом
   let nx = s / W, nz = c / (c >= 0 ? Zf : Zb); const nl = Math.hypot(nx, nz) || 1; nx /= nl; nz /= nl;
   const fr = smooth(-.05, .45, c);
   if (fr > 0 && Y < GOL_YC + .3) {
@@ -22633,12 +23145,80 @@ function garSkirtGeo(sk) {
     if (sk.pleat) rr += .05 * Math.abs(Math.sin(ang * 10)) * t;
     if (sk.frill) rr += .045 * sk.frill * Math.sin(ang * 9 + 1.3) * Math.pow(t, 1.5);
     P.setXYZ(i, px * rr, py - (sk.frill ? .012 * Math.sin(ang * 7) * t * t : 0), .012 + (pz - .012) * rr);
-    const k = clamp(Math.pow(t, 1.25) * (sk.straight ? .95 : .82), 0, .95), s = clamp(px / (sk.r * .8), -1, 1);
-    const wl = k * (.5 + .5 * s), wr = k * (.5 - .5 * s);
-    SI.setXYZW(i, H, L, Rr, 0); SW.setXYZW(i, 1 - k, wl, wr, 0);
+    SI.setXYZW(i, H, L, Rr, 0); SW.setXYZW(i, 1, 0, 0, 0);   // r1 09.12: юбка на тазе, ноги она обходит сама (garSkirtFit); было — веса бёдер у подола (до .82)
   }
   g.computeVertexNormals();
+  garSkirtPrep(g, (IS_TOUCH ? 32 : 44) + 1);
   return g;
+}
+/* r1 09.12 (Андрей: «нога/бедро просвечивает сквозь платье… не должно пропускать тело ни в одной позе»): юбка была пришита к
+   бёдрам весами — перед шёл за двумя ногами наполовину, и шаг, присед, поклон, сидя — бедро выходило сквозь ткань. Теперь юбка
+   на тазе, а каждая её полоска от пояса вниз (столбец сетки) сама отходит наружу ровно настолько, чтобы обойти бедро и голень
+   с запасом (garSkirtFit, каждый кадр): шаг — подол отходит вперёд и назад, села или присела — ткань ложится на колени.
+   В покое юбка как была (запас считается от позы покоя). */
+const _gsv = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+function garSkirtLeg(R, Q, rest) {                                   // точки бедра и голени в осях юбки: [x, y, z, толщина] ×2 ноги
+  const H = R.rest.Hips, [J, K, A] = _gsv; let n = 0;
+  for (const sd of ["Left", "Right"]) {
+    const up = R.by[sd + "UpLeg"], lo = R.by[sd + "Leg"], ft = R.by[sd + "Foot"];
+    if (rest) { J.copy(R.rest[sd + "UpLeg"]); K.copy(R.rest[sd + "Leg"]).add(J); A.copy(R.rest[sd + "Foot"]).add(K); }
+    else { up.updateMatrix(); lo.updateMatrix(); J.copy(up.position); K.copy(lo.position).applyMatrix4(up.matrix); A.copy(ft.position).applyMatrix4(lo.matrix).applyMatrix4(up.matrix); }
+    for (let k = 0; k <= 9; k++) {
+      const th = k <= 6, s = th ? k / 6 : (k - 6) / 3, a = th ? J : K, b = th ? K : A;
+      const r = th ? (s < .1 ? lerp(.08, .088, s / .1) : lerp(.088, .055, (s - .1) / .9)) : lerp(.056, .04, s);
+      Q[n++] = H.x + lerp(a.x, b.x, s); Q[n++] = H.y + lerp(a.y, b.y, s); Q[n++] = H.z + lerp(a.z, b.z, s); Q[n++] = r * 1.04 + .01;
+    }
+  }
+  return n >> 2;
+}
+function garSkirtNeed(S, j, Q, nq) {                                  // на какой угол от отвеса должна отойти полоска j, чтобы обойти ноги
+  const o = j * 3, px = S.p0[o], py = S.p0[o + 1], pz = S.p0[o + 2], dx = S.dx[j], dz = S.dz[j];
+  let need = -9;
+  for (let k = 0; k < nq; k++) {
+    const qx = Q[k * 4] - px, qy = Q[k * 4 + 1] - py, qz = Q[k * 4 + 2] - pz, r = Q[k * 4 + 3];
+    const u = qx * dx + qz * dz, e = qx * dz - qz * dx, f = 1 - (e / (r + .04)) ** 2;
+    if (f <= 0) continue;
+    const re = r * Math.sqrt(f), D = Math.hypot(u, qy);
+    if (D - re > S.L[j]) continue;
+    const b = Math.atan2(u, -qy) + Math.asin(Math.min(1, re / Math.max(D, re)));
+    if (b > need) need = b;
+  }
+  return need;
+}
+function garSkirtPrep(g, R1) {
+  const R = GAR.R, P = g.attributes.position; if (!R) return;
+  const NR = P.count / R1, p0 = P.array.slice(), n0 = g.attributes.normal.array.slice();
+  const S = { p0, n0, R1, NR, dx: new Float32Array(R1), dz: new Float32Array(R1), L: new Float32Array(R1), base: new Float32Array(R1), al: new Float32Array(R1), q: new Float32Array(80), on: false };
+  for (let j = 0; j < R1; j++) {
+    const o = j * 3, h = ((NR - 1) * R1 + j) * 3, cx = p0[o], cz = p0[o + 2] - .012, l = Math.hypot(cx, cz) || 1;
+    S.dx[j] = cx / l; S.dz[j] = cz / l;
+    const hu = (p0[h] - p0[o]) * S.dx[j] + (p0[h + 2] - p0[o + 2]) * S.dz[j], hy = p0[h + 1] - p0[o + 1];
+    S.L[j] = Math.hypot(hu, hy);
+    S.base[j] = Math.atan2(hu, -hy);
+  }
+  const nq = garSkirtLeg(R, S.q, true);
+  for (let j = 0; j < R1; j++) S.base[j] = Math.max(S.base[j], garSkirtNeed(S, j, S.q, nq)) + .03;
+  g.userData.fit = S;
+}
+function garSkirtFit(m) {
+  const R = GAR.R, g = m.geometry, S = g.userData.fit; if (!R || !S) return;
+  const nq = garSkirtLeg(R, S.q, false), al = S.al;
+  let any = false;
+  for (let j = 0; j < S.R1; j++) { al[j] = clamp(garSkirtNeed(S, j, S.q, nq) - S.base[j], 0, Math.max(0, 1.8 - S.base[j])); if (al[j] > 1e-3) any = true; }
+  if (!any && !S.on) return;
+  S.on = any;
+  const P = g.attributes.position.array, N = g.attributes.normal.array, p0 = S.p0, n0 = S.n0, R1 = S.R1;
+  for (let i = 0; i < S.NR; i++) for (let j = 0; j < R1; j++) {
+    const o = (i * R1 + j) * 3, a = al[j];
+    if (a < 1e-4) { P[o] = p0[o]; P[o + 1] = p0[o + 1]; P[o + 2] = p0[o + 2]; N[o] = n0[o]; N[o + 1] = n0[o + 1]; N[o + 2] = n0[o + 2]; continue; }
+    const c = Math.cos(a), s = Math.sin(a), dx = S.dx[j], dz = S.dz[j], t = j * 3;
+    const ox = p0[o] - p0[t], oy = p0[o + 1] - p0[t + 1], oz = p0[o + 2] - p0[t + 2], u = ox * dx + oz * dz, e = ox * dz - oz * dx;
+    const u2 = u * c - oy * s, y2 = u * s + oy * c;
+    P[o] = p0[t] + dx * u2 + dz * e; P[o + 1] = p0[t + 1] + y2; P[o + 2] = p0[t + 2] + dz * u2 - dx * e;
+    const nu = n0[o] * dx + n0[o + 2] * dz, ne = n0[o] * dz - n0[o + 2] * dx, nu2 = nu * c - n0[o + 1] * s, ny2 = nu * s + n0[o + 1] * c;
+    N[o] = dx * nu2 + dz * ne; N[o + 1] = ny2; N[o + 2] = dz * nu2 - dx * ne;
+  }
+  g.attributes.position.needsUpdate = true; g.attributes.normal.needsUpdate = true;
 }
 function garSkirtCanvas(it, sk) {
   const W = 128, H = 128, c = document.createElement("canvas"); c.width = W; c.height = H; const x = c.getContext("2d");
@@ -23019,8 +23599,10 @@ function garApply() {
     const kk = "k|" + (dr ? "d" + st.dress : st.bot);
     if (!C.has(kk)) C.set(kk, garMat(garTex(garSkirtCanvas(sIt, sk), true), { side: THREE.DoubleSide }));
     const m = new THREE.SkinnedMesh(garSkirtGeo(sk), C.get(kk)); m.frustumCulled = false; R.root.add(m); m.bind(R.skel, P.legs[0].bindMatrix); GAR.extra.push(m);
+    GAR.tick.push(() => garSkirtFit(m));                                       // r1 09.12: ноги не выходят сквозь юбку
     if (sk.frill && sIt.fab === "tulle" || sk.frill === 1) {                     // пышная — второй слой
       const g2 = garSkirtGeo(Object.assign({}, sk, { h: sk.h + .03, r: sk.r * 1.08 })), m2 = new THREE.SkinnedMesh(g2, C.get(kk)); m2.frustumCulled = false; R.root.add(m2); m2.bind(R.skel, P.legs[0].bindMatrix); GAR.extra.push(m2);
+      GAR.tick.push(() => garSkirtFit(m2));
     }
   }
   // мелочи кофты: капюшон, воротники, рюши, пышные рукава
@@ -24138,6 +24720,65 @@ function postRender(r, scene, cam) {
   ppPass(M.fin, null);
 }
 
+/* ══════ 89_r1_pozzhe.js ══════ */
+/* r1 09.12 (Андрей: «загрузка игры очень долгая»): дома и жизнь Острова Сакуры не строятся при загрузке, если девочка
+   появляется вдали от острова (на сервере это 3,5–5,5 с из ~19 с загрузки). Строятся потом, в кадрах, понемногу, когда
+   подлетаем или подходим ближе 1400 м (как природа острова — JPF.job в 47x): сначала дома (их видно издалека, ближе 900 м),
+   потом жизнь (её видно ближе 420 м от середины). Пока не достроено — JPD.on / JPZ.on выключены: столкновения и ходьба
+   по полам включаются целиком, когда всё готово. Появилась на острове или прыгнула туда по карте — строится сразу. */
+const JPL = { st: 0, scene: null, job: null, now: false, ms: 0, steps: 0, max: 0, n16: 0, n50: 0, t0: 0, t1: 0 };   // st: 0 — нет острова/не начато, 1 — ждёт и строит, 2 — готово
+/* где появится девочка — как в 90_boot (прошлое место из сохранения, иначе у первой деревни) */
+function jpLaterSpawn(sv) {
+  const v0 = MAP.meta.villages && MAP.meta.villages[0];
+  let x = v0 ? v0.x + 1 : 0, z = v0 ? v0.z + 10 : 0;
+  if (sv && sv.p && sv.p[0] > 4 && sv.p[1] > 4 && sv.p[0] < MAP.size - 4) { x = sv.p[0]; z = sv.p[1]; }
+  return [x, z];
+}
+function jpLater(scene, sv) {
+  if (!MAP.meta.jp) return;
+  const [x, z] = jpLaterSpawn(sv);
+  if (jpfDist(x, z) < JPF.near0) { jpLive(scene); jpDoma(scene); JPL.st = 2; return; }   // рядом с островом — как раньше, сразу
+  JPL.scene = scene; JPL.st = 1;
+}
+/* шейдеры новой части — видеокартой параллельно (как при загрузке, под тот же холст PP.main), пока часть невидима */
+function* jpLaterWarm(root) {
+  if (!root || !R.r.compileAsync || JPL.now) return;   // JPL.now — достраиваем разом (перенос на остров): не ждать
+  let done = false; const r = R.r;
+  try { r.setRenderTarget(PP.lvl && PP.main ? PP.main : null); r.compileAsync(root, R.cam, R.scene).then(() => { done = true; }, () => { done = true; }); }
+  catch (e) { done = true; } finally { r.setRenderTarget(null); }
+  const t0 = performance.now();
+  while (!done && !JPL.now && performance.now() - t0 < 6000) yield 1;   // 1 — «жду видеокарту»: в этом кадре больше не крутить
+}
+function* jpLaterJob() {
+  const gd = jpDomaGen(JPL.scene);                         // JPD.on = true ставит сам в конце
+  for (;;) { const r = gd.next(); if (JPD.root) JPD.root.visible = false; if (r.done) break; yield; }
+  yield* jpLaterWarm(JPD.root); if (JPD.root) JPD.root.visible = true;
+  const g = jpLiveGen(JPL.scene);
+  for (;;) { const r = g.next(); JPZ.on = false; if (JPZ.root) JPZ.root.visible = false; if (r.done) break; yield; }   // jpLiveGen включает JPZ.on сразу — держим выключенным до конца
+  yield* jpLaterWarm(JPZ.root);
+  JPZ.on = true; JPZ.near = false;                         // дальше видимость ведёт jpLiveUpdate (ближе 420 м от середины)
+}
+function jpLaterRun(budget) {
+  if (!JPL.job) { JPL.job = jpLaterJob(); JPL.t0 = performance.now(); }
+  const t = performance.now();
+  try {
+    for (;;) {
+      const a = performance.now(), r = JPL.job.next(), d = performance.now() - a; JPL.steps++; JPL.max = Math.max(JPL.max, d); if (d > 16) JPL.n16++; if (d > 50) JPL.n50++;
+      if (r.done) { JPL.st = 2; JPL.job = null; JPL.t1 = performance.now(); break; }
+      if ((r.value === 1 && !JPL.now) || performance.now() - t > budget) break;
+    }
+  } catch (e) { JPL.st = 2; JPL.job = null; JPZ.on = !!JPZ.root; JPD.on = !!JPD.root; if (JPD.root) JPD.root.visible = true; console.warn("jp позже", e); }
+  JPL.ms += performance.now() - t;
+}
+/* каждый кадр (90_boot frame): ближе 1400 м — понемногу; ближе 700 м — побольше; у самого острова — 40 мс, как природа (47x) */
+function jpLaterStep() {
+  if (JPL.st !== 1) return;
+  const d = jpfDist(PL.pos.x, PL.pos.z); if (d > JPF.near1) return;
+  jpLaterRun(d < 150 ? 40 : d < 700 ? (IS_TOUCH ? 8 : 10) : (IS_TOUCH ? 3 : 4));
+}
+/* перенос по карте или к месту (90_boot teleport) прямо на остров: достроить до того, как искать свободное место */
+function jpLaterNow(x, z) { if (JPL.st === 1 && jpfDist(x, z) < JPF.near0) { JPL.now = true; jpLaterRun(1e9); } }
+
 /* ══════ 90_boot.js ══════ */
 /* Запуск: рисовальщик (тон AgX, sRGB), загрузка по шагам, появление, цикл кадра, подстройка качества под телефон,
    проверочный вход window.__zem (tp, look, info, build, sun, weather). */
@@ -24217,6 +24858,7 @@ function freeSpot(x, z) {
   return [x, z];
 }
 function teleport(x, z, yaw) {
+  jpLaterNow(x, z);   // r1 09.12: прыжок на недостроенный остров — достроить сразу (89_r1_pozzhe.js)
   buildAround(x, z, 1);
   [x, z] = freeSpot(x, z);
   placePlayer(x, z, yaw);
@@ -24246,7 +24888,8 @@ async function boot() {
     const sv = Save.load();
     if (sv.q != null) { delete Save.d.q; Save.put({}); }   // r1 08.12: сниженная когда-то ступень больше не держит игру в мыле навсегда — каждый запуск заново
     const lowQ = IS_TOUCH;
-    skyInit(scene, lowQ); chunksInit(scene); farInit(scene); oceanInit(scene, lowQ); whalesInit(scene, lowQ); weatherInit(scene); grassInit(scene); avatarInit(scene); jpSpecies(); treesInit(scene); jpLive(scene); jpDoma(scene); fonariInit(scene); jpFlora(scene);   // фонари (63_fonari, 06.12); jp — Остров Сакуры: виды деревьев и живое (47y/47z, 06.12), природа острова (jp-flora 06.12, 47x)
+    skyInit(scene, lowQ); chunksInit(scene); farInit(scene); oceanInit(scene, lowQ); whalesInit(scene, lowQ); weatherInit(scene); grassInit(scene); avatarInit(scene); jpSpecies(); treesInit(scene); jpLater(scene, sv); fonariInit(scene); jpFlora(scene);   // фонари (63_fonari, 06.12); jp — Остров Сакуры: виды деревьев и живое (47y/47z, 06.12), природа острова (jp-flora 06.12, 47x)
+    // r1 09.12: jpLater — дома и жизнь острова сразу, только если появляемся у острова; иначе потом в кадрах (89_r1_pozzhe.js)
     puzzlesInit(); familyInit(); chinkInit(); knigiInit(); goraInit(); loveInit(); actInit();                  // загадки, дом и семья, кнопка действия (56–59)
     R.q = IS_TOUCH ? 1 : 2; R.qMax = 2;
     applyQ(R.q);
@@ -24281,7 +24924,9 @@ async function boot() {
     r.shadowMap.needsUpdate = true;
     // r1 08.12: шейдеры собираются видеокартой параллельно (KHR_parallel_shader_compile), экран загрузки не замирает.
     //   Пробовал начинать сборку ещё во время стройки земли — на сервере выигрыша не дало, стройка земли шла дольше; убрал.
-    try { await (r.compileAsync ? r.compileAsync(scene, cam) : r.compile(scene, cam)); } catch (e) {}
+    // r1 09.12: собирать под тот холст, куда мир рисуется на самом деле (PP.main, когда включена обработка кадра): вариант
+    //   шейдера зависит от холста (тонмаппинг, цвет), раньше собирался вариант «на экран» — а первый кадр всё собирал заново, с остановкой
+    try { r.setRenderTarget(PP.lvl && PP.main ? PP.main : null); const pc = r.compileAsync ? r.compileAsync(scene, cam) : r.compile(scene, cam); r.setRenderTarget(null); Z.progC = r.info.programs.length; await pc; } catch (e) { r.setRenderTarget(null); }
     addEventListener("resize", () => { cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); r.setSize(innerWidth, innerHeight, false); postSize(); });
     if (DEV) $("fps").hidden = false;
     R.last = performance.now();
@@ -24311,7 +24956,7 @@ function frame(now) {
   weatherUpdate(dt, cam.position, R.dpr);
   oceanUpdate(dt, cam); whalesUpdate(dt, cam);                // живое море и киты (25_mat, 47_kity)
   puzzlesUpdate(dt); familyUpdate(dt, cam); knigiUpdate(dt); goraUpdate(dt); loveUpdate(dt, cam); actUpdate(dt); bubblesUpdate(dt, cam);
-  zvukUpdate(dt); fonariUpdate(); jpLiveUpdate(dt); jpDomaUpdate(); jpFloraUpdate(dt);   // jpFlora — природа острова (jp-flora 06.12, 47x)   // звуки природы, шаги, Чинк (46_zvuki.js); jp — Остров Сакуры (47z, 06.12)
+  zvukUpdate(dt); fonariUpdate(); jpLaterStep(); jpLiveUpdate(dt); jpDomaUpdate(); jpFloraUpdate(dt);   // jpFlora — природа острова (jp-flora 06.12, 47x)   // звуки природы, шаги, Чинк (46_zvuki.js); jp — Остров Сакуры (47z, 06.12)
   U.uPlayer.value.copy(PL.pos);
   jzUpdate();   // К13 06.12: земля острова — плитки, мелочь у ног (47v)
   const tU = performance.now();
