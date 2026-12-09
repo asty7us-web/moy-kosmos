@@ -14,8 +14,8 @@
 <meta name="format-detection" content="telephone=no,date=no,address=no">
 <link rel="icon" href="assets/ic192.webp" type="image/webp">
 <link rel="modulepreload" href="assets/mir/three.module.min.js">
-<link rel="preload" href="assets/zemlya/map.bin?v=20261207-2028" as="fetch" crossorigin>
-<!-- «Большая земля» — отдельный мир из кубиков сайта «Мой космос». Сборка 20261207-2028.
+<link rel="preload" href="assets/zemlya/map.bin?v=20261209-0251" as="fetch" crossorigin>
+<!-- «Большая земля» — отдельный мир из кубиков сайта «Мой космос». Сборка 20261209-0251.
      Мир построен генератором zemlya_gen.py так же, как в ролике: зерно → материк → плиты и хребты → вода моет горы →
      реки, озёра, водопады → пояса климата → деревни. Вход — тот же ключ, что на основной странице. -->
 <script>try{if(!localStorage.getItem("doch.k"))location.replace("./")}catch(e){location.replace("./")}</script>
@@ -239,7 +239,7 @@ const Save = {
 };
 
 function loadStage(txt, part) {
-  Z.stage = txt;
+  Z.stage = txt; (Z.tl || (Z.tl = [])).push([txt, Math.round(performance.now())]);   // r1 08.12: когда какой шаг загрузки (замер, __zem.tl)
   const s = $("loadS"), b = $("loadBar");
   if (s) s.textContent = txt;
   if (b && part != null) b.style.width = Math.round(part * 100) + "%";
@@ -260,7 +260,7 @@ const BI = { OCEAN: 0, BEACH: 1, SNOW: 2, TAIGA: 3, FOREST: 4, AUTUMN: 5, CHERRY
 
 async function loadMap() {
   loadStage("Читаю зерно мира…", .04);
-  const r = await fetch("assets/zemlya/map.bin?v=20261207-2028");
+  const r = await fetch("assets/zemlya/map.bin?v=20261209-0251");
   if (!r.ok) throw new Error("карта мира не загрузилась (" + r.status + ")");
   const buf = await r.arrayBuffer();
   loadStage("Рисую карту…", .12);
@@ -1151,7 +1151,7 @@ vec3 zFog(vec3 c, vec3 wp){
   vec3 d = wp - cameraPosition; float dist = length(d); vec3 dir = d / max(dist, .001);
   float ya = max(cameraPosition.y - 40.0, 0.0), yb = max(wp.y - 40.0, 0.0);   // q1 07.12: плотность — средняя по высоте вдоль луча (было — как у нижней точки: с высоты всё в молоке)
   float den = uFogDen * (.3 + .7 * (exp(-ya * uFogH) + 4.0 * exp(-(ya + yb) * .5 * uFogH) + exp(-yb * uFogH)) / 6.0);
-  vec3 f = 1.0 - exp(-dist * den * vec3(.74, .94, 1.32));   // q1 07.12: воздушная перспектива — синий рассеивается раньше: даль сначала голубеет, потом тает (было — сразу серая стена)
+  vec3 f = 1.0 - exp(-max(dist - 25.0 * (1.0 - smoothstep(.0015, .004, uFogDen)), 0.0) * den * vec3(.74, .94, 1.32));   // r2 08.12: первые 25 м — без дымки (вблизи чётко, без мути; в густом тумане, метели и под водой — как было); q1 07.12: воздушная перспектива — синий рассеивается раньше: даль сначала голубеет, потом тает (было — сразу серая стена)
   f = max(f, vec3(smoothstep(2600.0, 6800.0, dist)));        // край моря у дальней плоскости камеры (7 км) — всегда в цвет неба у горизонта, без черты
   float s = pow(max(dot(dir, uSunDir), 0.0), 7.0);
   return mix(c, uFogCol + uSunCol * s * uHaze, f);
@@ -1168,12 +1168,12 @@ function zMat(kind) {
     let vs = sh.vertexShader, fs = sh.fragmentShader;
     vs = vs.replace("#include <common>", `#include <common>
       attribute float layer; attribute vec2 tuv; varying float vL; varying vec2 vT; varying vec3 vWP;
-      uniform float uTime; uniform float uWind;${kind === "far" || kind === "far2" ? " attribute float aCan; varying float vCan; uniform float uNearR; uniform vec3 uPlayer;" : ""}${kind === "solid" ? " attribute vec2 aBl; varying vec2 vBl;" : ""}${kind === "grass" ? " uniform float uGSnow; varying float vGust;" : ""}`)
+      uniform float uTime; uniform float uWind;${kind === "far" || kind === "far2" ? " attribute float aCan; varying float vCan; uniform float uNearR; uniform float uFarR; uniform vec3 uPlayer;" : ""}${kind === "solid" ? " attribute vec2 aBl; varying vec2 vBl;" : ""}${kind === "grass" ? " uniform float uGSnow; varying float vGust; uniform vec3 uPlayer; uniform vec4 uTrail;" : ""}`)
       .replace("#include <begin_vertex>", `#include <begin_vertex>
       vL = layer; vT = tuv;${kind === "solid" ? " vBl = aBl;" : ""}${kind === "far" || kind === "far2" ? ` vCan = aCan;
       /* у края подробной земли даль опускается под неё (кроны — до земли, сама земля — на метр ниже): в полосе перехода
          они не спорят друг с другом и не просвечивают (06.12) */
-      ${kind === "far" ? "{ vec3 wq = (modelMatrix * vec4(transformed, 1.0)).xyz; float sk = 1. - smoothstep(uNearR, uNearR + 40., length(wq.xz - uPlayer.xz)); transformed.y -= sk * (aCan * 7. + 1.); }" : ""}` : ""}
+      ${kind === "far" ? "{ vec3 wq = (modelMatrix * vec4(transformed, 1.0)).xyz; float sk = 1. - smoothstep(uNearR, uNearR + 40., length(wq.xz - uPlayer.xz)); transformed.y -= sk * (aCan * 7. + 1.); }" : ""}${kind === "far2" ? "{ vec3 wq = (modelMatrix * vec4(transformed, 1.0)).xyz; float sk = 1. - smoothstep(uFarR - 10., uFarR + 30., length(wq.xz - uPlayer.xz)); transformed.y -= sk * (aCan * 4. + 1.5); }   /* r2 08.12: и дальняя (16 м) — под ближней далью, пока та растворяется (полоса без дыр, без дизеринга двух слоёв) */" : ""}` : ""}
       ${kind === "grass" ? `{ vec3 wp0 = (modelMatrix * vec4(transformed, 1.0)).xyz;
         float k = tuv.y * tuv.y; float w = sin(uTime * 1.9 + wp0.x * .35 + wp0.z * .23) + sin(uTime * 3.1 + wp0.x * .9) * .35;
         /* порывы (01.12): волны ветра бегут по полю, трава под ними клонится и светлеет */
@@ -1182,7 +1182,8 @@ function zMat(kind) {
         transformed.x += (w * .1 + gust * .16) * k * A; transformed.z += (cos(uTime * 1.6 + wp0.z * .3) * .07 + gust * .08) * k * A;
         transformed.y -= k * (A * gust * .06 + uGSnow * .16);
         /* у самой камеры травинка ложится: иначе огромные стебли на весь экран и тонкие полосы по небу (01.12) */
-        transformed.y -= tuv.y * 1.2 * (1. - smoothstep(1.6, 3.6, distance(wp0, cameraPosition))); }` : ""}
+        transformed.y -= tuv.y * 1.2 * (1. - smoothstep(1.6, 3.6, distance(wp0, cameraPosition)));
+        ${GR_TRAIL("k")} }` : ""}
       ${kind === "cut" ? `{ vec3 wp0 = (modelMatrix * vec4(transformed, 1.0)).xyz;
         float lf = step(${L.leaf_oak - .5}, layer) * step(layer, ${L.leaf_snowside + .5});
         transformed.x += sin(uTime * 1.3 + wp0.y * .5 + wp0.z * .4) * .035 * uWind * lf; }` : ""}`)
@@ -1190,7 +1191,14 @@ function zMat(kind) {
       vWP = (modelMatrix * vec4(transformed, 1.0)).xyz;`);
     fs = fs.replace("#include <common>", `#include <common>
       uniform highp sampler2DArray uTex; uniform float uGlow; uniform float uNearR; uniform float uFarR; uniform vec3 uPlayer; uniform float uBump; uniform float uTime;
-      varying float vL; varying vec2 vT; varying vec3 vWP;${kind === "far" || kind === "far2" ? " varying float vCan;" : ""}${kind === "grass" ? " uniform sampler2D uGrass; uniform float uGWet; uniform float uGSnow; varying float vGust;" : ""}` + FOG_GLSL + (kind === "solid" ? `
+      /* r2 08.12 (помощник 1: «дизеринг полос близко/далеко рябит на ходу»): порог растворения слоя — пятнами, привязанными к земле
+         (плавный шум по x, z мира; ячейка — не мельче точки экрана, шаг — степенями двойки), а не точками экрана: на ходу узор экрана
+         скользил по земле и «кипел». Растворяется только верхний слой; под ним всегда целый следующий (опущен) — дыр нет */
+      float zDH(vec2 q){ vec3 p3 = fract(vec3(q.xyx) * .1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
+      float zDW(vec2 w){ vec2 fw = fwidth(w); float cs = exp2(ceil(log2(clamp(max(fw.x, fw.y) * 1.5, .5, 32.))));
+        vec2 p = w / cs, i = floor(p) + cs, f = fract(p); f = f * f * (3. - 2. * f);
+        return smoothstep(.12, .88, mix(mix(zDH(i), zDH(i + vec2(1., 0.)), f.x), mix(zDH(i + vec2(0., 1.)), zDH(i + 1.), f.x), f.y)); }
+      varying float vL; varying vec2 vT; varying vec3 vWP;${kind === "far" || kind === "far2" ? " varying float vCan; uniform sampler2D uHTex; uniform float uSize; uniform sampler2D uSeaF; uniform float uSeaL; vec3 zFN = vec3(0., 1., 0.); float zFK = 0.;" : ""}${kind === "grass" ? " uniform sampler2D uGrass; uniform float uGWet; uniform float uGSnow; varying float vGust;" : ""}` + FOG_GLSL + (kind === "solid" ? `
       uniform float uGWet; uniform float uGSnow; uniform vec4 uJpBB;   /* uJpBB — где Остров Сакуры (jp-flora 06.12, 47x) */
       float gH(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * .1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
       float gN(vec2 p){ vec2 i = floor(p), f = fract(p); vec2 u = f * f * (3. - 2. * f);
@@ -1233,9 +1241,36 @@ function zMat(kind) {
         /* 06.12 (Андрей «когда взлетаешь — видеть дальше и сгладить переход, как в Far Cry»): границы между подробной землёй,
            ближней далью (4 м) и дальней (16 м) не обрезаны кругом, а растворяются друг в друге полосой ~20–40 м
            (точки одной исчезают ровно там, где появляются точки другой) — нет шва и мерцания двух слоёв */
-        float hd = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))));
-        ${kind === "far" ? "float tN = smoothstep(uNearR - 24., uNearR - 6., dd), tF = smoothstep(uFarR - 40., uFarR, dd); if (hd >= tN || hd < tF) discard;"
-                         : "if (hd >= smoothstep(uFarR - 64., uFarR - 24., dd)) discard;"}   // полосы чуть заходят друг на друга — без дыр
+        /* r2 08.12: ближняя даль (4 м) целиком лежит под подробной землёй с uNearR − 16 (опущена — 30_chunks растворяется над ней),
+           к краю окна растворяется пятнами по земле (zDW) над дальней (16 м), а та целая под ней с uFarR − 64 — без дизеринга двух слоёв */
+        ${kind === "far" ? "float zw = zDW(vWP.xz); if (dd < uNearR - 16. || zw < smoothstep(uFarR - 40., uFarR - 4., dd) * 1.01) discard;"
+                         : "if (dd < uFarR - 64.) discard;"}   // было: точки экрана (hd) у обоих слоёв — на ходу рябь
+        vec3 zT = vec3(1.);   // r2 08.12 (2-й круг): свой цвет точки дали (лес по кронам, луг) — множителем к цвету вершины, в самом конце
+        /* r2 08.12 (Андрей, фото 191723 «вид с горы: даль — мыльная пятнистая карта, без рельефа»): наклон вдали — по карте высот
+           (шаг 1 м) в каждой точке экрана, а не по сетке дали 4/16 м: хребты, лощины и обрывы читаются светом, в ложбинах темнее,
+           на гребнях светлее; земля без леса — пятнами (камни, трава), а не ровной заливкой. Шаг выборки растёт с расстоянием
+           (~точка экрана) — без ряби. Вода (синий цвет вершины) — как была. */
+        { float dcF = length(vWP - cameraPosition), eF = clamp(dcF * .005, 1., 10.);
+          vec2 uq = (vWP.xz + .5) / uSize, de = vec2(eF / uSize, 0.);
+          float h0 = texture(uHTex, uq).r, hl = texture(uHTex, uq - de).r, hr = texture(uHTex, uq + de).r, hb = texture(uHTex, uq - de.yx).r, hf = texture(uHTex, uq + de.yx).r;
+          zFN = normalize(vec3(hl - hr, 2. * eF, hb - hf) + (normalize(vWN) - vec3(0., 1., 0.)) * vCan * 2. * eF * .6);   // в лесу — и уступ крон над поляной (наклон сетки дали)
+          zFK = 1. - smoothstep(.01, .05, vColor.b - max(vColor.r, vColor.g) * 1.1);
+          float cav = clamp(((hl + hr + hb + hf) * .25 - h0) / eF * 1.6, -1., 1.);
+          diffuseColor.rgb *= 1. - cav * .24 * zFK;
+          float aG = 1. - smoothstep(1., 3., length(fwidth(vWP.xz)));
+          float mt = snN(vWP.xz * .07 + 1.7) * .55 + mix(.5, snN(vWP.xz * .26 + 5.1), aG) * .45;
+          diffuseColor.rgb *= mix(1., .84 + mt * .32, (1. - vCan) * zFK);
+          /* r2 08.12 (2-й круг, «ярко-зелёные пятна»): луга вдали — мягче, чуть желтее, с выгоревшими пятнами (~50 м); светлее леса */
+          vec3 vc0 = max(vColor, vec3(.002));
+          float gm = clamp((vc0.g - max(vc0.r, vc0.b) * 1.3) * 6., 0., 1.) * (1. - vCan) * zFK;
+          vec3 mg = mix(vc0, vec3(dot(vc0, vec3(.3, .55, .15))) * vec3(1., 1.12, .62), .45);
+          mg *= mix(vec3(1.), vec3(1.22, 1.06, .72), smoothstep(.55, .78, snN(vWP.xz * .021 + 3.9)) * .55);
+          zT = mix(zT, mg / vc0, gm);
+          /* r2 08.12 (2-й круг): пляж у моря — светлой полосой ~8 м по полю берега (шаг 4 м), а не размытым пятном сетки дали;
+             только низко над водой и на пологом */
+          float ph = texture(uSeaF, clamp(vWP.xz, vec2(0.), vec2(uSize)) / uSize).x;
+          float bch = smoothstep(-11., -6., ph) * (1. - smoothstep(.5, 3., ph)) * (1. - smoothstep(2.5, 5., vWP.y - uSeaL)) * smoothstep(.82, .92, zFN.y) * zFK * (1. - vCan);
+          zT = mix(zT, vec3(.6, .52, .36) * (.9 + mt * .2) / vc0, bch); }
         /* вдали кроны деревьев: мягкие купы разной величины с тенью между ними (было — ровные кружки в клетку) */
         if (vCan > .01) {
           vec2 q = vWP.xz + vWP.y * vec2(.71, -.63);   // 07.12 (p2): и по высоте — на крутом склоне купы были вертикальными полосами-«шторами»
@@ -1244,9 +1279,31 @@ function zMat(kind) {
           float crown = mix(.5, smoothstep(.32, .78, c1 * .62 + c2 * .38), aa);
           diffuseColor.rgb *= mix(1., (.64 + .44 * crown) * (.9 + c3 * .2), vCan);
           diffuseColor.rgb *= mix(vec3(1.), vec3(.94, 1.03, .92), (c3 - .5) * 1.4 * vCan);
+          /* r2 08.12: купы объёмные — бок к солнцу светлее, теневой темнее (высота купы на шаг к солнцу) */
+          vec2 sq = q + normalize(uSunDir.xz + vec2(1e-4)) * 1.6;
+          float li = clamp(.5 + (c1 * .62 + c2 * .38 - snN(sq * .23) * .62 - snN(sq * .61 + 4.2) * .38) * 3.2, 0., 1.);
+          diffuseColor.rgb *= mix(1., mix(.74, 1.2, li), vCan * aa * smoothstep(-.05, .2, uSunDir.y));
+          /* r2 08.12 (2-й круг, «суша под вершиной — плоская карта, розовые заливки»): цвет леса вдали — по кронам в каждой точке
+             экрана, а не заливкой цвета вершины. Основа — тёмная зелень (у хвойного и тропического — свой цвет вершины); цветущие
+             (сакура — бело-розовые, приглушённо) и осенние (оттенок вершины: алые, рыжие, жёлтые) кроны — вкраплениями. Их доля — по цвету
+             вершины: у края рощи сходит на нет плавно, по рощам (~20 м) то гуще, то реже. Крона мельче точки экрана — средний цвет той же доли */
+          vec3 vc = max(vColor, vec3(.002));
+          float lv = max(dot(vc, vec3(.3, .55, .15)), .02);
+          float wr = clamp((max(vc.r, vc.b) - vc.g) / lv * 8., 0., 1.), pk = clamp((vc.b - vc.g * .9) * 14., 0., 1.);   // «не зелёный» — от яркости (бледная сакура острова тоже)
+          vec2 qr = mat2(.8, .6, -.6, .8) * q, qs = mat2(.6, -.8, .8, .6) * q;
+          float fr = clamp(wr * mix(.45, .2, pk) * (.55 + c3 * .9), 0., .7);
+          float cn = snN(qr * .27 + 3.3) * .5 + snN(qs * .62 + 8.1) * .5, th = .5 + (.5 - fr) * .32 + max(.2 - fr, 0.) * 2.2;
+          float am = mix(fr, smoothstep(th - .06, th + .06, cn), 1. - smoothstep(.45, 1.2, fwidth(qr.x * .62)));
+          vec3 ac = vc * (.17 / lv); ac = mix(ac, vec3(dot(ac, vec3(.3, .55, .15))), .25);
+          ac = mix(ac, vec3(.64, .41, .45), pk);   // сакура: бело-розовая, мельче и реже (было — бежевые пятна «как камни»)
+          /* r2 08.12 (3-й заход): у сакуры (0,6) и рощ острова (0,4) доля крон меньше 1 — при смеси по vCan оставалось 40–60 % розовой заливки вершины;
+             цвет леса — полностью уже с 0,5, край рощи — рваный (по рисунку крон), не размытый шагом сетки 16 м */
+          float cw = smoothstep(.05, .5, vCan + (cn - .5) * .3);
+          zT = mix(zT, mix(mix(vc, vec3(.038, .08, .026), wr), ac, am) / vc, cw);
         }
         float dc = length(vWP - cameraPosition), lu = dot(diffuseColor.rgb, vec3(.3, .55, .15));
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(lu), smoothstep(250., 1800., dc) * .35); }` : kind === "grass" ? `
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(lu), smoothstep(250., 1800., dc) * .35);
+        diffuseColor.rgb *= zT; }` : kind === "grass" ? `
       /* трава — свой атлас 10×6 видов (50_grass.js: трава, папоротники, тропические); слой 190+ — номер вида */
       vec4 tx;
       if (vL > 189.5) {
@@ -1261,7 +1318,7 @@ function zMat(kind) {
       { float sn = uGSnow * smoothstep(.1, .85, vT.y); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.86, .9, .97), sn * .82);
         diffuseColor.rgb *= (1. - uGWet * .24) * (.93 + vGust * .1); }` : `
       ${kind === "solid" || kind === "cut" ? `{ float dd = length(vWP.xz - uPlayer.xz), tN = smoothstep(uNearR - 14., uNearR + 4., dd);   // растворяется в дали (06.12)
-        if (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) < tN) discard; }` : ""}
+        if (zDW(vWP.xz) < tN * 1.01) discard; }   // r2 08.12: пятнами по земле, не точками экрана (рябь на ходу)` : ""}
       vec4 tx = texture(uTex, vec3(vT, floor(vL + .5)));
       ${cut ? "if (tx.a < .5) discard;" : ""}
       ${kind === "solid" ? `
@@ -1283,7 +1340,8 @@ function zMat(kind) {
           float det = dot(sx, r1) * faceDirection;
           vec3 grad = sign(det) * (hx * 1.6 * bs * r1 + hy * 1.6 * bs * r2);
           normal = normalize(abs(det) * normal - grad);
-        } }` : "#include <normal_fragment_maps>")
+        } }` : kind === "far" || kind === "far2" ? `#include <normal_fragment_maps>
+      normal = normalize(mix(normal, (viewMatrix * vec4(zFN, 0.)).xyz, zFK));   // r2 08.12: свет вдали — по наклону из карты высот` : "#include <normal_fragment_maps>")
       .replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
       ${kind === "solid" || kind === "cut" ? `
       { float em = 0.0;
@@ -1303,6 +1361,7 @@ function zMat(kind) {
       #include <tonemapping_fragment>`)
       .replace("#include <fog_fragment>", "");
     if (kind === "solid" || kind === "far" || kind === "far2") [vs, fs] = snegPatch(vs, fs);   // снег и камень в горах (26_sneg.js)
+    if (kind === "far" || kind === "far2") fs = fs.replace("vec3 N = normalize(vWN); vec2 p = vWP.xz;", "vec3 N = normalize(mix(normalize(vWN), zFN, zFK)); vec2 p = vWP.xz;");   // r2 08.12: снег вдали — по склону из карты высот (в лощинах и на полках, с круч сходит)
     if (kind === "solid") [vs, fs] = jzPatch(vs, fs);   // К13 06.12: рельеф зёрен, искры, мокрый блеск земли острова (47v)
     sh.vertexShader = vs; sh.fragmentShader = fs;
   };
@@ -2014,14 +2073,22 @@ function snegPatch(vs, fs) {
       if (vSn.x + vSn.y > .003) {
         vec3 N = normalize(vWN); vec2 p = vWP.xz;
         float dc = length(vWP - cameraPosition), nf = 1. - smoothstep(60., 260., dc), nf2 = 1. - smoothstep(350., 1400., dc);
-        float n1 = snN(p * .028), n2 = snN(p * .12 + 3.1) * nf2 + .5 * (1. - nf2), n3 = snN(p * 1.3 + 7.7) * nf + .5 * (1. - nf);
+        /* r2 08.12 (Андрей, фото 191730 «квадраты на горе»; снимок с полёта vys — кромка снега шахматкой по ~1–3 м): шум значений на сетке,
+           оси которой совпадали с осями мира, давал у кромки квадраты и прямые края. Теперь каждая октава — в своих повёрнутых осях
+           и из двух слоёв разного шага (сетки не совпадают) — кромка рваная, без квадратов; размах тот же */
+        vec2 pa = mat2(.8, .6, -.6, .8) * p, pb = mat2(.6, -.8, .8, .6) * p;
+        float n1 = snN(pa * .028), n2 = (.5 + (snN(pa * .12 + 3.1) * .6 + snN(pb * .29 + 8.3) * .4 - .5) * 1.3) * nf2 + .5 * (1. - nf2),
+              n3 = (.5 + (snN(pb * 1.3 + 7.7) * .55 + snN(pa * 2.9 + 1.9) * .45 - .5) * 1.3) * nf + .5 * (1. - nf);
         float up = N.y + (n2 - .5) * .1;
         // камень проступает на крутом (в горах, vSn.y): серый, полосами слоёв (полосы по высоте, изогнуты шумом)
         float rk = smoothstep(.86, .62, up) * vSn.y;
         float band = mix(.5, snN(vec2(vWP.y * .22 + n1 * 5. + n2 * 2., p.x * .01 + p.y * .007)), nf2 * .6 + .15);   // вдали полосы слоёв мягче — не рябят
         // 06.12: слои камня мягче (были ровные светлые и тёмные полосы «слоёным тортом») — пятна и подтёки вдоль склона
-        vec2 fd = normalize(N.xz + vec2(1e-4)), fp = vec2(-fd.y, fd.x);
-        float gul = snN(vec2(dot(p, fp) * .16, dot(p, fd) * .025 + n1 * 2.));   // кулуары: ложбинки вниз по склону
+        /* r2 08.12 (Андрей, фото 191730 «квадраты на горе»): кулуары — шум, вытянутый вдоль склона, в осях мира (x, z) с весом по наклону.
+           Было — в осях, повёрнутых по нормали: координаты ~2 км, поворот нормали на сотые доли радиана сдвигал рисунок на десятки метров —
+           край снега шёл прямыми отрезками по треугольникам сетки, полупрозрачными «плитками» */
+        float gwx = N.x * N.x, gwz = N.z * N.z;
+        float gul = (snN(vec2(p.x * .16, p.y * .025 + n1 * 2.)) * gwz + snN(vec2(p.y * .16, p.x * .025 + n1 * 2.) + 17.3) * gwx + snN(p * .06 + 5.7) * .02) / (gwx + gwz + .02);   // кулуары: ложбинки вниз по склону
         vec3 rock = mix(vec3(.15, .14, .125), vec3(.27, .255, .23), band * .7 + gul * .3) * (.8 + n3 * .35);
         // выше границы леса на пологом — альпийский луг: короткая трава, местами выгоревшая, с камнями; переход размытый
         float al = smoothstep(-14., 14., vWP.y - ${(MAP.sea + SN.tree).toFixed(1)} + (n1 - .5) * 34.) * vSn.y;
@@ -2707,7 +2774,7 @@ function chunkMesh(d) {
     const m = new THREE.Points(mg, CH.mMist); m.renderOrder = 3; m.frustumCulled = true; g.add(m);
   }
   if (d.K && typeof ktMesh === "function") g.add(ktMesh(d.K));   // кактусы (26c_kaktus.js)
-  return { cx: d.cx, cz: d.cz, g, vox: d.vox, y0: d.y0, y1: d.y1, verts: d.verts };
+  return { cx: d.cx, cz: d.cz, g, vox: d.vox, y0: d.y0, y1: d.y1, verts: d.verts, K: d.K };   // r4 08.12: K — валуны и кактусы твёрдые (60b_stolk.js)
 }
 function buildChunk(cx, cz) {
   const t0 = performance.now();
@@ -3275,7 +3342,7 @@ function skyInit(scene, lowQ) {
         }
         // низ неба уходит в туман — как даль земли
         vec3 fogc = uFogCol + uSunCol * pow(max(sd, 0.), 7.) * uHaze;
-        col = mix(col, fogc, clamp(smoothstep(.16, -.03, y) + uFogSky, 0., 1.));
+        col = mix(col, fogc, clamp(smoothstep(.08, -.03, y) + uFogSky, 0., 1.));   // r2 08.12: полоса дымки над горизонтом вдвое уже (была до ~9° — «серая стена» в небе)
         col += vec3(.7, .75, 1.) * uFlash;
         gl_FragColor = vec4(col, uSkyA);   // при свете 88_post прозрачность 0 — метка «небо» для лучей и бликов; без него 1 (иначе холст просвечивает)
         #include <tonemapping_fragment>
@@ -5860,7 +5927,7 @@ function jzTilesReady() {
   const t = new THREE.DataArrayTexture(data, N, N, n);
   t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; t.colorSpace = THREE.SRGBColorSpace;
   t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.generateMipmaps = true; t.anisotropy = IS_TOUCH ? 2 : 4; t.needsUpdate = true;
+  t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true;   // r1 08.12: было телефон 2 / стол 4 — песок и земля острова вдаль в мыле
   const old = U.uJzT.value; U.uJzT.value = t; U.uJzN.value = N; if (old && old.dispose) old.dispose();
   JZ.tiles = null; JZ.ready = true; JZ.ms = Math.round(performance.now() - JZ.t0);
   if (JZ.wk) { JZ.wk.terminate(); JZ.wk = null; }
@@ -5943,7 +6010,7 @@ function jpdTex(c, metres, srgb) {
 }
 /* пара «цвет + рельеф»: draw(g, n, h) рисует цвет в g и высоту (серым) в h */
 function jpdPair(n, seed, draw) {
-  const hc = document.createElement("canvas"); hc.width = hc.height = n; const h = hc.getContext("2d");
+  const hc = document.createElement("canvas"); hc.width = hc.height = n; const h = hc.getContext("2d", { willReadFrequently: true });   // r1 08.12: читается (jpdNormal) — в памяти
   h.fillStyle = "#808080"; h.fillRect(0, 0, n, n);
   const c = jpdCanvas(n, (g) => draw(g, n, h, jpdRnd(seed)));
   return { c, hc };
@@ -7111,14 +7178,30 @@ function jBall(g, m, x, y, r, c, hl, sq) {
 /* семейства рисунков: всё в настоящих пропорциях; основание карточки — (0,0), верх — (0,-s), полуширина s·w/2 */
 const JPFAM = {
   spray(g, m, P, s, r, v, w) {
-    const n = P.n[0] + Math.floor(r() * (P.n[1] - P.n[0] + 1)), L = s * (P.tl || .8), tw = P.tw || [96, 74, 56];
+    /* r3 08.12 (Андрей: «листья должны быть как у деревьев — от веточек»; были крупные «монетки» по одной на длинной нити):
+       карточка — побег: главный прутик и 2–3 боковые веточки, листья на коротких черешках очерёдно/супротивно, в настоящую величину
+       (в мире карточка в 1,5–1,8 раза больше рисунка — лист мельче на lsk); листьев больше — крона не реже. Опавшие (n 0) и «пучком на конце» — как были */
+    const sub = !JPF.noSub && P.n[1] > 0 && P.arr !== "tip" && P.sub !== 0, ks = sub ? (P.lsk || .62) : 1;
+    const n = Math.round((P.n[0] + Math.floor(r() * (P.n[1] - P.n[0] + 1))) * (sub ? 1.25 : 1)), L = s * (P.tl || .8), tw = P.tw || [96, 74, 56], lw = Math.max(1, s * (P.tlw || .016));
     if (P.under) P.under(g, m, s, r, v, w);
-    const pts = jTwig(g, m, L, (r() - .5) * (P.bend == null ? .3 : P.bend), tw, Math.max(1, s * (P.tlw || .016)), n, (x, y, ta, sd, t) => {
-      const ll = s * (P.la[0] + r() * (P.la[1] - P.la[0])) * (1 - t * (P.tp == null ? .3 : P.tp));
+    const leaf = (x, y, ta, sd, t) => {
+      const ll = s * (P.la[0] + r() * (P.la[1] - P.la[0])) * (1 - t * (P.tp == null ? .3 : P.tp)) * ks;
       const ang = ta + sd * (P.ang[0] + r() * (P.ang[1] - P.ang[0])) * Math.PI / 180;
       jPush(g, m, x, y, ang); jLeafAny(g, m, P, ll, r, v); jPop(g, m);
-    }, P.arr || "alt", r, v);
-    if (P.term !== 0) { const [x, y] = pts[12], [xa, ya] = pts[10]; jPush(g, m, x, y, Math.atan2(x - xa, -(y - ya)) + (r() - .5) * .3); jLeafAny(g, m, P, s * P.la[1] * (P.term || .85), r, v); jPop(g, m); }
+    };
+    const pts = jTwig(g, m, L, (r() - .5) * (P.bend == null ? .3 : P.bend), tw, lw, n, leaf, P.arr || "alt", r, v);
+    if (sub) {   // боковые веточки: от главного прутика в стороны, на каждой 3–4 листа и верхушечный
+      const k = 2 + (r() < .55 ? 1 : 0);
+      for (let i = 0; i < k; i++) {
+        const j = Math.min(10, 3 + Math.floor((i + r() * .7) / k * 7)), [x, y] = pts[j], [x2, y2] = pts[j + 1], ta = Math.atan2(x2 - x, -(y2 - y));
+        const sd = i % 2 ? 1 : -1, Ls = s * (.3 + r() * .14) * (1 - j / 16);
+        jPush(g, m, x, y, ta + sd * (.55 + r() * .3));
+        const q = jTwig(g, m, Ls, (r() - .5) * .3, tw, lw * .7, 3 + (r() < .5 ? 1 : 0), leaf, P.arr || "alt", r, v);
+        jPush(g, m, q[12][0], q[12][1], (r() - .5) * .3); jLeafAny(g, m, P, s * P.la[1] * ks * .85, r, v); jPop(g, m);
+        jPop(g, m);
+      }
+    }
+    if (P.term !== 0) { const [x, y] = pts[12], [xa, ya] = pts[10]; jPush(g, m, x, y, Math.atan2(x - xa, -(y - ya)) + (r() - .5) * .3); jLeafAny(g, m, P, s * P.la[1] * (P.term || .85) * (sub ? .8 : 1), r, v); jPop(g, m); }
     if (P.extra) P.extra(g, m, s, r, v, w, pts);
   },
   /* цветы: umb — зонтиками на коротких побегах вдоль веточки (вишни), twig — сидят на прутике (умэ, персик), single — один */
@@ -7165,7 +7248,7 @@ const JPFAM = {
   /* сосна: прутик, по верхним двум третям — пучки по nb хвоинок веером; свеча на конце, шишка */
   needles(g, m, P, s, r, v, w) {
     const L = s * (P.tl || .55), bend = (r() - .5) * .25, tw = P.tw || [110, 84, 60];
-    const pts = jTwig(g, m, L, bend, tw, Math.max(1.4, s * .03), 0, () => {}, "alt", r);
+    const pts = jTwig(g, m, L, bend, tw, Math.max(P.tlw ? 1 : 1.4, s * (P.tlw || .03)), 0, () => {}, "alt", r);   // tlw — r3 08.12
     if (P.cone) { const [x, y] = pts[3]; jPush(g, m, x + s * .05, y, .5); const p = new Path2D(); p.ellipse(0, -s * .05, s * .045, s * .065, 0, 0, TAU); const gr = g.createLinearGradient(-s * .05, 0, s * .05, 0); gr.addColorStop(0, "rgb(120,84,50)"); gr.addColorStop(1, "rgb(70,48,30)"); jF(g, m, p, gr); g.strokeStyle = "rgba(40,24,12,.7)"; g.lineWidth = Math.max(.5, s * .006); for (let k = 0; k < 6; k++) { g.beginPath(); g.ellipse(0, -s * .05, s * .045, s * .065 * (k / 6), 0, 0, Math.PI); g.stroke(); } jPop(g, m); }
     const nf = P.nf[0] + Math.floor(r() * (P.nf[1] - P.nf[0] + 1)), nl = s * P.nl;
     const fas = [];
@@ -7576,8 +7659,8 @@ const JPLT = [
   ["buna", "Бук буна: волнистые листья лесенкой", "spray", .78, [.24, .3], { lf: JLF.buna, n: [7, 9], la: [.22, .28], ang: [55, 80], tw: [120, 104, 80] }],
   ["buna_aki", "Бук осенью: золотисто-бурый", "spray", .78, [.24, .3], { lf: JLF.buna, lcs: [[204, 156, 60], [184, 124, 48], [216, 176, 80], [170, 110, 46], [196, 140, 50]], n: [7, 9], la: [.22, .28], ang: [55, 80], tw: [120, 104, 80] }],
   ["mizunara", "Мидзунара: лопастные листья на концах веток", "spray", .85, [.26, .32], { lf: JLF.mizunara, n: [5, 7], arr: "tip", la: [.4, .48], ang: [15, 70], tl: .45, tp: 0, tw: [110, 96, 70] }],
-  ["karamatsu", "Лиственница: пучки мягкой хвои", "needles", .85, [.22, .3], { nb: 9, nf: [12, 16], nl: .1, c: [112, 164, 74], c2: [150, 196, 96], nw: .008, tw: [120, 84, 60], t0: .12 }],
-  ["karamatsu_aki", "Лиственница осенью: золотая хвоя", "needles", .85, [.22, .3], { nb: 9, nf: [12, 16], nl: .1, c: [206, 160, 50], c2: [236, 196, 80], nw: .008, tw: [120, 84, 60], t0: .12 }],
+  ["karamatsu", "Лиственница: пучки мягкой хвои", "needles", .85, [.22, .3], { nb: 12, nf: [24, 32], nl: .12, c: [112, 164, 74], c2: [150, 196, 96], nw: .008, tw: [150, 116, 84], t0: .08, tl: .8, tlw: .016 }],   // r3 08.12: пучки гуще, прутик тоньше и светлее (был тёмный «ёршик»)
+  ["karamatsu_aki", "Лиственница осенью: золотая хвоя", "needles", .85, [.22, .3], { nb: 12, nf: [24, 32], nl: .12, c: [206, 160, 50], c2: [236, 196, 80], nw: .008, tw: [150, 116, 84], t0: .08, tl: .8, tlw: .016 }],   // r3 08.12
   ["shirabiso", "Пихта сирабисо: короткая тёмная хвоя, шишки торчком", "flat2", .6, [.22, .28], { nl: .08, c: [32, 66, 46], cone: [70, 60, 120] }],
   ["kamba", "Каменная берёза: двоякопильчатые листья", "spray", .8, [.24, .3], { lf: JLF.kamba, n: [5, 7], la: [.28, .34], ang: [35, 60], tw: [140, 110, 90] }],
   ["haimatsu", "Стланик хаймацу: густые пучки по 5", "needles", .95, [.16, .22], { nb: 5, nf: [20, 26], nl: .26, c: [40, 78, 58], c2: [96, 130, 116], nw: .009, lines: 1 }],
@@ -7656,7 +7739,7 @@ const JPBK = {
 };
 function jpfBark(k) {
   const P = JPBK[k], W = IS_TOUCH ? 128 : 256, H = W * 2, cv = document.createElement("canvas"); cv.width = W; cv.height = H;
-  const g = cv.getContext("2d"), rnd = drng(k.length * 7717 + k.charCodeAt(0) * 131 + k.charCodeAt(1)), sc = W / 256;
+  const g = cv.getContext("2d", { willReadFrequently: true }), rnd = drng(k.length * 7717 + k.charCodeAt(0) * 131 + k.charCodeAt(1)), sc = W / 256;   // r1 08.12: читается (getImageData) — в памяти
   const C = (c, k2, a) => jc(c, k2, a), base = P.c;
   g.fillStyle = C(base); g.fillRect(0, 0, W, H);
   const wrap = (f) => { for (const ox of [-W, 0, W]) for (const oy of [-H, 0, H]) { g.save(); g.translate(ox, oy); f(); g.restore(); } };
@@ -7786,11 +7869,11 @@ const JPSP = {
     mix: [["niwaki", 5], ["kuro", 1.6, "o"]] },
   jp_goyo: { n: "Пятихвойная сосна", f: "jpf", form: "pine", bk: "kuro", pal: "jpw", H: [4, 6.5], R0: .2, cr: .45, yb: .18, lean: .16, tier: [.5, .8], pr: [.5, .85], fl: .5, nL: 1100, ver: 2,
     mix: [["goyo", 4], ["goyo_pad", 3]] },
-  jp_sugi: jsp(JC, { n: "Криптомерия суги", bk: "sugi", H: [18, 25], R0: .44, cr: .17, yb: .4, nL: 3000, ver: 3,   // волна 2 (07.12): плотный конус хвои от середины ствола (было с 22% высоты — хвоя размазана, стволы как столбы)
+  jp_sugi: jsp(JC, { n: "Криптомерия суги", bk: "sugi", H: [18, 25], R0: .44, cr: .17, yb: .4, nL: 3000, ver: 3, cn: { el: [.02, .62], dr: .035, tu: .09, n: [4, 3], sp: [.3, .44], ex: 1, kd: .24, tl: .34, td: .03 },   // r3 08.12: cn — силуэт (48 dvConifer): ветви вверх-наружу, частые   // волна 2 (07.12): плотный конус хвои от середины ствола (было с 22% высоты — хвоя размазана, стволы как столбы)
     mix: [["sugi", 5], ["sugi_old", 1.4], ["sugi_mi", .8]] }),
-  jp_hinoki: jsp(JC, { n: "Кипарисовик хиноки", bk: "hinoki", H: [12, 16], R0: .34, cr: .25, yb: .3, nL: 2600,   // волна 2: гуще
+  jp_hinoki: jsp(JC, { n: "Кипарисовик хиноки", bk: "hinoki", H: [12, 16], R0: .34, cr: .25, yb: .3, nL: 2600, cn: { el: [-.14, .45], dr: .06, tu: .06, n: [4, 3], sp: [.34, .5], ex: .9, kd: .26, tl: .5, td: .08 },   // r3 08.12: веера свисают   // волна 2: гуще
     mix: [["hinoki", 4], ["hinoki_dn", 1.5], ["hinoki_mi", .8]] }),
-  jp_momi: jsp(JC, { n: "Пихта моми", bk: "momi", H: [12, 17], R0: .34, cr: .28, yb: .1, nL: 2200, mix: [["momi", 1]] }),
+  jp_momi: jsp(JC, { n: "Пихта моми", bk: "momi", H: [12, 17], R0: .34, cr: .28, yb: .1, nL: 3000, ks: 1.15, mix: [["momi", 1]], cn: { el: [-.1, .26], dr: .025, tu: .06, n: [4, 3], sp: [.42, .6], ex: .82, kd: .3, tl: .5, td: .03 } }),   // r3 08.12: широкая пирамида, ярусы лап почти горизонтально; лапника больше (nL 2200→3000) — ветви видны, без него крона «скелет»; 4-й заход: пучки хвои крупнее (ks 1.15) — издали ветви закрыты, треугольников столько же
   jp_iroha: jsp(JB, { n: "Клён японский ирохамомидзи", bk: "momiji", env: "jfan", H: [5, 8], R0: .22, cr: .78, yb: .22, limbs: [4, 6], la: [42, 74], up: .03, out: .1, dr: .03, wig: .16, nL: 2000, ver: 4,
     mixV: [[["iroha_r", 5], ["iroha_seed", .5]], [["iroha_o", 5], ["iroha_r", 1]], [["iroha_mx", 4], ["iroha_y", 1.5]], [["iroha_r", 3], ["iroha_o", 2], ["iroha_y", 1]]] }),
   jp_nomura: jsp(JB, { n: "Клён номура и зелёный", bk: "momiji", env: "jfan", H: [4, 6], R0: .18, cr: .75, yb: .2, limbs: [4, 6], la: [40, 72], out: .1, nL: 1600, ver: 3,
@@ -7832,13 +7915,13 @@ const JPSP = {
   jp_buna: jsp(JB, { n: "Бук японский буна", bk: "buna", env: "joval", H: [14, 19], R0: .42, cr: .56, yb: .28, limbs: [4, 6], la: [30, 60], nL: 2400, ks: 1.05, fl: 1.1, ver: 3,
     mixV: [[["buna", 5]], [["buna", 4], ["buna_aki", 1.2]], [["buna_aki", 5], ["buna", 1]]] }),
   jp_mizunara: jsp(JB, { n: "Дуб мидзунара", bk: "nara", env: "jegg", H: [13, 17], R0: .5, cr: .6, yb: .3, limbs: [4, 6], la: [30, 60], wig: .22, nL: 2200, ks: 1.05, ver: 2, mix: [["mizunara", 1]] }),
-  jp_karamatsu: jsp(JC, { n: "Лиственница караматсу", bk: "kara", H: [13, 18], R0: .32, cr: .22, yb: .22, nL: 1600, ver: 3,
+  jp_karamatsu: jsp(JC, { n: "Лиственница караматсу", bk: "kara", H: [13, 18], R0: .32, cr: .22, yb: .22, nL: 2400, ks: 1.3, ver: 3, cn: { el: [-.2, .3], dr: .04, tu: .05, n: [3, 3], sp: [.45, .75], ex: .85, kd: .3, tl: .55, td: .1 },   // r3 08.12: ветви горизонтально, веточки свисают; хвои больше и пучки крупнее (было nL 1600, ks 1 — «ёршик»)
     mixV: [[["karamatsu", 1]], [["karamatsu", 1]], [["karamatsu_aki", 4], ["karamatsu", 1]]] }),
-  jp_shirabiso: jsp(JC, { n: "Пихта сирабисо", bk: "momi", H: [9, 14], R0: .27, cr: .2, yb: .1, nL: 1600, ver: 2, mix: [["shirabiso", 1]] }),
+  jp_shirabiso: jsp(JC, { n: "Пихта сирабисо", bk: "momi", H: [9, 14], R0: .27, cr: .2, yb: .1, nL: 2000, ks: 1.2, ver: 2, mix: [["shirabiso", 1]], cn: { el: [-.06, .34], dr: .03, tu: .07, n: [4, 3], sp: [.32, .48], ex: 1.15, kd: .26, tl: .38, td: .04 } }),   // r3 08.12: узкий шпиль; хвои больше (nL 1600→2000); 4-й заход: пучки крупнее (ks 1.2) — издали не «скелет», треугольников столько же
   jp_dakekamba: jsp(JB, { n: "Каменная берёза дакэканба", bk: "kamba", env: "joval", H: [6, 10], R0: .24, cr: .52, yb: .28, limbs: [3, 5], la: [30, 68], wig: .32, nL: 1500, ks: 1.05, ver: 2, mix: [["kamba", 1]] }),
   jp_haimatsu: { n: "Кедровый стланик хаймацу", f: "jpf", form: "krumm", bk: "kuro", pal: "jpw", H: [1.1, 1.9], R0: .1, cr: 1.4, yb: 0, fl: .3, nL: 700, ver: 3,
     mix: [["haimatsu", 5], ["goyo_pad", 2]] },
-  jp_shinboku: jsp(JC, { n: "Священная криптомерия синбоку", bk: "sugi", H: [30, 34], R0: 1.15, rootSc: 2.2, cr: .2, yb: .28, nL: 4600, ver: 1, mix: [["sugi", 5], ["sugi_old", 2], ["sugi_mi", .6]] }),
+  jp_shinboku: jsp(JC, { n: "Священная криптомерия синбоку", bk: "sugi", H: [30, 34], R0: 1.15, rootSc: 2.2, cr: .2, yb: .28, nL: 4600, ver: 1, cn: { el: [-.04, .55], dr: .04, tu: .08, n: [4, 3], sp: [.34, .5], ex: .95, kd: .26, tl: .38, td: .04 }, mix: [["sugi", 5], ["sugi_old", 2], ["sugi_mi", .6]] }),   // r3 08.12: cn
 };
 JPSP.jp_hamamatsu = Object.assign({}, JPSP.jp_kuromatsu, { n: "Чёрная сосна у моря (наклон к воде)", H: [6, 9.5], lean: .55, leanAz: 0, ver: 3 });   // К13 06.12: jpTreeOf поворачивает наклон к морю
 const JP_SAKURA = new Set(["jp_somei", "jp_shidare", "jp_yae", "jp_yama"]);   // под ними — опавшие лепестки
@@ -7876,6 +7959,7 @@ function jpfPine(T) {
     tr.p.push([cx * off + wx, y, cz * off + wz]);
   }
   { const q = tr.p[tr.p.length - 1]; tr.p.push([q[0] + (rnd() - .5) * .2, H, q[2] + (rnd() - .5) * .2]); }
+  if (S.fl) dvTrunkLow(tr, S);   // r3 08.12: у земли кольца чаще — комель плавный (48_derevya)
   const near = (y) => { let i = 1; while (i < tr.p.length - 1 && tr.p[i][1] < y) i++; return i; };
   const pads = [];
   let y = T.yb, a0 = rnd() * TAU;
@@ -7951,6 +8035,7 @@ function jpfPipe(T) {
   const k0 = T.S.thin || .42;
   for (const b of T.B) {
     if (b.root || !b.r || !b.dep) continue;
+    if (T.S.f === "c" && b.dep === 1) continue;   // r3 08.12: ветви хвойных не истончать — видны во всю длину
     const kw = b.weep ? .7 : 1;
     for (let i = 0; i < b.r.length; i++) { const r = b.r[i]; b.r[i] = Math.max(.004, r * (k0 + (1 - k0) * smooth(.008, .09, r)) * kw); }
     // К13 07.12: у ивы плеть — сама карточка с веточкой (атлас «strand»); трубка коры в 4 мм рисовалась чёрной нитью до земли — не строим
@@ -8882,7 +8967,7 @@ function jpfGrassMat(l1) {
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader
-      .replace("#include <common>", "#include <common>\n attribute vec2 aW; uniform float uTime; uniform float uWind; uniform float uGSnow; uniform vec3 uPlayer; uniform float uJpL1; varying vec3 vWP; varying float vGust; varying float vT;")
+      .replace("#include <common>", "#include <common>\n attribute vec2 aW; uniform float uTime; uniform float uWind; uniform float uGSnow; uniform vec3 uPlayer; uniform vec4 uTrail; uniform float uJpL1; varying vec3 vWP; varying float vGust; varying float vT;")
       .replace("#include <begin_vertex>", `#include <begin_vertex>
         vT = aW.x; { vec3 wp0 = (modelMatrix * vec4(transformed, 1.0)).xyz; float hs = aW.y * 2.0, k = aW.x * aW.x * hs;
           float w = sin(uTime * 1.9 + wp0.x * .35 + wp0.z * .23) + sin(uTime * 3.1 + wp0.x * .9) * .35;
@@ -8892,8 +8977,7 @@ function jpfGrassMat(l1) {
           transformed.y -= k * (A * gust * .06 + uGSnow * .16);
           { vec3 dc = wp0 - cameraPosition; float cn = (1. - smoothstep(1.4, 3.4, length(dc))) * aW.x * min(1.2, hs * .7);   // К13 06.12: у камеры не ложится плашмя, а расходится в стороны
             transformed.xz += normalize(dc.xz + vec2(1e-4)) * cn * .8; transformed.y -= cn * .55; }
-          { vec2 dp = wp0.xz - uPlayer.xz; float pd = length(dp), pn = (1. - smoothstep(.25, 1.2, pd)) * k;   // девочка раздвигает траву
-            transformed.xz += dp / max(pd, .05) * pn * .5; transformed.y -= pn * .3; }
+          ${GR_TRAIL("k")}   // девочка раздвигает траву; r4 08.12 — и по следу: позади поднимается не сразу (61c_vetki.js)
           #ifdef JPF_L1
           transformed.y -= aW.x * aW.y * 1.65 * smoothstep(uJpL1 - 12., uJpL1 - 2., distance(wp0.xz, uPlayer.xz));   // второй слой вдали уходит в землю (без щелчка)
           #endif
@@ -9316,7 +9400,12 @@ function jpTop(x, z, h, w, b, sl) {
   if (b === BI.TAIGA && sl < 4) return vnoise(x * .13, z * .13, 10) > .75 ? ID.podzol : ID.grass;
   if (b === BI.ROCK) {
     const f = J.fuji, d = Math.hypot(x - f[0], z - f[1]);
-    if (d < f[2] * .5) return sl >= 5 ? (vnoise(x * .05, z * .05, 71) > .5 ? ID.deepslate : ID.jp_lava) : (vnoise(x * .07, z * .07, 72) > .55 ? ID.jp_lava : ID.jp_bsand);
+    /* r2 08.12 (Андрей, фото 191730 «квадраты на горе»): верх вулкана — лава и шлак пятнами по шуму; скала на крутом — только шейдером
+       по плавному наклону (47v, jzGround). Было: клетка круче 5 м — сланец, — светлые полосы и клинья по клеткам сетки вдоль ложбин */
+    /* r2 08.12: пятна лавы и шлака — шум в повёрнутых осях, со сдвигом и мелкой октавой: один шум значений на сетке 14 м по осям мира
+       давал прямоугольные пятна с прямыми краями (разбор vys: границы клеток лава/шлак шли ровными столбцами по 10–20 м) */
+    if (d < f[2] * .5) { const u = x * .057 + z * .041, v = z * .057 - x * .041, wu = vnoise(x * .023, z * .023, 73) * 2.2, wv = vnoise(z * .023 + 5.3, x * .023, 74) * 2.2;
+      return vnoise(u + wu, v + wv, 72) * .72 + vnoise(x * .13 - z * .09, z * .13 + x * .09, 75) * .28 > .53 ? ID.jp_lava : ID.jp_bsand; }
   }
   return 0;
 }
@@ -9852,6 +9941,7 @@ function jpLive(scene) {
     L.forEach((r, i) => { _q.setFromEuler(_e.set(0, (r[0] * 3.1 + r[2]) % TAU, 0)); im.setMatrixAt(i, _m.compose(_p.set(r[0], r[1], r[2]), _q, _s.set(r[3], r[4], r[3] * .85))); });
     im.castShadow = !mm; im.receiveShadow = true; im.frustumCulled = false; root.add(im);
   }
+  JPZ.rocks = rocks;   // r4 08.12: камни твёрдые — сквозь не пройти, можно запрыгнуть (60b_stolk.js)
 
   /* ── лодки у пристани: корпус сужается к носу и корме, нос приподнят, внутри скамья ── */
   {
@@ -10588,9 +10678,10 @@ function jpoUpdate(dt, t) {
     }
     if (d.sp > .01) {
       const nx = d.x + Math.sin(d.yaw) * d.sp * dt, nz = d.z + Math.cos(d.yaw) * d.sp * dt;
-      if (jpoOk(nx, nz, groundAt(d.x, d.z)) || !jpoOk(d.x, d.z, groundAt(d.x, d.z))) { d.x = nx; d.z = nz; } else { d.st = "look"; d.stT = 1 + Math.random() * 2; d.sp = 0; }
+      if ((jpoOk(nx, nz, groundAt(d.x, d.z)) || !jpoOk(d.x, d.z, groundAt(d.x, d.z))) && stkOlenStep(d, nx, nz)) { d.x = nx; d.z = nz; } else { d.st = "look"; d.stT = 1 + Math.random() * 2; d.sp = 0; }   // r4 08.12: stkOlenStep — не в девочку, не в оленя, не в ствол и камень (60b_stolk.js)
       d.cyc += d.sp * dt / (1.05 * d.sc);
     }
+    stkOlenSep(d);   // r4 08.12: повернулся к девочке (поклон) и задел — отступает на полшага, встаёт перед ней, а не в ней
     if (!vis) continue;
     // ── поза ──
     const run = clamp((d.sp - .9) / .6, 0, 1), mv = clamp(d.sp / .5, 0, 1);
@@ -11454,14 +11545,16 @@ function jpaUpdate(dt) {
   const ov = SKY.wv ? SKY.wv.over || 0 : 0, clear = 1 - ov * .7;
   // небо: зенит мягче (весенняя дымка), горизонт тёплый-розовый днём, сиреневый вечером, лиловый ночью
   const Z = U.uZen.value, H = U.uHor.value, F = U.uFogCol.value;
-  jpaTint(Z, .52, .62, .9, k * day * .18 * clear); jpaTint(Z, .5, .36, .78, k * set * .45);
-  jpaTint(H, 1, .86, .86, k * day * .32 * clear); jpaTint(H, .86, .62, .95, k * set * .55); jpaTint(H, .5, .45, .9, k * night * .35);
-  jpaTint(F, 1, .88, .9, k * day * .38 * clear); jpaTint(F, .82, .62, .94, k * set * .6); jpaTint(F, .45, .42, .85, k * night * .4); jpaTint(F, 1, .93, .9, k * morn * .5);
+  /* r2 08.12 (Андрей, фото 191723 «у горизонта и в небе — серая стена»): днём розовый оттенок горизонта и дымки — едва (было .18/.32/.38:
+     голубой горизонт становился серо-сиреневым, даль — серой стеной); вечер, ночь и утро — как были */
+  jpaTint(Z, .52, .62, .9, k * day * .05 * clear); jpaTint(Z, .5, .36, .78, k * set * .45);
+  jpaTint(H, 1, .86, .86, k * day * .06 * clear); jpaTint(H, .86, .62, .95, k * set * .55); jpaTint(H, .5, .45, .9, k * night * .35);
+  jpaTint(F, 1, .88, .9, k * day * .06 * clear); jpaTint(F, .82, .62, .94, k * set * .6); jpaTint(F, .45, .42, .85, k * night * .4); jpaTint(F, 1, .93, .9, k * morn * .5);
   if (day > .3) { const l = (F.r + F.g + F.b) / 3; F.multiplyScalar(1 + k * day * .06 * clear * (l < .9 ? 1 : 0)); }   // дымка светлее
   // туман: днём чуть гуще (даль мягко тает), утром — плотный у земли и воды
-  U.uFogDen.value *= 1 + k * (.55 * day + .5 * set + morn * 1.6);
+  U.uFogDen.value *= 1 + k * (.12 * day + .5 * set + morn * 1.6);   // r2 08.12: днём почти как на материке (было .55 — даль острова тонула в молоке)
   U.uFogH.value = lerp(U.uFogH.value, Math.max(U.uFogH.value, .06), k * morn);
-  U.uHaze.value *= 1 + k * (.35 * day + .6 * set);
+  U.uHaze.value *= 1 + k * (.15 * day + .6 * set);   // r2 08.12: было .35 днём
   // свет: солнце теплее и чуть розовее днём, на закате — розово-сиреневое; рассеянный — с лиловым оттенком
   const sc = U.uSunCol.value;
   jpaTint(sc, 1.04, .92, .86, k * day * .25); jpaTint(sc, 1, .7, .82, k * set * .35);
@@ -12989,7 +13082,7 @@ function dvAtlas() {
   const C = DV.cell, COLS = 20, ROWS = 16, W = COLS * C, H = ROWS * C, M = Math.max(2, C >> 5);
   const cc = document.createElement("canvas"); cc.width = W; cc.height = H;
   const mc = document.createElement("canvas"); mc.width = W; mc.height = H;
-  const g = cc.getContext("2d"), m = mc.getContext("2d");
+  const g = cc.getContext("2d", { willReadFrequently: true }), m = mc.getContext("2d", { willReadFrequently: true });   // r1 08.12: холст потом читается (getImageData) — рисовать в памяти, без чтения из видеокарты (загрузка)
   g.fillStyle = "rgb(178,178,178)"; g.fillRect(0, 0, W, H);   // под краем листа — его же светлота: вдали без тёмной каймы
   const cells = [];
   for (let k = 0; k < 9; k++) for (let v = 0; v < 35; v++) {
@@ -13007,7 +13100,55 @@ function dvAtlas() {
   tex.anisotropy = 4; tex.needsUpdate = true;
   DV.atlas = tex; DV.cells = cells;
 }
-function dvLeafDraw(k, v, rnd, g, m, x0, y0, s) {
+/* r3 08.12 (Андрей: «листья должны быть как у деревьев — от веточек»; был один лист 0,36–0,48 м на карточку — «монетки» по одному
+   на длинных нитях): дуб, берёза, клён, вишня — карточка-побег: прутик, на нём очерёдно листья на коротких черешках (клён — супротивно
+   на длинных), верхушечный лист; лист в 2,5–3 раза мельче карточки — почти настоящий. Размер карточки тот же — треугольников столько же */
+const DVSPRIG = { 0: { n: [3, 5], ls: .45, ang: [38, 62], pet: .05 }, 1: { n: [4, 6], ls: .38, ang: [32, 55], pet: .08 },
+  3: { n: [2, 3], ls: .46, ang: [42, 64], pet: .16, opp: 1 }, 4: { n: [3, 5], ls: .42, ang: [35, 58], pet: .1 } };   // 2-й заход: листья крупнее (на телефоне мелкие читались «чёрточками»)
+function dvSprig(k, v, rnd, g, m, x0, y0, s) {
+  const P = DVSPRIG[k], cx = x0 + s / 2, by = y0 + s, L = s * .9, bend = (rnd() - .5) * .16 * s, lw = Math.max(1, s / 64);
+  const tw = (t) => [cx + bend * t * t, by - t * L];
+  // сначала собрать листья, потом прутик и черешки одним штрихом, листья — готовыми картинками (без save/restore на каждый — атлас быстрее)
+  const lv = [];
+  const one = (t, a, sz) => {
+    const [x, y] = tw(t), pl = s * P.pet * (.7 + rnd() * .6);
+    lv.push([x, y, x + Math.sin(a) * pl, y - Math.cos(a) * pl, a, sz, dvStamp(k, Math.floor(rnd() * 4), Math.ceil(s * P.ls * 1.15))]);
+  };
+  const n = P.n[0] + Math.floor(rnd() * (P.n[1] - P.n[0] + 1));
+  for (let i = 0; i < n; i++) {
+    const t = .14 + .72 * (i + rnd() * .4) / n, sd = i % 2 ? 1 : -1, ta = Math.atan2(bend * 2 * t, L), sz = s * P.ls * (1 - t * .25) * (.85 + rnd() * .3);
+    const a = ta + sd * (P.ang[0] + rnd() * (P.ang[1] - P.ang[0])) * Math.PI / 180;
+    one(t, a, sz);
+    if (P.opp) one(t, ta - sd * (P.ang[0] + rnd() * (P.ang[1] - P.ang[0])) * Math.PI / 180, sz * (.9 + rnd() * .2));
+  }
+  one(1, Math.atan2(bend * 2, L) + (rnd() - .5) * .3, s * P.ls * .9);   // верхушечный
+  g.lineCap = m.lineCap = "round"; g.strokeStyle = "rgb(96,92,80)"; m.strokeStyle = "#fff";
+  g.lineWidth = m.lineWidth = lw; g.beginPath(); m.beginPath();
+  for (let i = 0; i <= 10; i++) { const [x, y] = tw(i / 10); i ? (g.lineTo(x, y), m.lineTo(x, y)) : (g.moveTo(x, y), m.moveTo(x, y)); }
+  g.stroke(); m.stroke();
+  g.lineWidth = m.lineWidth = lw * .7; g.beginPath(); m.beginPath();   // черешки
+  for (const [x, y, ex, ey] of lv) { g.moveTo(x, y); g.lineTo(ex, ey); m.moveTo(x, y); m.lineTo(ex, ey); }
+  g.stroke(); m.stroke();
+  for (const [, , ex, ey, a, sz, st] of lv) {
+    const ca = Math.cos(a), sa = Math.sin(a);
+    g.setTransform(ca, sa, -sa, ca, ex, ey); g.drawImage(st.g, -sz / 2, -sz, sz, sz);
+    m.setTransform(ca, sa, -sa, ca, ex, ey); m.drawImage(st.m, -sz / 2, -sz, sz, sz);
+  }
+  g.setTransform(1, 0, 0, 1, 0, 0); m.setTransform(1, 0, 0, 1, 0, 0);
+}
+/* r3 08.12: лист побега рисуется один раз (4 разных на вид) и дальше ставится готовой картинкой — атлас рисуется не дольше прежнего */
+const DVSTAMP = new Map();
+function dvStamp(k, j, S) {
+  const key = k + ":" + j + ":" + S; let st = DVSTAMP.get(key);
+  if (!st) {
+    const cg = document.createElement("canvas"), cm = document.createElement("canvas"); cg.width = cg.height = cm.width = cm.height = S;
+    dvLeafDraw(k, j, drng(7919 * k + j * 613 + 29), cg.getContext("2d"), cm.getContext("2d"), 0, 0, S, true);
+    st = { g: cg, m: cm }; DVSTAMP.set(key, st);
+  }
+  return st;
+}
+function dvLeafDraw(k, v, rnd, g, m, x0, y0, s, one) {
+  if (!one && DVSPRIG[k]) { dvSprig(k, v, rnd, g, m, x0, y0, s); return; }   // r3 08.12: побег из листьев
   const cx = x0 + s / 2, by = y0 + s;
   const tone = 190 + rnd() * 40, edge = tone - 38 - rnd() * 20;
   const lum = (l, a) => "rgba(" + (l | 0) + "," + (l | 0) + "," + (l | 0) + "," + (a == null ? 1 : a) + ")";
@@ -13163,7 +13304,7 @@ function dvLeafDraw(k, v, rnd, g, m, x0, y0, s) {
 /* ── кора: рисунок + рельеф (карта нормалей из светлоты), бесшовно по кругу и вдоль ── */
 function dvBark(kind) {
   const W = IS_TOUCH ? 128 : 256, H = W * 2, cv = document.createElement("canvas"); cv.width = W; cv.height = H;
-  const g = cv.getContext("2d"), rnd = drng(kind.length * 977 + kind.charCodeAt(0) * 31);
+  const g = cv.getContext("2d", { willReadFrequently: true }), rnd = drng(kind.length * 977 + kind.charCodeAt(0) * 31);   // r1 08.12: читается (getImageData) — в памяти
   const S = { oak: ["#5e5044", 1.6], birch: ["#e6e2da", .5], spruce: ["#6a4834", 1.2], willow: ["#6a6052", 1.5], maple: ["#7a6a5c", .9], cherry: ["#6a3a30", .7], acacia: ["#665444", 1.3], jungle: ["#9a9282", .6], palm: ["#7d6a52", 1.3], sakura: ["#4e302a", .8], bamboo: ["#8ea248", .45] }[kind];   // sakura, bamboo — Остров Сакуры (06.12)
   g.fillStyle = S[0]; g.fillRect(0, 0, W, H);
   const wrap = (f) => { for (const ox of [-W, 0, W]) for (const oy of [-H, 0, H]) { g.save(); g.translate(ox, oy); f(); g.restore(); } };
@@ -13297,8 +13438,23 @@ function dvTrunk(T, top, lean) {
     if (yy > 1) { wx += (rnd() - .5) * .05; wz += (rnd() - .5) * .05; }
     b.p.push([lx * yy + wx, y, lz * yy + wz]);
   }
+  if (S.fl && !S.bush) dvTrunkLow(b, S);   // r3 08.12: у земли кольца чаще — комель плавный
   T.B.push(b);
   return b;
+}
+/* r3 08.12 (Андрей: «корни — убери артефакты, сделай как у настоящих деревьев»): высота наплыва комля — 2–3 толщины ствола */
+function dvFlareH(S) { return clamp(S.R0 * (2 + 1.4 * S.fl), .5, S.fl >= 1.4 ? 3.4 : 3); }
+/* r3 08.12: частые кольца у земли — между соседними точками ствола (случайные числа не тратятся, ветки цепляются как раньше) */
+function dvTrunkLow(tr, S) {
+  const hF = dvFlareH(S), P = tr.p;
+  if (P[0][1] > -1.6) P[0][1] = -1.6;   // r3 08.12 (4-й заход): низ комля глубже — на крутом склоне «юбка» не открывается снизу просветом
+  for (const f of [-.3, -.1, .03, .08, .14, .22, .32, .45, .62, .82]) {
+    const y = f * hF; if (y <= P[0][1] + .035) continue;   // ниже первой точки ствола не добавлять (иначе кольцо вывернется)
+    let i = 1; while (i < P.length && P[i][1] < y) i++;
+    if (i >= P.length || Math.abs(P[i][1] - y) < .035 || Math.abs(P[i - 1][1] - y) < .035) continue;
+    const A = P[i - 1], B = P[i], k = (y - A[1]) / (B[1] - A[1]);
+    P.splice(i, 0, [lerp(A[0], B[0], k), y, lerp(A[2], B[2], k)]);
+  }
 }
 function dvBroad(T) {
   const S = T.S, H = T.H, rnd = T.rnd, CR = S.cr * H, yb = S.yb * H, env = DENV[S.env], sc = H / 10;
@@ -13402,42 +13558,46 @@ function dvBroad(T) {
 function dvConifer(T) {
   const S = T.S, H = T.H, rnd = T.rnd, R = S.cr * H, yb = S.yb * H, sc = H / 12, B = T.B;
   T.CR = R; T.yb = yb;
+  /* r3 08.12 (Андрей: «деревья слишком куцые и ветки мелкие — сделай естественными»): силуэт по виду (S.cn) — угол ветвей внизу/вверху (el),
+     провисание и подъём кончика (dr, tu), сколько ветвей в мутовке (n), шаг мутовок (sp), форма конуса (ex: <1 — шире пирамида, >1 — шпиль),
+     шаг и длина веточек (kd, tl), их провисание (td). Хвоя — по веточкам и наружной части ветви, у ствола ветвь голая (как у настоящих) */
+  const C = Object.assign({ el: [-.32, .42], dr: .05, tu: .07, n: [5, 3], sp: [.36, .55], ex: .92, kd: .28, tl: .42, td: .06 }, S.cn);
   const tr = dvTrunk(T, H, .04);
   const near = (y) => { let i = 1; while (i < tr.p.length - 1 && tr.p[i][1] < y) i++; return i; };
   const bear = [];
   let y = yb + rnd() * .3, wi = 0;
   while (y < H - .35) {
-    const yr = (y - yb) / (H - yb), L0 = R * Math.pow(1 - yr, .92) + .22, n = 5 + Math.floor(rnd() * 3), ph = rnd() * TAU, at = near(y);
+    const yr = (y - yb) / (H - yb), L0 = R * Math.pow(1 - yr, C.ex) + .22, n = C.n[0] + Math.floor(rnd() * C.n[1]), ph = rnd() * TAU, at = near(y);
     for (let k = 0; k < n; k++) {
-      const az = ph + k * TAU / n + (rnd() - .5) * .5, el = lerp(-.32, .42, yr) + (rnd() - .5) * .16, L = L0 * (.82 + rnd() * .3);
+      const az = ph + k * TAU / n + (rnd() - .5) * .5, el = lerp(C.el[0], C.el[1], yr) + (rnd() - .5) * .16, L = L0 * (.82 + rnd() * .3);
       const p = tr.p[at], b = { p: [p], dep: 1, kids: [] }, id = B.length; B.push(b); tr.kids.push([id, at]);
       let [x, yy, z] = p, dx = Math.cos(az) * Math.cos(el), dy = Math.sin(el), dz = Math.sin(az) * Math.cos(el);
       const n2 = Math.max(2, Math.ceil(L / .3)), sl = L / n2;
       for (let i = 1; i <= n2; i++) {
         const t = i / n2;
-        dy += (t > .72 ? .07 : -.05 - (S.snow ? .03 : 0)) + (rnd() - .5) * .05; dx += (rnd() - .5) * .06; dz += (rnd() - .5) * .06;
+        dy += (t > .72 ? C.tu : -C.dr - (S.snow ? .03 : 0)) + (rnd() - .5) * .05; dx += (rnd() - .5) * .06; dz += (rnd() - .5) * .06;
         const l = h3(dx, dy, dz); dx /= l; dy /= l; dz /= l;
         x += dx * sl; yy += dy * sl; z += dz * sl; b.p.push([x, yy, z]);
       }
       b.len = L;
-      bear.push([b, .8, .12]);
+      bear.push([b, .55, .3]);   // r3 08.12: у ствола ветвь голая (было .8, .12 — хвоя размазана по всей длине)
       // веточки второго порядка — в обе стороны почти в плоскости ветки
-      const nk = Math.max(1, Math.round(L / (.28 * Math.max(.7, sc))));
+      const nk = Math.max(1, Math.round(L / (C.kd * Math.max(.7, sc))));
       for (let j = 0; j < nk; j++) {
         const t = .1 + .82 * (j + rnd() * .5) / nk, i0 = Math.min(b.p.length - 2, Math.floor(t * (b.p.length - 1)));
         const A = b.p[i0], Bp = b.p[i0 + 1], d = [Bp[0] - A[0], Bp[1] - A[1], Bp[2] - A[2]], dl = h3(d[0], d[1], d[2]) || 1;
         const sd = j % 2 ? 1 : -1, hx = -d[2] / dl * sd, hz = d[0] / dl * sd;
         let cx = d[0] / dl * .62 + hx * .78, cy = d[1] / dl * .5 - .06, cz = d[2] / dl * .62 + hz * .78;
         const cl = h3(cx, cy, cz); cx /= cl; cy /= cl; cz /= cl;
-        const L2 = (L * .42 * Math.pow(1 - t, .6) + .14) * (.8 + rnd() * .4), c = { p: [A], dep: 2, kids: [] }, cid = B.length;
+        const L2 = (L * C.tl * Math.pow(1 - t, .6) + .14) * (.8 + rnd() * .4), c = { p: [A], dep: 2, kids: [] }, cid = B.length;
         B.push(c); b.kids.push([cid, i0]);
         let [px, py, pz] = A; const m = Math.max(2, Math.ceil(L2 / .2)), s2 = L2 / m;
-        for (let i = 1; i <= m; i++) { cy -= .06; const q = h3(cx, cy, cz); px += cx / q * s2; py += cy / q * s2; pz += cz / q * s2; c.p.push([px, py, pz]); }
+        for (let i = 1; i <= m; i++) { cy -= C.td; const q = h3(cx, cy, cz); px += cx / q * s2; py += cy / q * s2; pz += cz / q * s2; c.p.push([px, py, pz]); }
         c.len = L2;
-        bear.push([c, 1, 0]);
+        bear.push([c, 1, t < .25 ? .3 : .05]);
       }
     }
-    y += lerp(.36, .55, rnd()) * Math.max(.75, sc); wi++;
+    y += lerp(C.sp[0], C.sp[1], rnd()) * Math.max(.75, sc); wi++;
   }
   // верхушка: веточки торчат вверх
   const tb = { p: tr.p.slice(near(H - 1.3)), dep: 1, kids: [], top: 1 };
@@ -13466,23 +13626,39 @@ function dvPalm(T) {
   }
   dvPlaceLeaves(T, bear, S.nL);
 }
-/* корни: 4–6 лап от ствола наружу и вниз; наплывы ствола смотрят на них */
+/* корни (r3 08.12, Андрей: «корни — убери артефакты, сделай как у настоящих деревьев»; было: 4–6 тонких «лап»-когтей
+   поднимались над землёй на 0,3–0,4 м и висели на склоне, между ними — щели и тёмные шипы наплывов).
+   Теперь: комель — та же сетка ствола, плавно расширяется к земле (dvBarkGeo, валики к корням, без швов); из валиков
+   почти лёжа уходят 4–6 корней: толстые у ствола, наполовину в земле, кончик под землёй. Углы корней — по вершинам
+   нижнего кольца ствола (валик не попадает между вершинами — без шипов). На склоне комель и корни ложатся по земле (aG, DV_WIND).
+   Случайных чисел берётся столько же, сколько раньше — листва и цвет деревьев те же. */
 function dvRoots(T) {
   const S = T.S, rnd = T.rnd; if (!S.fl) return;
-  const tr = T.B[0], n = 4 + Math.floor(rnd() * 3), sc = Math.max(.55, Math.min(S.rootSc || 1e9, S.R0 * 3.2));   // К13 07.12: rootSc — потолок у великанов (синбоку: иначе ствол стоит на «паучьих» лапах)
-  let at = 0; while (at < tr.p.length - 1 && tr.p[at][1] < .1 * sc) at++;
-  T.rootAz = [];
+  const tr = T.B[0], n = 4 + Math.floor(rnd() * 3);
+  const p0 = tr.p[0], p1 = tr.p[1]; let tg = [p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]]; { const l = h3(tg[0], tg[1], tg[2]) || 1; tg = tg.map((q) => q / l); }
+  const N = dvBasis(tg)[0], Bv = [tg[1] * N[2] - tg[2] * N[1], tg[2] * N[0] - tg[0] * N[2], tg[0] * N[1] - tg[1] * N[0]];   // рамка кольца — как в dvBarkGeo
+  const st = TAU / dvTrunkNs(0);
+  T.rootAz = []; T.rootTh = [];
+  /* r3 08.12 (4-й заход, снимки po4 и сравнение координатора): любая отдельная «труба» корня, которую земля срезает под
+     пологим углом, видна сверху тонкой линзой — «лезвие/пластина» (дуб, суги, лиственница, особенно на склоне). Поэтому
+     корни теперь — только 3–4 мягких наплыва-контрфорса на самом стволе (валики комля в dvBarkGeo): стенки уходят в землю
+     отвесно, земля режет их по замкнутой плавной линии, отдельных кусков над землёй нет. Отдельные ветки-корни не строятся;
+     случайных чисел берётся столько же, как раньше (листва и цвет те же). */
+  const nk = n >= 6 ? 4 : 3;
   for (let k = 0; k < n; k++) {
-    const az = k / n * TAU + (rnd() - .5) * .7, c = Math.cos(az), s = Math.sin(az), L = (1.1 + rnd() * .9) * sc * S.fl * .9;
-    const b = { p: [], dep: 1, kids: [], root: 1, rr: [] }, m = 6;
-    for (let i = 0; i <= m; i++) {
-      const t = i / m, d = S.R0 * .4 + t * L;
-      b.p.push([c * d + tr.p[at][0], .32 * sc * (1 - t) - .38 * t * t * sc + .05, s * d + tr.p[at][2]]);
-      b.rr.push(S.R0 * (.5 - .44 * Math.pow(t, .8)) * (.85 + rnd() * .3));
-    }
-    T.rootAz.push(az);
-    T.B.push(b); tr.kids.push([T.B.length - 1, at]);
+    const jit = rnd() - .5; rnd(); for (let j = 0; j < 7; j++) rnd();
+    if (k >= nk) continue;
+    const th = Math.round((k / nk * TAU + jit * .6) / st) * st;
+    const dx = N[0] * Math.cos(th) + Bv[0] * Math.sin(th), dz = N[2] * Math.cos(th) + Bv[2] * Math.sin(th), dl = h2(dx, dz) || 1;
+    T.rootAz.push(Math.atan2(dz / dl, dx / dl)); T.rootTh.push(th);
   }
+}
+/* r3 08.12: сколько граней у ствола (кольцо комля с валиками — гуще) */
+function dvTrunkNs(lvl, fl) {
+  let ns = fl === 0 ? 14 : 18;
+  if (lvl === 1) ns = Math.max(3, Math.round(ns * .55)); else if (lvl === 2) ns = Math.max(3, Math.round(ns * .4));
+  if (IS_TOUCH) ns = Math.max(3, Math.round(ns * .75));
+  return ns;
 }
 /* толщина по правилу трубок: сечение = сумма сечений выше; r = rКонца · (число концов)^(1/2,2) */
 function dvPipe(T) {
@@ -13500,6 +13676,12 @@ function dvPipe(T) {
     if (b.root) { b.r = b.rr; continue; }
     b.r = Array.from(b.w, (w) => Math.max(.006, rT * Math.pow(w, 1 / E)));
     const e = b.p.length - 1; b.r[e] *= .55;   // кончик — тоньше
+    // r3 08.12: ветви хвойных видны во всю длину (было: тоньше 1 см — скрыты, от ветви оставался «ёршик» у ствола)
+    if (T.S.f === "c" && b.dep === 1 && !b.top && e > 0) {
+      const k = Math.max(.8, T.S.R0 * 3), y = b.p[0][1], tr0 = B[0]; let j = 0; while (j < tr0.p.length - 1 && tr0.p[j][1] < y) j++;
+      const cap = tr0.r ? tr0.r[j] * .75 : 1;   // не толще ствола у верхушки
+      for (let i = 0; i <= e; i++) b.r[i] = Math.max(b.r[i], Math.min(cap, lerp(.016, .006, i / e) * k));   // 3-й заход: тоньше (было .022–.008 — издали «скелет»)
+    }
   }
   T.rTip = rT;
   // для столкновений: радиус ствола на высоте 1 м и докуда ствол без веток
@@ -13550,6 +13732,10 @@ function dvPlaceLeaves(T, bear, nL) {
       let n = [n0[0] - a[0] * dn, n0[1] - a[1] * dn, n0[2] - a[2] * dn]; let nl = h3(n[0], n[1], n[2]);
       if (nl < 1e-3) { n = dvBasis(a)[0]; nl = 1; }
       n = n.map((q) => q / nl);
+      if (S.f === "c" && !b.top) {   // r3 08.12: хвоя — веточки повёрнуты вокруг ветви по-разному (было все плашмя: сбоку крона прозрачная)
+        const rl = (rnd() - .5) * 2.2, cr = Math.cos(rl), sr = Math.sin(rl), q = [a[1] * n[2] - a[2] * n[1], a[2] * n[0] - a[0] * n[2], a[0] * n[1] - a[1] * n[0]];
+        n = [n[0] * cr + q[0] * sr, n[1] * cr + q[1] * sr, n[2] * cr + q[2] * sr];
+      }
       const pet = S.f === "c" ? 0 : .02 + rnd() * .03;
       L.push({ p: [p[0] + a[0] * pet, p[1] + a[1] * pet, p[2] + a[2] * pet], a, n, s: sz, w: wr, kind, cell: kind * 35 + Math.floor(rnd() * 35), fold, curl, ph: rnd() });
     }
@@ -13585,17 +13771,22 @@ function dvShade(T) {
 
 /* ── сетки образца: кора (трубки) и листья, 3 ступени подробности ── */
 function dvBarkGeo(T, lvl) {
-  const S = T.S, B = T.B, pos = [], nor = [], uv = [], col = [], aw = [], idx = [];
+  const S = T.S, B = T.B, pos = [], nor = [], uv = [], col = [], aw = [], idx = [], ag = [];   // ag — r3 08.12: насколько вершина ложится по склону земли (комель, корни)
   const minR = [0, .028, .075][lvl], sc = Math.max(.55, S.R0 * 3.2), birch = S.bk === "birch";
   for (let bi = 0; bi < B.length; bi++) {
     const b = B[bi]; if (bi && b.r[0] < (lvl === 0 && S.f === "c" ? .011 : minR)) continue;   // у ели веточки тоньше 1 см скрыты хвоей
     if (b.root && lvl === 2) continue;
+    if (lvl && S.f === "c" && b.dep && !b.root && b.r[0] < .045) continue;   // r3 08.12 (3-й заход): вдали тонкие ветви хвойных не строить — их закрывает хвоя, иначе издали серый «скелет»
     if (b.top) continue;
     let n = b.p.length;
     if (lvl) while (n > 2 && b.r[n - 1] < minR * .5) n--;
     let ns = b.dep === 0 ? 14 : b.r[0] > .12 ? 9 : b.r[0] > .05 ? 6 : b.r[0] > .02 ? 4 : 3;
     if (lvl === 1) ns = Math.max(3, Math.round(ns * .55)); else if (lvl === 2) ns = Math.max(3, Math.round(ns * .4));
     if (IS_TOUCH) ns = Math.max(3, Math.round(ns * .75));
+    if (b.root && lvl === 0) ns = IS_TOUCH ? 6 : 8;   // r3 08.12: корень вблизи круглый, не «доска»
+    // r3 08.12: комель с валиками к корням — гуще по кругу; наплыв: к земле шире (по степени — плавно, без «юбки»), под землёй не растёт
+    const FL = b.dep === 0 && lvl < 2 && S.fl && T.rootTh ? { h: dvFlareH(S), a: .8 * S.fl, sg: 0 } : null;
+    if (FL) { ns = dvTrunkNs(lvl); FL.sg = Math.max(.5, 1.25 * TAU / ns); }   // 3-й заход: валики шире и мягче
     const ku = Math.max(1, Math.round(TAU * b.r[0] / .8)), base = pos.length / 3, ph = (bi * .618) % 1;
     let N = null, vl = 0;
     for (let i = 0; i < n; i++) {
@@ -13610,20 +13801,39 @@ function dvBarkGeo(T, lvl) {
         const th = j / ns * TAU, c = Math.cos(th), s = Math.sin(th);
         const rx = N[0] * c + Bv[0] * s, ry = N[1] * c + Bv[1] * s, rz = N[2] * c + Bv[2] * s;
         let rr = r;
-        if (b.dep === 0 && lvl < 2 && S.fl && T.rootAz) {   // наплывы к корням
-          const y = P[1], az = Math.atan2(rz, rx);
-          let lobe = 0; for (const a of T.rootAz) { let dd = Math.abs(((az - a + Math.PI) % TAU + TAU) % TAU - Math.PI); lobe += Math.exp(-(dd * dd) / .16); }
-          rr *= 1 + S.fl * Math.exp(-Math.max(0, y) / (.5 * sc)) * (.25 + .9 * Math.min(1, lobe)) * (y < 0 ? 1.1 : 1);
+        if (b.root && ry < 0) rr *= 1 + 2.6 * -ry;   // r3 08.12 (2-й заход): у корня низ — «киль» глубоко в землю: где земля режет корень, видна целая спинка, а не пустое корыто
+        if (FL) {   // наплывы к корням (r3 08.12: валик по кругу — по номеру вершины, ширина не уже двух граней; высота — 2–3 толщины ствола)
+          const y = P[1], u = clamp(1 - y / FL.h, 0, 1), A = FL.a * (y < 0 ? 1 : Math.pow(u, 2.6));   // 3-й заход: под землёй не шире — открытая на склоне «юбка» не расходится лезвиями
+          if (A > .001) {
+            const sg = FL.sg * (1 + .35 * (1 - u)); let lobe = 0;   // 4-й заход: валики — сами корни-контрфорсы, чуть заметнее и выпуклее
+            for (const a of T.rootTh) { const dd = Math.abs(((th - a + Math.PI) % TAU + TAU) % TAU - Math.PI); lobe += Math.exp(-(dd * dd) / (sg * sg)); }
+            rr *= 1 + A * (.25 + .95 * Math.min(1, lobe));
+          }
         }
         pos.push(P[0] + rx * rr, P[1] + ry * rr, P[2] + rz * rr);
         nor.push(rx, ry, rz);
         uv.push(j / ns * ku, vl / 1.6);
+        ag.push(b.root ? 1 : FL ? .98 * (1 - smooth(-.05, FL.h * .95, P[1])) : 0);   // ствол ≤ .98, корень 1 — шейдер различает
         let k = 1, g = 1, bl = 1;
-        if (b.dep === 0 || b.root) k = .55 + .45 * smooth(-.4, 1.3 * sc, P[1]);
+        if (b.dep === 0 || b.root) k = .72 + .28 * smooth(-.4, 1.3 * sc, P[1]);   // r3 08.12: низ ствола и корни темнее не так сильно (было .55 — «чёрные лапы»)
         if (birch && (b.dep === 0 || b.root)) { const q = smooth(2.2, .1, P[1]) * (.55 + .45 * Math.sin(th * 5 + P[1] * 7) * Math.sin(th * 3 - P[1] * 4)); k *= 1 - .7 * Math.max(0, q); }
         if (!birch && (b.dep === 0 || b.root) && P[1] < 1.6 && rz < -.2) { const q = smooth(1.6, 0, P[1]) * -rz * .5; g = 1 + q * .25; bl = 1 - q * .35; k *= 1 - q * .2; }   // мох с северной стороны
+        if (S.f === "c" && b.dep && !b.root) k *= .62;   // r3 08.12 (3-й заход): ветви хвойных в тени хвои — темнее, издали не «скелет»
         col.push(k, k * g, k * bl);
         aw.push(Math.pow(clamp(P[1] / T.H, 0, 1), 1.6) * (1 + .3 * Math.min(3, b.dep)) * .7, ph);
+      }
+    }
+    if (FL) {   // r3 08.12: нормали комля — по самой сетке: наплыв смотрит вверх-наружу и освещён, бока валиков — в тени (было: как у цилиндра — тёмные «дыры»)
+      const W = ns + 1, o3 = (i, j) => (base + i * W + j) * 3;
+      for (let i = 0; i < n; i++) {
+        if (b.p[i][1] > FL.h * 1.3) break;
+        for (let j = 0; j <= ns; j++) {
+          const v0 = o3(Math.max(0, i - 1), j), v1 = o3(Math.min(n - 1, i + 1), j), h0 = o3(i, j ? j - 1 : ns - 1), h1 = o3(i, j < ns ? j + 1 : 1), o = o3(i, j);
+          const vx = pos[v1] - pos[v0], vy = pos[v1 + 1] - pos[v0 + 1], vz = pos[v1 + 2] - pos[v0 + 2], hx = pos[h1] - pos[h0], hy = pos[h1 + 1] - pos[h0 + 1], hz = pos[h1 + 2] - pos[h0 + 2];
+          let nx = hy * vz - hz * vy, ny = hz * vx - hx * vz, nz = hx * vy - hy * vx;
+          if (nx * nor[o] + ny * nor[o + 1] + nz * nor[o + 2] < 0) { nx = -nx; ny = -ny; nz = -nz; }
+          const l = h3(nx, ny, nz); if (l > 1e-9) { nor[o] = nx / l; nor[o + 1] = ny / l; nor[o + 2] = nz / l; }
+        }
       }
     }
     for (let i = 0; i < n - 1; i++) for (let j = 0; j < ns; j++) {
@@ -13631,7 +13841,7 @@ function dvBarkGeo(T, lvl) {
       idx.push(a, c, a + 1, a + 1, c, c + 1);
     }
   }
-  return dvGeo(pos, nor, uv, col, aw, idx, false);
+  return dvGeo(pos, nor, uv, col, aw, idx, false, ag);
 }
 function dvLeafGeo(T, lvl) {
   const L = T.L, step = [1, 3, 8][lvl], grow = [1, 1.62, 2.55][lvl], rows = lvl ? 2 : DV.rows, cols = lvl ? 2 : 3;
@@ -13665,8 +13875,9 @@ function dvLeafGeo(T, lvl) {
   }
   return dvGeo(pos, nor, uv, col, aw, idx, true);
 }
-function dvGeo(pos, nor, uv, col, aw, idx, leaf) {
+function dvGeo(pos, nor, uv, col, aw, idx, leaf, ag) {
   const g = new THREE.BufferGeometry(), nv = pos.length / 3;
+  if (ag) g.setAttribute("aG", new THREE.BufferAttribute(Uint8Array.from(ag, (q) => Math.round(clamp(q, 0, 1) * 255)), 1, true));   // r3 08.12: комель и корни — по склону
   g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute("normal", new THREE.BufferAttribute(Int8Array.from(nor, (q) => Math.round(clamp(q, -1, 1) * 127)), 3, true));
   g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
@@ -13679,7 +13890,9 @@ function dvGeo(pos, nor, uv, col, aw, idx, leaf) {
 }
 
 /* ── материалы: ветер, свет сквозь лист, туман и цвет как у всего мира ── */
-const DV_WIND = (leaf) => `
+const DV_WIND = (leaf) => `${leaf ? "" : `
+  /* r3 08.12: на склоне комель и корни ложатся по земле: вниз по склону — опускаются, вверх — прячутся (aGs — уклон земли у дерева) */
+  if (aG > .002) { vec2 oxz = (instanceMatrix * vec4(transformed, 0.)).xz; float sh = clamp(dot(aGs, oxz), -2.6, 2.6); transformed.y += (sh < 0. ? sh * 1.15 : sh * .6 * step(.99, aG)) * aG / length(instanceMatrix[1].xyz); }`}   /* по склону корни глубже плоскости (земля не плоская — иначе выходят «пластиной» или висят): вниз — опускаются больше; вверх поднимаются только корни и меньше склона, ствол вверх не сдвигается (3-й заход: иначе кольца комля сходились — «рваная юбка») */
   { float tph = instanceMatrix[3][0] * .071 + instanceMatrix[3][2] * .053;
     float sw = (sin(uTime * .83 + tph) * .7 + sin(uTime * 1.71 + tph * 1.7 + aW.y * 2.) * .3) * uWind;
     transformed.x += sw * aW.x * .34; transformed.z += cos(uTime * .67 + tph) * aW.x * .2 * uWind;
@@ -13688,12 +13901,25 @@ const DV_WIND = (leaf) => `
      естественным»): у тела ветки и листья отгибаются в стороны, чуть вверх и по ходу движения (тело тащит ветку). Сила uBrush.w —
      пружина (61c_vetki.js): нарастает и спадает с запаздыванием, на выходе чуть перелетает. Где ветку отпустили (uBrushT — точка,
      отстающая за спиной), ветка качается туда-обратно и затихает (uBrushT.w). Листья у тела мелко дрожат (uBrushD.z).
-     uBrushD: xy — куда идёт, z — дрожь, w — скорость. Ствол (у оси дерева) не двигается. */
+     uBrushD: xy — куда идёт, z — дрожь, w — скорость. Ствол (у оси дерева) не двигается; r3 08.12: комель и корни (aG) — тоже. */
   if (abs(uBrush.w) > .001 || uBrushT.w > .001) {
     vec3 wq = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;
-    float ax = length(wq.xz - instanceMatrix[3].xz), stem = smoothstep(.3, .85, ax), vph = dot(wq.xz, vec2(3.1, 2.3)) + wq.y * 1.7;
+    float ax = length(wq.xz - instanceMatrix[3].xz), stem = smoothstep(.3, .85, ax)${leaf ? "" : " * (1. - aG)"}, vph = dot(wq.xz, vec2(3.1, 2.3)) + wq.y * 1.7;
     vec3 dd = wq - uBrush.xyz; float r = length(dd.xz);
     float k = (1. - smoothstep(.3, 1.7, r)) * smoothstep(-1.25, -.75, dd.y) * (1. - smoothstep(.55, 1.2, dd.y)) * stem * uBrush.w;
+    /* r4 08.12 (Андрей: «момент прохождения кустов не похож на настоящий»): куст, в котором девочка (uBrushB, 61c_vetki.js) —
+       ветки растут от земли, держится только основание; всё, что у тела, от колен до макушки, расходится вокруг неё (дыра по
+       росту тела, дальше — мягче), ветки чуть никнут; после прохода пружинят назад с перелётом (uBrush.w — пружина) */
+    float isB = max(1. - step(.04, length(instanceMatrix[3].xz - uBrushB.xy)), 1. - step(.04, length(instanceMatrix[3].xz - uBrushB.zw))), kfb = 0.;   // два куста: тот, где она, и прошлый, пока не успокоился
+    if (isB > 0.) {
+      float hb = wq.y - instanceMatrix[3].y, kb = clamp(uBrush.w * 1.1, -.35, 1.);   // К 09.12: было 1.55 / -.45…1.35 — листья у тела вытягивались полосами
+      stem = smoothstep(.03, .45, hb);
+      float part = (sqrt(r * r + .3) - r) * (1. - smoothstep(1., 2.1, r)) * stem * (1. - smoothstep(.65, 1.05, dd.y)) * smoothstep(-1.45, -1.1, dd.y);
+      vec2 bd = r > .02 ? dd.xz / r : vec2(sin(vph), cos(vph));
+      vec2 drag = uBrushD.xy * uBrushD.w * .28 * smoothstep(.15, .9, r);
+      vec3 ob = vec3(bd.x + drag.x, -.22 + .05 * sin(uTime * 5.3 + vph), bd.y + drag.y) * part * kb;
+      k = 0.; kfb = clamp(part * 2.5 * abs(kb), 0., 1.); mat3 mb = mat3(instanceMatrix); transformed += transpose(mb) * ob / dot(mb[0], mb[0]);
+    }
     vec3 tq = wq - uBrushT.xyz; float rt = length(tq.xz);
     float kt = (1. - smoothstep(.4, 2.1, rt)) * smoothstep(-1.4, -.8, tq.y) * (1. - smoothstep(.6, 1.4, tq.y)) * stem * uBrushT.w;
     vec3 off = vec3(0.);
@@ -13708,14 +13934,14 @@ const DV_WIND = (leaf) => `
       off += vec3(uBrushD.x * sw * .26 - uBrushD.y * sw2 * .1, sw2 * .05, uBrushD.y * sw * .26 + uBrushD.x * sw2 * .1) * kt;
     }
     mat3 m3 = mat3(instanceMatrix); transformed += transpose(m3) * off / dot(m3[0], m3[0]);
-    ${leaf ? "transformed += normal * sin(uTime * 27. + vph * 4.) * .035 * clamp(abs(k) + kt, 0., 1.) * uBrushD.z;" : ""}
+    ${leaf ? "transformed += normal * sin(uTime * 27. + vph * 4.) * .035 * clamp(abs(k) + kt + kfb, 0., 1.) * uBrushD.z;" : ""}
   }`;
 function dvMat(m, leaf) {
   m.customProgramCacheKey = () => (leaf ? "dv-leaf" : "dv-bark");
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, U, { uTr: DV.uTr, uBrush: DV.uBrush, uBrushT: DV.uBrushT, uBrushD: DV.uBrushD });
     sh.vertexShader = sh.vertexShader
-      .replace("#include <common>", "#include <common>\n attribute vec2 aW; uniform float uTime; uniform float uWind; uniform vec4 uBrush; uniform vec4 uBrushT; uniform vec4 uBrushD; varying vec3 vWP;")
+      .replace("#include <common>", "#include <common>\n attribute vec2 aW; uniform float uTime; uniform float uWind; uniform vec4 uBrush; uniform vec4 uBrushT; uniform vec4 uBrushD; uniform vec4 uBrushB; varying vec3 vWP;" + (leaf ? "" : " attribute float aG; attribute vec2 aGs;"))   // aG, aGs — r3 08.12; r4 08.12: uBrushB — куст, в котором девочка (U, 61c_vetki.js)
       .replace("#include <begin_vertex>", "#include <begin_vertex>\n" + DV_WIND(leaf))
       .replace("#include <project_vertex>", "#include <project_vertex>\n vWP = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;");
     let fs = sh.fragmentShader
@@ -13815,6 +14041,7 @@ function dvGrow(o, P, need, lvl, shadow) {
   if (P.mb) { parent.remove(P.mb); parent.remove(P.ml); P.mb.dispose(); P.ml.dispose(); }
   P.m = new THREE.InstancedBufferAttribute(new Float32Array(cap * 16), 16); P.m.setUsage(THREE.DynamicDrawUsage);
   P.c = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3); P.c.setUsage(THREE.DynamicDrawUsage);
+  if (!shadow) { P.g = new THREE.InstancedBufferAttribute(new Float32Array(cap * 2), 2); P.g.setUsage(THREE.DynamicDrawUsage); }   // r3 08.12: уклон земли у каждого дерева
   const gi = shadow ? 1 : lvl, mk = (geo, mat) => {
     const im = new THREE.InstancedMesh(geo, mat, cap);
     im.instanceMatrix = P.m; im.instanceColor = P.c; im.count = 0; im.frustumCulled = false;
@@ -13822,8 +14049,15 @@ function dvGrow(o, P, need, lvl, shadow) {
     else { im.castShadow = false; im.receiveShadow = true; }
     parent.add(im); return im;
   };
-  P.mb = mk(o.gB[gi], DV.mB[DSP[o.key].bk]); P.ml = mk(o.gL[gi], DSP[o.key].mL || DV.mL);   // jp-flora 06.12: свой атлас листьев
+  P.mb = mk(shadow ? o.gB[gi] : dvGeoG(o.gB[gi], P.g), DV.mB[DSP[o.key].bk]); P.ml = mk(o.gL[gi], DSP[o.key].mL || DV.mL);   // jp-flora 06.12: свой атлас листьев
   P.cap = cap;
+}
+/* r3 08.12: та же сетка коры (общие буферы) + уклон земли этой пачки деревьев */
+function dvGeoG(g, a) {
+  const q = new THREE.BufferGeometry();
+  for (const k in g.attributes) q.setAttribute(k, g.attributes[k]);
+  q.setIndex(g.index); q.boundingSphere = g.boundingSphere; q.userData = g.userData; q.setAttribute("aGs", a);
+  return q;
 }
 function dvTree(T) {
   if (T.t && JPF.ready && jpIn(T.x, T.z)) { T = jpfTree(T); if (!T) return null; }   // jp-flora 06.12: остров — свои 30 видов
@@ -13832,8 +14066,9 @@ function dvTree(T) {
   const sc = .86 + ((s >>> 9) % 1000) / 1000 * .28, rot = ((s >>> 3) % 997) / 997 * TAU, c = Math.cos(rot) * sc, sn = Math.sin(rot) * sc;
   const y = groundAt(x, z) - .06;
   const b = .9 + ((s >>> 15) % 100) / 100 * .2, h = (((s >>> 21) % 100) / 100 - .5) * .08;
+  const gs = [clamp((groundAt(x + 2, z) - groundAt(x - 2, z)) / 4, -1.3, 1.3), clamp((groundAt(x, z + 2) - groundAt(x, z - 2)) / 4, -1.3, 1.3)];   // r3 08.12: уклон земли — комель и корни по склону
   return { x, y, z, key: T.t, vi: s % (S.ver || DV.ver), sc,   // S.ver — образцов у вида (jp-flora 06.12)
-    m: [c, 0, -sn, 0, 0, sc, 0, 0, sn, 0, c, 0, x, y, z, 1], col: [b * (1 + h), b, b * (1 - h)] };
+    m: [c, 0, -sn, 0, 0, sc, 0, 0, sn, 0, c, 0, x, y, z, 1], col: [b * (1 + h), b, b * (1 - h)], g: gs };
 }
 function dvChunkTrees(cx, cz) {
   const x0 = cx * CS, z0 = cz * CS, out = [];
@@ -13910,16 +14145,17 @@ function treesUpdate(cam, dt, force) {
     if (!DV.fr.intersectsSphere(DV.sp)) return;
     const lvl = d2 < n2 ? 0 : d2 < m2 ? 1 : 2, P = dvPool(o, lvl, false);
     if (P.n >= P.cap) {
-      const old = P.cap ? { m: P.m.array.slice(0, P.n * 16), c: P.c.array.slice(0, P.n * 3) } : null;
+      const old = P.cap ? { m: P.m.array.slice(0, P.n * 16), c: P.c.array.slice(0, P.n * 3), g: P.g.array.slice(0, P.n * 2) } : null;
       dvGrow(o, P, P.n + 1, lvl, false);
-      if (old) { P.m.array.set(old.m); P.c.array.set(old.c); }
+      if (old) { P.m.array.set(old.m); P.c.array.set(old.c); P.g.array.set(old.g); }
     }
-    P.m.array.set(t.m, P.n * 16); P.c.array.set(t.col, P.n * 3); P.n++; vis++;
+    P.m.array.set(t.m, P.n * 16); P.c.array.set(t.col, P.n * 3); P.g.array.set(t.g || [0, 0], P.n * 2); P.n++; vis++;   // g — r3 08.12
   };
   for (const L of DV.chunks.values()) for (const t of L) put(t);
   for (const o of DV.tpl.values()) for (const P of o.P) if (P && P.mb) {
     P.mb.count = P.ml.count = P.n; P.mb.visible = P.ml.visible = P.n > 0;
     if (P.n) { P.m.needsUpdate = true; P.c.needsUpdate = true; P.m.clearUpdateRanges(); P.m.addUpdateRange(0, P.n * 16); P.c.clearUpdateRanges(); P.c.addUpdateRange(0, P.n * 3); }
+    if (P.n) { P.g.needsUpdate = true; P.g.clearUpdateRanges(); P.g.addUpdateRange(0, P.n * 2); }   // r3 08.12
   }
   DV.vis = vis;
 }
@@ -14011,7 +14247,7 @@ function gvRnd(s) { let a = (s * 2654435761) >>> 0; return () => { a = (a + 0x6D
 const hsl = (h, s, l, a) => `hsla(${h},${s}%,${l}%,${a == null ? 1 : a})`;
 function gvPaint() {
   const C = 128, cv = document.createElement("canvas"); cv.width = C * 10; cv.height = C * 6;
-  const x = cv.getContext("2d");
+  const x = cv.getContext("2d", { willReadFrequently: true });   // r1 08.12: холст потом читается (getImageData) — рисовать в памяти, без чтения из видеокарты (загрузка)
   for (let v = 0; v < GV_N; v++) {
     x.save(); x.translate((v % 10) * C, Math.floor(v / 10) * C);
     x.beginPath(); x.rect(4, 2, C - 8, C - 4); x.clip();
@@ -14613,7 +14849,7 @@ function fotoFaceMat(o) {
   if (!F.img && !F.loading) {
     const img = new Image();
     img.onload = () => { F.img = img; fotoPrep(F); for (const q of F.users) { const k = q.key; q.key = ""; fotoDraw(q.x, q.o, q.ex || {}); q.t.needsUpdate = true; q.key = k; } };
-    img.src = "assets/zemlya/" + F.src + "?v=20261207-2028";
+    img.src = "assets/zemlya/" + F.src + "?v=20261209-0251";
     F.loading = img;
   }
   return m;
@@ -15857,9 +16093,12 @@ function npcSetAct(n, act, snap) {
 function moveTo(o, tx, tz, sp, dt) {
   const dx = tx - o.x, dz = tz - o.z, d = Math.hypot(dx, dz);
   if (d < .03) return true;
-  const st = Math.min(d, sp * dt); o.x += dx / d * st; o.z += dz / d * st;
+  const st = Math.min(d, sp * dt), mx = o.x + dx / d * st, mz = o.z + dz / d * st;
+  const m = stkNpcStep(o, mx, mz, dx / d, dz / d, dt);   // r4 08.12: Чинк не проходит сквозь девочку и людей — ждёт, обходит (60b_stolk.js)
   o.yaw = lerpAngle(o.yaw, Math.atan2(dx, dz), Math.min(1, dt * 10));
-  return st >= d - 1e-4;
+  if (!m) return false;
+  o.x = m[0]; o.z = m[1];
+  return st >= d - 1e-4 && m[0] === mx && m[1] === mz;
 }
 /* шаг человека: разгон, торможение у цели, плавный поворот (и наклон в поворот) */
 function npcMove(n, tx, tz, vmax, dt, brake) {
@@ -15867,7 +16106,12 @@ function npcMove(n, tx, tz, vmax, dt, brake) {
   n.v = Math.min(vmax, n.v + dt * (vmax > 2.2 ? 5 : 3.4));
   if (brake) n.v = Math.min(n.v, Math.max(.45, d * 2.4));
   const st = Math.min(d, n.v * dt);
-  if (d > 1e-4) { n.x += dx / d * st; n.z += dz / d * st; }
+  if (d > 1e-4) {   // r4 08.12: на пути девочка, Чинк или другой — ждёт, потом обходит стороной (60b_stolk.js)
+    const m = stkNpcStep(n, n.x + dx / d * st, n.z + dz / d * st, dx / d, dz / d, dt);
+    if (!m) { n.v = Math.max(0, n.v - dt * 8); n.turn = lerp(n.turn, 0, Math.min(1, dt * 6)); return false; }
+    if (m[0] !== n.x + dx / d * st || m[1] !== n.z + dz / d * st) { n.x = m[0]; n.z = m[1]; return false; }
+    n.x = m[0]; n.z = m[1];
+  }
   const y0 = n.yaw;
   if (d > .05) n.yaw = lerpAngle(n.yaw, Math.atan2(dx, dz), Math.min(1, dt * 7));
   n.turn = lerp(n.turn, clamp((n.yaw - y0) / Math.max(dt, 1e-3), -3, 3), Math.min(1, dt * 6));
@@ -17568,7 +17812,7 @@ function etBuild(at) {
 
 /* ── ходьба: лестница — ровный подъём через середины ступеней; перила, мебель и двери — тонкие преграды ── */
 function etGround(x, z) {
-  const g = Math.max(groundAt(x, z), trampG(x, z), gardenG(x, z), jpGround(x, z)), S = ET.st;   // jpGround — полы и ступени домов Острова Сакуры (47w, 06.12)   // 06.12: батут на ножках и его лесенка (58b_dom.js)
+  const g = Math.max(groundAt(x, z), trampG(x, z), gardenG(x, z), jpGround(x, z), stkGround(x, z)), S = ET.st;   // r4 08.12: stkGround — верх камня или валуна, если запрыгнула (60b_stolk.js)   // jpGround — полы и ступени домов Острова Сакуры (47w, 06.12)   // 06.12: батут на ножках и его лесенка (58b_dom.js)
   if (!S) return g;
   const lx = x - S.ox, lz = z - S.oz;
   if (lz < ET_ST.z0 || lz > ET_ST.z1 || lx < ET_ST.xe - .02 || lx > ET_ST.x0 + ET_ST.t * .5) return g;
@@ -18322,7 +18566,7 @@ function knigiInit() {
 }
 function knigiLoad() {
   if (KN.data) return Promise.resolve(KN.data);
-  if (!KN.load) KN.load = fetch("assets/zemlya/knigi.json?v=20261207-2028").then((r) => r.json()).then((j) => {
+  if (!KN.load) KN.load = fetch("assets/zemlya/knigi.json?v=20261209-0251").then((r) => r.json()).then((j) => {
     // сказки из 58b_dom.js — тоже на полку
     if (typeof BOOKS !== "undefined") j.shelves.push({ k: "skazki", n: "Сказки", ico: "🧚", c: "#e9a0c0", books: BOOKS.map((b, i) => ({ id: "sk" + i, t: b[0], a: "", parts: [{ t: b[0], x: b[1] }] })) });
     return (KN.data = j);
@@ -19876,6 +20120,7 @@ function playerUpdate(dt, inp) {
   let ground = false;
   const wasGround = PL.onGround;
   for (let s = 0; s < steps; s++) {
+    const px0 = p.x, pz0 = p.z;                            // r4 08.12: где была до шага — для выталкивания из преград (60b_stolk.js)
     for (const ax of ["x", "z"]) {
       const d = v[ax] * sdt;
       if (!d) continue;
@@ -19887,7 +20132,7 @@ function playerUpdate(dt, inp) {
         if (PL.fly || ((wasGround || PL.swim) && rise <= Math.abs(d) * 1.6 + .03) || rise < .08) p.y = g;
         else { p[ax] -= d; v[ax] = 0; continue; }
       }
-      if (collides(p.x, p.y, p.z)) {
+      if (collides(p.x, p.y, p.z, STK.on)) {             // r4 08.12: стволы — мягко, в stkPlayer ниже (упирается и скользит вдоль)
         // ступенька — подняться самой
         if ((PL.onGround || PL.swim) && !PL.fly && !collides(p.x, p.y + 1.05, p.z)) {
           const yy = Math.floor(p.y) + 1;
@@ -19896,6 +20141,7 @@ function playerUpdate(dt, inp) {
         p[ax] -= d; v[ax] = 0;
       }
     }
+    stkPlayer(p, v, px0, pz0);                             // r4 08.12: звери, люди, стволы, камни, валуны — не сквозь (60b_stolk.js)
     const dy = v.y * sdt;
     p.y += dy;
     if (collides(p.x, p.y, p.z, true)) {
@@ -20004,6 +20250,306 @@ function placesCheck() {
   for (const q of MAP.meta.places) { const d = Math.hypot(q.x - PL.pos.x, q.z - PL.pos.z); if (d < bd) { bd = d; best = q.n; } }
   if (bd < 70 && best !== PL.lastPlace) { PL.lastPlace = best; caption(best); }
   if (bd > 130) PL.lastPlace = "";
+}
+
+/* ══════ 60b_stolk.js ══════ */
+/* ══ Твёрдое: звери, люди, стволы, камни, валуны, кактусы, лодки (r4 08.12, Андрей: «Животные и деревья и предметы должны
+   по законам физики — сквозь нельзя»; фото 191734 — Полина стоит внутри оленя) ══
+   Преграда — «капсула» на земле: отрезок (x1,z1)–(x2,z2) толщиной r, по высоте от y0 до y1 (круг — отрезок нулевой длины).
+   • Неподвижное острова (камни сада, у источника и водопадов, стражи-комаину, тумбы свитков, кошка, журавли и цапля, лодки) —
+     в сетке 8×8 м, ставится один раз (stkJp); валуны и кактусы материка — из списка куска (c.K, 30_chunks.js); стволы — DV.chunks.
+   • Подвижное (олени, папа, Люда, Чинк) — каждый кадр заново (stkDyn), их немного.
+   • Девочка (60_player.js): после каждого шага её выталкивает из преграды по нормали и гасит скорость «в преграду» — упирается
+     и скользит вдоль, без дрожи и рывков камеры. Ниже 30 см — перешагивает; на камень и валун можно запрыгнуть и стоять (stkGround).
+   • Звери и люди: шаг, после которого они вошли бы в девочку, друг в друга, в ствол или камень, не делается (stkStep): олень
+     останавливается и смотрит, человек ждёт и обходит стороной (stkNpcStep); повернулся и задел — отступает (stkSep).
+   Считается только ближнее: одна-две клетки сетки, куски 3×3. Замер — STK.prof(): мс на кадр. */
+const STK = { grid: new Map(), dyn: [], jp: 0, on: true, fr: -1, acc: 0, msF: [], pool: [], pn: 0, stamp: 1, sh: {}, py0: -1e9, hits: 0,
+  prof() { const a = this.msF, n = a.length || 1, s = a.reduce((x, y) => x + y, 0); return { msKadr: +(s / n).toFixed(4), msMax: +Math.max(0, ...a).toFixed(3), kadrov: a.length, dyn: this.dyn.length, setka: this.grid.size }; } };
+const STK_C = 8, STK_STEP = .3;
+const _sq = { x: 0, z: 0, d: 0, px: 0, pz: 0 };
+function stkKey(i, j) { return (i + 2048) * 4096 + (j + 2048); }
+function stkAdd(x1, z1, x2, z2, r, y0, y1, st, k) {   // неподвижная преграда (в сетку — с запасом 1,2 м: хватает одной клетки на точку)
+  const o = { x1, z1, x2, z2, r, y0, y1, st: st ? 1 : 0, k: k || "", sg: 0 };
+  const m = r + 1.2, i0 = Math.floor((Math.min(x1, x2) - m) / STK_C), i1 = Math.floor((Math.max(x1, x2) + m) / STK_C);
+  const j0 = Math.floor((Math.min(z1, z2) - m) / STK_C), j1 = Math.floor((Math.max(z1, z2) + m) / STK_C);
+  for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) { const key = stkKey(i, j); let a = STK.grid.get(key); if (!a) STK.grid.set(key, (a = [])); a.push(o); }
+  return o;
+}
+function stkTmp(x1, z1, x2, z2, r, y0, y1, st, k) {   // временная (стволы, валуны): из запаса, без мусора в памяти
+  let o = STK.pool[STK.pn]; if (!o) o = STK.pool[STK.pn] = {}; STK.pn++;
+  o.x1 = x1; o.z1 = z1; o.x2 = x2; o.z2 = z2; o.r = r; o.y0 = y0; o.y1 = y1; o.st = st; o.k = k; o.who = null; o.lo = 0; return o;
+}
+/* ближайшая точка отрезка o к точке (x, z): _sq.x, _sq.z, расстояние _sq.d */
+function stkPt(o, x, z) {
+  const ax = o.x2 - o.x1, az = o.z2 - o.z1, L2 = ax * ax + az * az;
+  let t = L2 > 1e-8 ? ((x - o.x1) * ax + (z - o.z1) * az) / L2 : 0; t = t < 0 ? 0 : t > 1 ? 1 : t;
+  _sq.x = o.x1 + ax * t; _sq.z = o.z1 + az * t; _sq.d = Math.hypot(x - _sq.x, z - _sq.z);
+}
+/* ближайшие точки двух отрезков AB и CD: _sq.px,pz — на AB, _sq.x,z — на CD, _sq.d — расстояние */
+function stkSS(ax, az, bx, bz, cx, cz, dx, dz) {
+  const d1x = bx - ax, d1z = bz - az, d2x = dx - cx, d2z = dz - cz, rx = ax - cx, rz = az - cz;
+  const a = d1x * d1x + d1z * d1z, e = d2x * d2x + d2z * d2z, f = d2x * rx + d2z * rz;
+  let s = 0, t = 0;
+  if (a > 1e-8 || e > 1e-8) {
+    if (a <= 1e-8) t = clamp(f / e, 0, 1);
+    else { const c = d1x * rx + d1z * rz;
+      if (e <= 1e-8) s = clamp(-c / a, 0, 1);
+      else { const b = d1x * d2x + d1z * d2z, dn = a * e - b * b; s = dn > 1e-9 ? clamp((b * f - c * e) / dn, 0, 1) : 0; t = (b * s + f) / e;
+        if (t < 0) { t = 0; s = clamp(-c / a, 0, 1); } else if (t > 1) { t = 1; s = clamp((b - c) / a, 0, 1); } } }
+  }
+  _sq.px = ax + d1x * s; _sq.pz = az + d1z * s; _sq.x = cx + d2x * t; _sq.z = cz + d2z * t; _sq.d = Math.hypot(_sq.px - _sq.x, _sq.pz - _sq.z);
+}
+
+/* валун / кактус по случаю из c.K (26c_kaktus.js): размер по готовому образцу, один раз */
+function stkShape(sd) {
+  let s = STK.sh[sd]; if (s) return s;
+  const vl = sd >= 1000, T = vl ? vlTpl((sd % 1000) % 16, sd >= 2000 ? 1 : 0) : ktTpl(sd % 24), P = T.p;
+  let ax = 0, az = 0, rr = 0, top = 0;
+  for (let i = 0; i < P.length; i += 3) { const x = P[i], y = P[i + 1], z = P[i + 2]; top = Math.max(top, y);
+    if (vl ? y > .04 : y > .05 && y < .5) { ax = Math.max(ax, Math.abs(x)); az = Math.max(az, Math.abs(z)); rr = Math.max(rr, Math.hypot(x, z)); } }
+  s = vl ? { vl: 1, ax: ax * .94, az: az * .94, top } : { vl: 0, r: rr, top };
+  return (STK.sh[sd] = s);
+}
+
+/* ── неподвижное острова: один раз, когда остров построен (47z jpLive) ── */
+function stkJp() {
+  if (STK.jp || typeof JPZ === "undefined" || !JPZ.on || !MAP.meta.jp) return;
+  STK.jp = 1;
+  const J = MAP.meta.jp, g0 = (x, z) => groundAt(x, z);
+  for (const r of JPZ.rocks || []) if (!r[5]) {   // [x, y, z, ширина, высота, мох]; низкий камень (до 45 см) — бугор, через него переступает
+    const o = stkAdd(r[0], r[2], r[0], r[2], r[3] * .86, r[1] - .6, r[1] + r[4] * .8, 1, "kamen"); o.g = g0(r[0], r[2]); o.lo = o.y1 - o.g <= .45 ? 1 : 0; }
+  for (const o of J.s) {
+    if (o.t === "komainu") { const x = o.x + .5, z = o.z + .5, y = g0(x, z); stkAdd(x, z, x, z, .74, y - .3, y + 2.5, 0, "komainu"); }
+    if (o.t === "toro") {   // каменный фонарь: тумба .4 м и крыша .62 м (большой ×1,6) — столб FN.grid тоньше, тело уходило в тумбу
+      const x = o.x + .5, z = o.z + .5, gs = [[.4, 0], [-.4, 0], [0, .4], [0, -.4]].map(([a, b]) => g0(x + a, z + b)), sc = o.big ? 1.6 : 1;
+      if (Math.max(...gs) - Math.min(...gs) <= .9) stkAdd(x, z, x, z, .36 * sc, Math.min(...gs) - .3, Math.min(...gs) + 1.9 * sc, 0, "toro");
+    }
+  }
+  for (const s of JPZ.scrolls || []) { const y = g0(s.x, s.z); stkAdd(s.x, s.z, s.x, s.z, .4, y - .3, y + .8, 0, "tumba"); }
+  if (JPZ.cat && JPZ.cat.g) { const p = JPZ.cat.g.position; stkAdd(p.x, p.z, p.x, p.z, .2, p.y - .2, p.y + .45, 0, "koshka"); }
+  for (const b of JPZ.birds || []) { const p = b.g.position; stkAdd(p.x, p.z, p.x, p.z, .22, p.y - .6, p.y + 1.3, 0, "ptica"); }
+  for (const b of JPZ.boats || []) {   // лодка: корпус 4,4 м вдоль своей оси x, ширина ~1,2 м
+    const ry = b.ry || 0, cx = Math.cos(ry) * 1.6, cz = -Math.sin(ry) * 1.6, y = b.g.position.y;
+    stkAdd(b.x - cx, b.z - cz, b.x + cx, b.z + cz, .55, y - .7, y + .55, 0, "lodka");
+  }
+}
+
+/* ── подвижное: каждый кадр (олени у острова, семья у дома) ── */
+function stkDyn() {
+  const D = STK.dyn; D.length = 0;
+  if (typeof JPO !== "undefined" && JPZ.near) for (const d of JPO.list) {
+    const A = d._stk || (d._stk = { a: 0, b: 0, r: 0, y0: 0, y1: 0, who: d });
+    const s = d.sc, fx = Math.sin(d.yaw), fz = Math.cos(d.yaw), gy = d.g.position.y;
+    A.a = -.5 * s; A.b = .78 * s; A.r = .2 * s; A.y0 = gy - .3; A.y1 = gy + 1.35 * s; A.k = "olen";   // от крупа до морды
+    A.ex = d.face > 0 || d.bowWait > 0 || d.bow > 0 ? .3 : 0;   // кланяется девочке — держит полшага, чтобы голова не вошла в неё
+    A.x1 = d.x + fx * A.a; A.z1 = d.z + fz * A.a; A.x2 = d.x + fx * A.b; A.z2 = d.z + fz * A.b;
+    D.push(A);
+  }
+  if (typeof HOME !== "undefined" && HOME.npcs && HOME.npcs.length && (HOME.near || HOME.npcs.some((n) => n.trip))) {
+    const H0 = PLOTS.home;
+    for (const n of HOME.npcs) {
+      const A = n._stk || (n._stk = { a: 0, b: 0, r: .26, y0: 0, y1: 0, who: n });
+      const x = H0.x + n.x, z = H0.z + n.z, y = n.trip ? n.trip.gy : H0.y, rx = n.M && n.M.g ? Math.abs(n.M.g.rotation.x) : 0;
+      A.off = false; A.k = "chel";
+      if (rx > .8) {   // лежит: в кровати и на лежаке — мебель и так твёрдая; плывёт в бассейне — вдоль тела
+        if (!inPool(n.x, n.z)) { A.off = true; continue; }
+        const fx = Math.sin(n.yaw) * .6, fz = Math.cos(n.yaw) * .6; A.r = .26; A.x1 = x - fx; A.z1 = z - fz; A.x2 = x + fx; A.z2 = z + fz; A.y0 = y - 1.2; A.y1 = y + .4;
+      } else { A.r = n.sk > .5 ? .32 : .26; A.x1 = A.x2 = x; A.z1 = A.z2 = z; A.y0 = y - .2; A.y1 = y + 1.75; }
+      D.push(A);
+    }
+    const d = HOME.dog;
+    if (d) {   // Чинк: команды и «рядом» — он подходит к девочке нарочно (гладить, обнять) — тогда не мешаем
+      const A = d._stk || (d._stk = { a: -.24, b: .2, r: .13, y0: 0, y1: 0, who: d });
+      A.off = !!(d.cmd || (typeof CHK !== "undefined" && CHK.heel > 0)); A.k = "chink";
+      const fx = Math.sin(d.yaw), fz = Math.cos(d.yaw), x = H0.x + d.x, z = H0.z + d.z;
+      A.x1 = x + fx * A.a; A.z1 = z + fz * A.a; A.x2 = x + fx * A.b; A.z2 = z + fz * A.b; A.y0 = H0.y - .2; A.y1 = H0.y + .62;
+      if (!A.off) D.push(A);
+    }
+  }
+}
+
+/* что рядом с точкой (x, z) в радиусе reach: сетка, стволы, валуны и кактусы кусков, подвижные (кроме me); girl — добавить девочку */
+const STK_L = [];
+function stkGather(x, z, reach, me, girl) {
+  const L = STK_L; L.length = 0; STK.pn = 0; const sg = ++STK.stamp;
+  const i0 = Math.floor((x - reach + 1.2) / STK_C), i1 = Math.floor((x + reach - 1.2) / STK_C), j0 = Math.floor((z - reach + 1.2) / STK_C), j1 = Math.floor((z + reach - 1.2) / STK_C);
+  for (let i = Math.min(i0, i1); i <= Math.max(i0, i1); i++) for (let j = Math.min(j0, j1); j <= Math.max(j0, j1); j++) {
+    const a = STK.grid.get(stkKey(i, j)); if (a) for (const o of a) if (o.sg !== sg) { o.sg = sg; L.push(o); }
+  }
+  const cx = Math.floor(x / CS), cz = Math.floor(z / CS);
+  if (typeof DV !== "undefined" && DV.chunks) for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) {   // стволы (48_derevya.js)
+    const T = DV.chunks.get(ckey(cx + a, cz + b)); if (!T) continue;
+    for (const t of T) {
+      if (!t.cr) { if (t.cr == null) dvGet(t); if (!t.cr) continue; }
+      const dx = x - t.x, dz = z - t.z, rr = t.cr + reach; if (dx * dx + dz * dz > rr * rr) continue;
+      L.push(stkTmp(t.x, t.z, t.x, t.z, t.cr, t.y - .5, t.y + t.ch, 0, "stvol"));
+    }
+  }
+  if (typeof CH !== "undefined") for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) {   // валуны и кактусы (26c_kaktus.js)
+    const c = CH.map.get(ckey(cx + a, cz + b)); if (!c || !c.K) continue;
+    const K = c.K, ox = c.cx * CS, oz = c.cz * CS;
+    for (let q = 0; q < K.length; q += 4) {
+      const wx = K[q] + ox, wz = K[q + 2] + oz; if (Math.abs(wx - x) > reach + 2.4 || Math.abs(wz - z) > reach + 2.4) continue;
+      const S = stkShape(Math.floor(K[q + 3])), y = K[q + 1];
+      if (!S.vl) { if (Math.hypot(wx - x, wz - z) < S.r + reach) L.push(stkTmp(wx, wz, wx, wz, S.r, y - .3, y + S.top, 0, "kaktus")); continue; }
+      const an = K[q + 3] * 2.39996, co = Math.cos(an), si = Math.sin(an);
+      let ux, uz, h, r; if (S.ax >= S.az) { ux = co; uz = si; h = S.ax - S.az; r = S.az; } else { ux = -si; uz = co; h = S.az - S.ax; r = S.ax; }
+      const o = stkTmp(wx - ux * h, wz - uz * h, wx + ux * h, wz + uz * h, r, y - .5, y + S.top, 1, "valun"); o.g = y; o.lo = S.top <= .45 ? 1 : 0; L.push(o);
+    }
+  }
+  for (const A of STK.dyn) if (A.who !== me && !A.off) {
+    const mx = Math.min(A.x1, A.x2) - A.r - reach, Mx = Math.max(A.x1, A.x2) + A.r + reach, mz = Math.min(A.z1, A.z2) - A.r - reach, Mz = Math.max(A.z1, A.z2) + A.r + reach;
+    if (x > mx && x < Mx && z > mz && z < Mz) L.push(A);
+  }
+  if (girl && !PL.seat) { const p = PL.pos; if (Math.abs(p.x - x) < reach + PW && Math.abs(p.z - z) < reach + PW) L.push(stkTmp(p.x, p.z, p.x, p.z, PW, p.y, p.y + PH, 0, "polina")); }
+  return L;
+}
+function stkFrame() {   // раз в кадр: замер прошлого кадра, подвижные заново
+  const f = typeof R !== "undefined" ? R.frame : 0;
+  if (f === STK.fr) return;
+  if (STK.fr >= 0) { STK.msF.push(STK.acc); if (STK.msF.length > 240) STK.msF.shift(); }
+  const tt = U.uTime.value; STK.dt = clamp(tt - (STK.t0 || tt), 0, .1); STK.t0 = tt;
+  STK.fr = f; STK.acc = 0; STK.py0 = -1e9;
+  stkJp(); stkDyn();
+}
+
+/* ── девочка: вытолкнуть из преград после шага (60_player.js). (px0, pz0) — где была до шага ── */
+function stkPlayer(p, v, px0, pz0) {
+  const t0 = performance.now();
+  stkFrame();
+  if (!STK.on || PL.seat) { STK.acc += performance.now() - t0; return; }
+  STK.py0 = p.y;
+  const L = stkGather(p.x, p.z, PW + .6, null, false);
+  for (let it = 0; it < 2; it++) {
+    let moved = false;
+    for (const o of L) {
+      if (o.lo || p.y >= o.y1 - STK_STEP || p.y + PH <= o.y0) continue;   // низкий камень — бугор под ногами; стоит сверху; пролетает над
+      stkPt(o, p.x, p.z); const RR = o.r + PW;
+      if (_sq.d >= RR) continue;
+      let nx = p.x - _sq.x, nz = p.z - _sq.z, l = _sq.d;
+      const bx = px0 - _sq.x, bz = pz0 - _sq.z;
+      if (l < 1e-4) { nx = bx; nz = bz; l = Math.hypot(nx, nz); if (l < 1e-4) { nx = -v.x; nz = -v.z; l = Math.hypot(nx, nz) || 1; if (l < 1e-4) { nx = 1; nz = 0; l = 1; } } }
+      nx /= l; nz /= l;
+      if (bx * nx + bz * nz < 0 && Math.hypot(bx, bz) > 1e-3) { nx = -nx; nz = -nz; }   // за шаг проскочила середину — назад, откуда пришла
+      let tx = _sq.x + nx * (RR + .002), tz = _sq.z + nz * (RR + .002);
+      if (collides(tx, p.y, tz, true)) {   // за спиной стена: толкаем только вдоль одной оси
+        if (!collides(tx, p.y, p.z, true)) tz = p.z; else if (!collides(p.x, p.y, tz, true)) tx = p.x; else { tx = p.x; tz = p.z; }
+      }
+      if (tx !== p.x || tz !== p.z) { p.x = tx; p.z = tz; moved = true; STK.hits++; }
+      const vn = v.x * nx + v.z * nz; if (vn < 0) { v.x -= nx * vn; v.z -= nz * vn; }   // в преграду — не идёт, вдоль — скользит
+    }
+    if (!moved) break;
+  }
+  STK.acc += performance.now() - t0;
+}
+/* стоять на камне и валуне: только если девочка уже на его верху (запрыгнула), иначе он — стена (58g_etazh2 etGround) */
+function stkGround(x, z) {
+  if (!STK.on) return -1e9;
+  const py = Math.max(PL.pos.y, STK.py0); let g = -1e9;
+  const a = STK.grid.get(stkKey(Math.floor(x / STK_C), Math.floor(z / STK_C)));
+  if (a) for (const o of a) if (o.st) {
+    stkPt(o, x, z);
+    if (o.lo) { const e = _sq.d / (o.r + .15); if (e < 1) g = Math.max(g, o.g + (o.y1 - o.g) * (.5 + .5 * Math.cos(Math.PI * e))); }   // бугор: поднимается плавно
+    else if (py >= o.y1 - .06 && _sq.d < o.r + .1) g = Math.max(g, o.y1 - .1 * smooth(.4, 1, _sq.d / (o.r + .1)));   // запрыгнула — стоит на верху
+  }
+  if (typeof CH !== "undefined") {
+    const cx = Math.floor(x / CS), cz = Math.floor(z / CS);
+    for (let a2 = -1; a2 <= 1; a2++) for (let b = -1; b <= 1; b++) {
+      if ((a2 && Math.abs(x - (cx + (a2 > 0 ? 1 : 0)) * CS) > 2.6) || (b && Math.abs(z - (cz + (b > 0 ? 1 : 0)) * CS) > 2.6)) continue;
+      const c = CH.map.get(ckey(cx + a2, cz + b)); if (!c || !c.K) continue;
+      const K = c.K, ox = c.cx * CS, oz = c.cz * CS;
+      for (let q = 0; q < K.length; q += 4) {
+        if (K[q + 3] < 1000) continue;
+        const wx = K[q] + ox, wz = K[q + 2] + oz; if (Math.abs(wx - x) > 2.4 || Math.abs(wz - z) > 2.4) continue;
+        const S = stkShape(Math.floor(K[q + 3])), top = K[q + 1] + S.top, lo = S.top <= .45; if (!lo && py < top - .06) continue;
+        const an = K[q + 3] * 2.39996, co = Math.cos(an), si = Math.sin(an), lx = (x - wx) * co + (z - wz) * si, lz = -(x - wx) * si + (z - wz) * co;
+        const e = Math.hypot(lx / (S.ax + (lo ? .15 : .1)), lz / (S.az + (lo ? .15 : .1)));
+        if (e < 1) g = Math.max(g, lo ? K[q + 1] + S.top * (.5 + .5 * Math.cos(Math.PI * e)) : top - .1 * smooth(.4, 1, e));
+      }
+    }
+  }
+  return g;
+}
+
+/* ── звери и люди ── */
+/* насколько капсула A, поставленная в (x, z) с поворотом yaw, свободна: наименьший зазор до преград (< 0 — вошла) и нормаль */
+const _sn = { c: 0, nx: 0, nz: 0, who: null };
+function stkClear(A, x, z, yaw, me) {
+  const fx = Math.sin(yaw), fz = Math.cos(yaw), ax = x + fx * (A.a || 0), az = z + fz * (A.a || 0), bx = x + fx * (A.b || 0), bz = z + fz * (A.b || 0);
+  const L = stkGather(x, z, Math.max(Math.abs(A.a || 0), Math.abs(A.b || 0)) + A.r + .4, me, true);
+  _sn.c = 9; _sn.nx = 0; _sn.nz = 0; _sn.who = null;
+  for (const o of L) {
+    if (o.lo || A.y1 <= o.y0 || A.y0 >= o.y1 || (o.k === "polina" && PL.fly && PL.pos.y > A.y1 - .2)) continue;
+    stkSS(ax, az, bx, bz, o.x1, o.z1, o.x2, o.z2);
+    const c = _sq.d - A.r - o.r - (o.k === "polina" ? A.ex || 0 : 0);
+    if (c < _sn.c) { _sn.c = c; const l = _sq.d || 1e-6; _sn.nx = (_sq.px - _sq.x) / l; _sn.nz = (_sq.pz - _sq.z) / l; _sn.who = o.k; if (_sq.d < 1e-6) { _sn.nx = -fx; _sn.nz = -fz; } }
+  }
+  return _sn.c;
+}
+/* шаг зверя или человека: можно, если не входит в преграду (или выходит из неё) */
+function stkStep(A, x0, z0, x1, z1, yaw, me) {
+  if (!STK.on || !A) return true;
+  const t0 = performance.now();
+  stkFrame();
+  const c1 = stkClear(A, x1, z1, yaw, me), w1 = _sn.who;
+  let ok = c1 >= -.004;
+  if (!ok) ok = c1 > stkClear(A, x0, z0, yaw, me) + 1e-4;
+  STK.blk = ok ? null : w1;
+  STK.acc += performance.now() - t0;
+  return ok;
+}
+/* повернулся или задели: отступить на глубину касания (если там можно стоять — ok(x, z)) */
+function stkSep(A, x, z, yaw, me, ok) {
+  if (!STK.on || !A) return null;
+  const t0 = performance.now();
+  stkFrame();
+  let res = null;
+  const c = stkClear(A, x, z, yaw, me);
+  if (c < -.004) {
+    const ex = _sn.who === "polina" ? A.ex || 0 : 0, real = -c - ex;   // запас «на поклон» добирает не спеша — отступает, а не отскакивает
+    const k = Math.min(real > 0 ? real + .003 + Math.min(ex, .7 * (STK.dt || .016)) : -c + .003 > .7 * (STK.dt || .016) ? .7 * (STK.dt || .016) : -c + .003, .25);
+    const nx = x + _sn.nx * k, nz = z + _sn.nz * k;
+    if (!ok || ok(nx, nz)) res = [nx, nz];
+  }
+  STK.acc += performance.now() - t0;
+  return res;
+}
+/* олень (47za jpoUpdate): шаг и отступ */
+function stkOlenNear(d) { const p = PL.pos; return Math.abs(d.x - p.x) < 60 && Math.abs(d.z - p.z) < 60; }   // дальше 60 м никто не разглядит
+function stkOlenStep(d, nx, nz) { return !stkOlenNear(d) || stkStep(d._stk, d.x, d.z, nx, nz, d.yaw, d); }
+function stkOlenSep(d) {
+  if (!d._stk || !JPZ.near || !stkOlenNear(d)) return;
+  const r = stkSep(d._stk, d.x, d.z, d.yaw, d, (x, z) => jpoOk(x, z, groundAt(d.x, d.z)));
+  if (r) { d.x = r[0]; d.z = r[1]; }
+}
+/* человек и Чинк (58_family npcMove / moveTo; координаты — от угла участка): шаг (mx, mz) по направлению (ux, uz);
+   на пути девочка или другой — ждёт, через полсекунды обходит стороной; вернуть, куда встать, или null — стоять */
+function stkNpcStep(n, mx, mz, ux, uz, dt) {
+  const A = n._stk; if (!A || A.off || !STK.on) return [mx, mz];
+  const H0 = PLOTS.home, yaw = Math.atan2(ux, uz);
+  const sl_ = Math.hypot(mx - n.x, mz - n.z), fx_ = sl_ < .05 ? n.x + ux * .05 : mx, fz_ = sl_ < .05 ? n.z + uz * .05 : mz;   // К 09.12: остановился (шаг ~0) — смотрим на 5 см вперёд, иначе ожидание обнулялось и обхода не было
+  if (stkStep(A, H0.x + n.x, H0.z + n.z, H0.x + fx_, H0.z + fz_, yaw, n)) { n.stkW = 0; return [mx, mz]; }
+  const who = STK.blk;
+  n.stkW = (n.stkW || 0) + dt;
+  if (n.stkW > 2.6 && who === "polina" && n.bub && !(n.stkSay > 0) && typeof npcSpeak === "function" && n !== HOME.dog) { npcSpeak(n, pick(["Пропустишь? 😊", "Ой, чуть не столкнулись!", "Полюська, я пройду?"]), 2.4); n.stkSay = 15; }
+  if (n.stkSay > 0) n.stkSay -= dt;
+  if (n.stkW < .45) return null;
+  // обойти: вбок от пути (сторона — где преграды меньше) и чуть вперёд
+  const st = Math.max(.5, Math.hypot(mx - n.x, mz - n.z) / Math.max(dt, 1e-3)) * dt;
+  for (const s of n.stkSd ? [n.stkSd, -n.stkSd] : [1, -1]) {
+    const sx = n.x + (-uz * s * .9 + ux * .35) * st, sz = n.z + (ux * s * .9 + uz * .35) * st;
+    if (!stkWalk(sx, sz, n)) continue;
+    if (stkStep(A, H0.x + n.x, H0.z + n.z, H0.x + sx, H0.z + sz, yaw, n)) { n.stkSd = s; return [sx, sz]; }
+  }
+  return null;
+}
+function stkWalk(lx, lz, n) {   // можно ли человеку встать в (lx, lz) — не мебель, не стена
+  const H0 = PLOTS.home, S = H0.s, i = Math.floor(lx), j = Math.floor(lz);
+  const y = n && n.trip ? n.trip.gy : H0.y;
+  if (SOLID[blockAt(H0.x + lx, y + .5, H0.z + lz)] || SOLID[blockAt(H0.x + lx, y + 1.2, H0.z + lz)]) return false;
+  if (i > 0 && j > 0 && i < S - 1 && j < S - 1 && HOME.grid && HOME.grid[j * S + i] && !(n && n.trip)) return false;
+  return true;
 }
 
 /* ══════ 61_rig.js ══════ */
@@ -20743,6 +21289,21 @@ function npcRigPose(n, dt, o) {
 const VETKI = { k: 0, side: 0, q: { k: 0, x: 0, z: 0 }, q2: { k: 0, x: 0, z: 0 }, qL: { k: 0 }, qR: { k: 0 }, qH: { k: 0 },
   kL: 0, kR: 0, kH: 0, hi: .5, bx: 0, by: -1e4, bz: 0, tx: 0, ty: -1e4, tz: 0, dx: 0, dz: 1, on: false,
   bend: 0, bv: 0, rec: 0, slow: 1, shT: .3, lfT: 1, key: "", L: null };
+/* r4 08.12: в каком кусте девочка (xy — этот, zw — прошлый, пока не успокоился; −1e4 — нет): его ветки расходятся вокруг тела
+   целиком (48_derevya DV_WIND); uTrail — след в траве: точка отстаёт от девочки, трава между ней и девочкой примята и
+   поднимается не сразу (25_mat «grass», 47x трава острова). xy — хвост следа, z — сила (0 — летит или плывёт), w — уже был */
+U.uBrushB = { value: new THREE.Vector4(-1e4, -1e4, -1e4, -1e4) };
+U.uTrail = { value: new THREE.Vector4(0, 0, 0, 0) };
+/* вставка в шейдер травы (нужны wp0, transformed, uPlayer, uTrail; K — насколько гнётся этот край стебля): трава у ног и по
+   следу (отрезок от хвоста uTrail до девочки) ложится в стороны от пути; к хвосту слабее — позади поднимается плавно */
+function GR_TRAIL(K) {   // стебель поворачивается у корня (длина та же): высота над землёй ≈ над ступнями девочки — рядом с ней земля та же
+  return `{ vec2 tA = uTrail.xy, tAB = uPlayer.xz - uTrail.xy; float tL = dot(tAB, tAB);
+    float tt = tL > 1e-4 ? clamp(dot(wp0.xz - tA, tAB) / tL, 0., 1.) : 1.;
+    vec2 tq = wp0.xz - tA - tAB * tt; float tqd = length(tq), tw = tL > 1e-4 ? tt * tt * (3. - 2. * tt) : 1.;
+    float th = 1.2 * (1. - smoothstep(.16, .8, tqd)) * tw * uTrail.z * (.35 + .65 * clamp(${K}, 0., 1.)), hv = clamp(wp0.y - uPlayer.y, 0., 1.6);
+    vec2 tn = tqd > .02 ? tq / tqd : vec2(-tAB.y, tAB.x) / max(sqrt(tL), 1e-3) * (sin(dot(wp0.xz, vec2(12.9, 78.2))) > 0. ? 1. : -1.);
+    transformed.xz += tn * sin(th) * hv; transformed.y -= (1. - cos(th)) * hv; }`;
+}
 
 /* каждый кадр (60_player.js): сколько листвы вокруг; возвращает множитель скорости */
 function vetkiFrame(dt) {
@@ -20796,6 +21357,19 @@ function vetkiFrame(dt) {
     if (V.shT < 0) { V.shT = zr(.45, .95); zvShelest(V.k * clamp(hv / 3, .35, 1.3), vetkiHvoya(), -V.side, Math.random() < .06 * clamp(hv / 3.5, .2, 1.6)); }
   }
   vetkiListya(dt, hv);
+  { // r4 08.12: куст, в котором девочка, — в uBrushB (два места: новый куст не сбивает прошлый, пока тот пружинит)
+    const B = U.uBrushB.value, inF = !PL.fly && !PL.swim && !PL.seat;
+    let qb = null; if (inF) for (const q of [V.q, V.q2]) if (q.k > .05 && q.key && DSP[q.key] && DSP[q.key].bush && (!qb || q.k > qb.k)) qb = q;
+    if (qb) {
+      const s1 = Math.abs(qb.x - B.x) < .05 && Math.abs(qb.z - B.y) < .05, s2 = Math.abs(qb.x - B.z) < .05 && Math.abs(qb.z - B.w) < .05;
+      if (s1) V.bc = 1; else if (s2) V.bc = 2;
+      else if (V.bc === 1) { B.z = qb.x; B.w = qb.z; V.bc = 2; } else { B.x = qb.x; B.y = qb.z; V.bc = 1; }
+    } else if (Math.abs(V.bend) < .004 && Math.abs(V.bv) < .03 && V.rec < .01 && B.x > -1e3) { B.set(-1e4, -1e4, -1e4, -1e4); V.bc = 0; }
+    // след в траве: хвост догоняет девочку за ~0,5 с; перенеслась — след сразу у ног
+    const T = U.uTrail.value, p = PL.pos, on = !PL.fly && !PL.swim && !PL.seat;
+    if (!T.w || Math.hypot(T.x - p.x, T.y - p.z) > 6) { T.x = p.x; T.y = p.z; T.w = 1; }
+    T.x = sm(T.x, p.x, 2.4, dt); T.y = sm(T.y, p.z, 2.4, dt); T.z = sm(T.z, on ? 1 : 0, 6, dt);
+  }
   // замедление — плавно, и на входе, и на выходе
   const slowT = 1 - .35 * smooth(.05, .85, V.k) * smooth(.2, .6, hv);
   V.slow = sm(V.slow, slowT, slowT < V.slow ? 3.2 : 2.2, dt);
@@ -23431,16 +24005,21 @@ function postInit(r) {
         vec3 sw = texture2D(tS, vUv - uPxF).rgb, se = texture2D(tS, vUv + uPxF * vec2(1., -1.)).rgb;
         float lM = lumT(c), lNW = lumT(nw), lNE = lumT(ne), lSW = lumT(sw), lSE = lumT(se);
         float lMin = min(lM, min(min(lNW, lNE), min(lSW, lSE))), lMax = max(lM, max(max(lNW, lNE), max(lSW, lSE)));
-        if (uAA > .5 && lMax - lMin > max(.035, lMax * .16)) {
+        /* r1 08.12 (Андрей: «муть»): сглаживание краёв было на любом пятне рисунка (порог 3,5% яркости) — трава, земля, кора
+           шли через размытие, а резкость там не делалась вовсе. Теперь сглаживание — только на резком крае предмета (порог 10%,
+           полностью с 25%), резкость — везде, на сглаженном крае слабее. */
+        vec3 c0 = c; float eB = 0.;
+        if (uAA > .5 && lMax - lMin > max(.1, lMax * .28)) {
           vec2 dir = vec2(-((lNW + lNE) - (lSW + lSE)), (lNW + lSW) - (lNE + lSE));
           float rd = max((lNW + lNE + lSW + lSE) * .03125, .0078125), rc = 1. / (min(abs(dir.x), abs(dir.y)) + rd);
           dir = clamp(dir * rc, -6., 6.) * uPxF;
           vec3 a = .5 * (texture2D(tS, vUv - dir * .16667).rgb + texture2D(tS, vUv + dir * .16667).rgb);
           vec3 b = a * .5 + .25 * (texture2D(tS, vUv - dir * .5).rgb + texture2D(tS, vUv + dir * .5).rgb);
-          float lB = lumT(b); c = lB < lMin || lB > lMax ? a : b;
-        } else if (uSharp > .001) {
-          vec3 mn = min(c, min(min(nw, ne), min(sw, se))), mx = max(c, max(max(nw, ne), max(sw, se)));
-          c = clamp(c + (c - (nw + ne + sw + se) * .25) * uSharp, mn, mx);   // без ореолов: не выходим за соседей
+          float lB = lumT(b); eB = smoothstep(.1, .25, lMax - lMin); c = mix(c0, lB < lMin || lB > lMax ? a : b, eB);
+        }
+        if (uSharp > .001) {
+          vec3 mn = min(c0, min(min(nw, ne), min(sw, se))), mx = max(c0, max(max(nw, ne), max(sw, se)));
+          c = clamp(c + (c0 - (nw + ne + sw + se) * .25) * uSharp * (1. - eB * .7), mn, mx);   // без ореолов: не выходим за соседей
         }
       }
       vec3 b = texture2D(tB1, vUv).rgb * .55 + texture2D(tB2, vUv).rgb * .45 + texture2D(tB3, vUv).rgb * .4 * uB3;
@@ -23554,7 +24133,8 @@ function postRender(r, scene, cam) {
   F.uBloom.value = .16;
   F.uPxF.value.set(1 / PP.w, 1 / PP.h);   // q1 07.12: сглаживание краёв — только без сглаживания кадра; резкость — телефону чуть больше (картинка растянута)
   F.uAA.value = PP.aa != null ? PP.aa : PP.main.samples ? 0 : 1;
-  F.uSharp.value = PP.sharp != null ? PP.sharp : IS_TOUCH ? .4 : .22;
+  // r1 08.12: телефон — резкость по тому, во сколько раз браузер растянет кадр на экран (2,75 / 1,5 ≈ 1,8 → .55; 2,75 / 2 ≈ 1,4 → .42)
+  F.uSharp.value = PP.sharp != null ? PP.sharp : IS_TOUCH ? clamp(.3 + .3 * ((devicePixelRatio || 1) / Math.max(R.dpr, .5) - 1), .3, .6) : .22;
   ppPass(M.fin, null);
 }
 
@@ -23571,16 +24151,31 @@ const QL = [
 /* 01.12 (Андрей: «разрешение, детализация и плавность эпл»): телефон рисовал в 1 пиксель на точку экрана (у Айфона их 3) —
    мыло и лесенки. Теперь у телефона свои ступени: 0,85 → 1,25 → 2 (≈ чёткость Ретины); на «высоком» сглаживание краёв.
    Начинает со среднего; 8 с ровно 60 к/с — переходит на «высокое», просел ниже ~40 к/с — сразу назад (плавность важнее). */
+/* r1 08.12 (Андрей: «муть, при движении усиливается — нужно чётко на телефоне»): у телефона было 0,85 / 1,25 точки на точку
+   экрана при 2,75 у самого экрана — картинка растягивалась в 2,2–3,2 раза. Теперь чёткость у телефона своя, плавная (R.ds, dsSet):
+   от 1,5 до 2 точек — сколько тянет кадр, ниже 1,5 — только в крайнем случае (1,25, когда и «лёгкое» не тянет).
+   Ступени качества теперь про подробность (дальность кусков, трава, тени, сглаживание), а не про разрешение. */
 if (IS_TOUCH) {
-  QL[0] = { R: 3, dpr: .85, sh: 0, gr: 24, pp: 0, n: "лёгкое" };
-  QL[1] = { R: 4, dpr: 1.25, sh: 1024, gr: 34, pp: 1, n: "среднее" };
+  QL[0] = { R: 3, dpr: 2, sh: 0, gr: 24, pp: 1, n: "лёгкое" };
+  QL[1] = { R: 4, dpr: 2, sh: 1024, gr: 34, pp: 1, n: "среднее" };
   QL[2] = { R: 4, dpr: 2, sh: 1024, gr: 40, pp: 1, aa: 2, n: "чёткое" };
+}
+const DS = { lo: 1.5, lo2: 1.25, st: 1.75, step: .25 };   // r1 08.12: чёткость телефона — нижняя граница, крайний случай, начало, шаг
+function dsLim() { const dev = devicePixelRatio || 1, lo = Math.min(dev, R.dsLow ? DS.lo2 : DS.lo); return [lo, Math.max(lo, Math.min(dev, QL[R.q].dpr))]; }
+function dsSet(v) {   // r1 08.12: чёткость телефона (точек отрисовки на точку экрана) в границах; true — поменялась
+  const [lo, hi] = dsLim();
+  R.ds = clamp(v, lo, hi);
+  if (Math.abs(R.ds - R.dpr) < .01) return false;
+  R.dpr = R.ds; R.r.setPixelRatio(R.dpr); R.r.setSize(innerWidth, innerHeight, false);
+  if (PP.lvl) postSize();
+  return true;
 }
 function applyQ(q) {
   R.q = q; const L = QL[q];
   U.uBump.value = q ? 1 : 0;                              // рельеф кубиков — на среднем и высоком
   CH.R = L.R; GR.R = L.gr; treesQ(q);
-  R.dpr = Math.min(devicePixelRatio || 1, L.dpr);
+  if (IS_TOUCH) { const [lo, hi] = dsLim(); R.ds = R.dpr = clamp(R.ds || DS.st, lo, hi); }   // r1 08.12: телефон — своя плавная чёткость (dsSet)
+  else R.dpr = Math.min(devicePixelRatio || 1, L.dpr);
   R.r.setPixelRatio(R.dpr); R.r.setSize(innerWidth, innerHeight, false);
   postSize(Z.noPost ? 0 : L.pp);                          // сияние, лучи, блики (88_post)
   R.noShadow = !L.sh;
@@ -23589,6 +24184,18 @@ function applyQ(q) {
     if (SKY.sun.shadow.map) { SKY.sun.shadow.map.dispose(); SKY.sun.shadow.map = null; }
   }
   CH.dirtyShadow = true;
+}
+/* r1 08.12: рисунок кубиков увеличивается «ближайшей точкой» (пиксели блоков) — three.js в этом случае анизотропную фильтрацию
+   не включает вовсе (texture.anisotropy = 4 в 20_tex.js не действовал): земля, склоны, песок, камень под острым углом — в мыле,
+   на ходу мыло «плывёт». Включаем прямо у текстуры видеокарты; увеличение вблизи остаётся «ближайшей точкой». */
+function texAniso(t, n) {
+  const r = R.r; if (!t || !r.extensions.has("EXT_texture_filter_anisotropic")) return 0;
+  r.initTexture(t);
+  const gl = r.getContext(), ext = r.extensions.get("EXT_texture_filter_anisotropic"), tex = r.properties.get(t).__webglTexture;
+  if (!tex) return 0;
+  const tg = t.isDataArrayTexture ? gl.TEXTURE_2D_ARRAY : gl.TEXTURE_2D, a = Math.min(n, r.capabilities.getMaxAnisotropy());
+  r.state.bindTexture(tg, tex); gl.texParameterf(tg, ext.TEXTURE_MAX_ANISOTROPY_EXT, a); r.state.unbindTexture();
+  return a;
 }
 /* построить куски вокруг точки сразу (перенос, появление): чтобы не встать внутри дома или дерева */
 function buildAround(x, z, r) {
@@ -23633,14 +24240,15 @@ async function boot() {
     r.toneMapping = THREE.AgXToneMapping; r.toneMappingExposure = 1.05;
     r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.shadowMap.autoUpdate = false;
     r.info.autoReset = false; postInit(r);
+    R.aniso = texAniso(TEX.arr, 8);                          // r1 08.12: рисунки кубиков и гладкой земли — анизотропная фильтрация (ниже)
     const scene = R.scene = new THREE.Scene();
     const cam = R.cam = new THREE.PerspectiveCamera(IS_TOUCH ? 72 : 70, innerWidth / innerHeight, .12, 7000);
     const sv = Save.load();
+    if (sv.q != null) { delete Save.d.q; Save.put({}); }   // r1 08.12: сниженная когда-то ступень больше не держит игру в мыле навсегда — каждый запуск заново
     const lowQ = IS_TOUCH;
     skyInit(scene, lowQ); chunksInit(scene); farInit(scene); oceanInit(scene, lowQ); whalesInit(scene, lowQ); weatherInit(scene); grassInit(scene); avatarInit(scene); jpSpecies(); treesInit(scene); jpLive(scene); jpDoma(scene); fonariInit(scene); jpFlora(scene);   // фонари (63_fonari, 06.12); jp — Остров Сакуры: виды деревьев и живое (47y/47z, 06.12), природа острова (jp-flora 06.12, 47x)
     puzzlesInit(); familyInit(); chinkInit(); knigiInit(); goraInit(); loveInit(); actInit();                  // загадки, дом и семья, кнопка действия (56–59)
     R.q = IS_TOUCH ? 1 : 2; R.qMax = 2;
-    if (sv.q != null && sv.q <= R.qMax) R.q = sv.q;
     applyQ(R.q);
     setWeather(sv.w && WBY[sv.w] ? sv.w : "fair"); SKY.wv = Object.assign({}, WBY[SKY.w]);
     setTime(sv.time || "day");
@@ -23660,7 +24268,7 @@ async function boot() {
     farUpdate(PL.pos.x, PL.pos.z, scene);
     let left = 1, total = 0;
     while (left > 0) {
-      left = chunksUpdate(PL.pos.x, PL.pos.z, 60, PL.yaw);
+      left = chunksUpdate(PL.pos.x, PL.pos.z, 150, PL.yaw);   // r1 08.12: при загрузке — все готовые куски за кадр (было 60: телефон ставил по одному куску в кадр)
       total = Math.max(total, left + CH.map.size);
       loadStage("Строю землю вокруг… " + CH.map.size + " из " + total, .36 + .5 * CH.map.size / Math.max(1, total));
       await nextFrame();
@@ -23671,14 +24279,16 @@ async function boot() {
     skyUpdate(0, PL.pos); shadowPlace(); SKY.shDirty = false; cameraUpdate(cam, 0);
     loadStage("Сажаю деревья…", .9); await treesBoot(cam);   // живые деревья (48_derevya.js)
     r.shadowMap.needsUpdate = true;
-    try { r.compile(scene, cam); } catch (e) {}
+    // r1 08.12: шейдеры собираются видеокартой параллельно (KHR_parallel_shader_compile), экран загрузки не замирает.
+    //   Пробовал начинать сборку ещё во время стройки земли — на сервере выигрыша не дало, стройка земли шла дольше; убрал.
+    try { await (r.compileAsync ? r.compileAsync(scene, cam) : r.compile(scene, cam)); } catch (e) {}
     addEventListener("resize", () => { cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); r.setSize(innerWidth, innerHeight, false); postSize(); });
     if (DEV) $("fps").hidden = false;
     R.last = performance.now();
     requestAnimationFrame(frame);
     await nextFrame(); await nextFrame();
     $("load").classList.add("off");
-    Z.ready = true;
+    Z.ready = true; Z.tReady = Math.round(performance.now());   // r1 08.12: когда мир показан (замер загрузки)
     if (!sv.seen) { Save.put({ seen: 1 }); setTimeout(() => caption(IS_TOUCH ? "Левый палец — идти, правый — смотреть. ↑↑ — полёт" : "WASD — идти, мышь — смотреть, пробел дважды — полёт", 5200), 900); }
     else setTimeout(placesCheck, 900);
   } catch (e) { fail((e && (e.message || e)) || "ошибка"); throw e; }
@@ -23686,7 +24296,7 @@ async function boot() {
 
 function frame(now) {
   requestAnimationFrame(frame);
-  const r = R.r, cam = R.cam;
+  const r = R.r, cam = R.cam, tS = performance.now();   // tS — начало работы кадра (r1 08.12: сколько кадр считал сам, без ожидания видеокарты)
   let dt = (now - R.last) / 1000; R.last = now;
   const rawDt = dt; dt = clamp(dt, 0, .1);
   R.frame++;
@@ -23709,7 +24319,7 @@ function frame(now) {
   { const L = QL[R.q], hi = PL.fly && PL.pos.y - groundY(PL.pos.x, PL.pos.z) > 20; CH.R = L.R + (hi && R.q > 0 ? 1 : 0); }
   const busy = chunksUpdate(PL.pos.x, PL.pos.z, IS_TOUCH ? 7 : 10, PL.yaw);
   const tC = performance.now();
-  if (farUpdate(PL.pos.x, PL.pos.z, R.scene)) R.ft.length = 0;
+  if (farUpdate(PL.pos.x, PL.pos.z, R.scene)) QA.f.length = QA.g.length = 0;   // r1 08.12: перестройка дали — рывок, не в счёт (было R.ft)
   const tF = performance.now();
   grassUpdate(PL.pos.x, PL.pos.z, IS_TOUCH ? 3 : 5);
   treesUpdate(cam, dt);
@@ -23723,20 +24333,62 @@ function frame(now) {
     if (SKY.sun.castShadow) { treesShadow(); r.shadowMap.needsUpdate = true; R.shN++; }
   }
   postRender(r, R.scene, cam);
-  // качество: долго медленно — проще; долго быстро — обратно, но не выше начального
-  if (!busy && rawDt < .5) R.ft.push(rawDt * 1000);
-  R.qT += rawDt;
-  if (R.qT > 2.5 && R.ft.length > 30 && !Z.lockQ) {
-    const a = R.ft.slice().sort((x, y) => x - y)[R.ft.length >> 1];
-    R.fps = Math.round(1000 / a);
-    if (a > (R.q >= 2 && IS_TOUCH ? 25 : 42) && R.q > 0) { applyQ(R.q - 1); Save.put({ q: R.q }); }
-    else if (a < 17 && R.q < R.qMax && R.qT > 8) { applyQ(R.q + 1); Save.put({ q: R.q }); }
-    if (a > (R.q >= 2 && IS_TOUCH ? 25 : 42) || a < 17 || R.qT > 8) { R.ft.length = 0; R.qT = 0; }
-  }
-  if (DEV && R.frame % 20 === 0) $("fps").textContent = R.fps + " к/с · " + QL[R.q].n + " · кусков " + CH.map.size + " · " + r.info.render.calls + " выз.";
+  qTick(rawDt * 1000, performance.now() - tS, busy);   // r1 08.12: качество и чёткость под кадр (ниже), без сохранения
+  if (DEV && R.frame % 20 === 0) $("fps").textContent = R.fps + " к/с · " + QL[R.q].n + " · " + R.dpr + "× · кусков " + CH.map.size + " · " + r.info.render.calls + " выз.";
   R.placeT += dt; R.saveT += dt;
   if (R.placeT > .6) { R.placeT = 0; placesCheck(); if (UI.mapOn) mapMe(); if (SKY.auto) uiSync(); }
   if (R.saveT > 6) { R.saveT = 0; Save.put({ p: [Math.round(PL.pos.x), Math.round(PL.pos.z), +PL.yaw.toFixed(2)] }); }
+}
+
+/* r1 08.12: подстройка под кадр. Было: медленно 2,5 с — ступень вниз (вместе с разрешением) и в сохранение навсегда; вверх —
+   только при 60 к/с 8 с, на телефоне почти никогда — игра застревала на «лёгком» (0,85 точки, без резкости): муть, на ходу хуже.
+   Стало: • кадры подгрузки (куски, деревья, природа острова) не в счёт — рывки не повод снижать;
+   • кадр упирается в рисование (сама игра считала меньше 70% кадра) — телефон сначала снимает сглаживание «чёткого», потом
+     плавно чёткость 2 → 1,75 → 1,5, потом подробность (ступень: дальность кусков, трава, тени); упирается в счёт — сразу ступень;
+   • быстро 4 с — обратно: сначала чёткость до 2, потом ступень (8 с); после снижения 20 с не поднимаем (без качелей);
+   • ничего не сохраняется — каждый запуск заново. Компьютер — ступенями, как было, без сохранения. */
+const QA = { f: [], g: [], t: 0, up: 0, low: 0, hold: 0, wait: 4, m: 0, gpu: false, log: [] };
+function qLoading() {
+  return DV.want.size > 0 || !!DV.job || (typeof JPF !== "undefined" && !!JPF.job && jpfDist(PL.pos.x, PL.pos.z) < JPF.near1);
+}
+function qAct(s) { QA.log.push([Math.round(performance.now() / 100) / 10, s, R.q, R.dpr, QA.m]); if (QA.log.length > 40) QA.log.shift(); }
+function qTick(ms, cpu, busy) {
+  if (Z.lockQ || !Z.ready) return;
+  const s = Math.min(ms, 400) / 1000;
+  if (QA.wait > 0) { QA.wait -= s; return; }                 // первые секунды после появления — сборка шейдеров, загрузка в видеокарту
+  if (QA.hold > 0) QA.hold -= s;
+  if (ms < 400 && !busy && !qLoading()) { QA.f.push(ms); if (cpu < ms * .7) QA.g.push(ms); }
+  QA.t += s;
+  if (QA.t < 1.5 || QA.f.length < 15) return;
+  const m = QA.f.slice().sort((x, y) => x - y)[QA.f.length >> 1], gpu = QA.g.length >= QA.f.length * .5, w = QA.t;
+  R.fps = Math.round(1000 / m); QA.m = Math.round(m); QA.gpu = gpu;
+  QA.f.length = QA.g.length = 0; QA.t = 0;
+  if (!IS_TOUCH) {
+    if (m > 42 && R.q > 0) { applyQ(R.q - 1); QA.up = 0; qAct("q-"); }
+    else if (m < 17 && R.q < R.qMax) { if ((QA.up += w) > 8) { applyQ(R.q + 1); QA.up = 0; qAct("q+"); } }
+    else QA.up = 0;
+    return;
+  }
+  const [lo] = dsLim();
+  if (m > 38 || (R.q >= 2 && m > 26)) {                      // «чёткое» (сглаживание ×2) — только при запасе, как было
+    QA.up = 0; QA.hold = 20;
+    if (R.q >= 2) { applyQ(1); qAct("q-"); return; }
+    if (gpu && R.ds > lo + .01) { dsSet(R.ds - DS.step); qAct("ds-"); QA.low = 0; return; }
+    if ((QA.low += w) < 3) return;                           // ступень — только если медленно и дальше
+    QA.low = 0;
+    if (R.q > 0) { applyQ(R.q - 1); qAct("q-"); return; }
+    if (m > 50 && gpu && !R.dsLow) { R.dsLow = true; dsSet(R.ds - DS.step); qAct("ds--"); }   // крайний случай — 1,25
+    return;
+  }
+  QA.low = 0;
+  if (m < 25 && QA.hold <= 0) {
+    QA.up += w;
+    if (R.dsLow && QA.up >= 4) { R.dsLow = false; dsSet(R.ds + DS.step); QA.up = 0; qAct("ds+"); return; }
+    if (R.ds < dsLim()[1] - .01) { if (QA.up >= 4) { dsSet(R.ds + DS.step); QA.up = 0; qAct("ds+"); } return; }
+    if (m < (R.q ? 18 : 22) && R.q < R.qMax && QA.up >= 8) { applyQ(R.q + 1); QA.up = 0; qAct("q+"); }
+    return;
+  }
+  QA.up = 0;
 }
 
 /* проверочный вход: для снимков и отладки */
@@ -23790,11 +24442,13 @@ Object.assign(Z, {
   sun(t) { SKY.auto = false; SKY.t = t; uiSync(); },
   weather(id, now) { setWeather(id); if (now) SKY.wv = Object.assign({}, WBY[id]); uiSync(); },
   quality(q) { applyQ(clamp(q, 0, 2)); return QL[R.q].n; },
+  ds(v) { if (!IS_TOUCH) return R.dpr; R.dsLow = v < DS.lo; dsSet(v); return R.dpr; },   // r1 08.12: чёткость телефона для снимков
+  QA,
   post(on) { Z.noPost = !on; postSize(on ? QL[R.q].pp : 0); return PP.lvl; },   // снимки «было — стало»
   info() {
     return { p: [+PL.pos.x.toFixed(1), +PL.pos.y.toFixed(1), +PL.pos.z.toFixed(1)], yaw: +PL.yaw.toFixed(2), fly: PL.fly, swim: PL.swim,
       chunks: CH.map.size, built: CH.built, msPerChunk: CH.built ? +(CH.ms / CH.built).toFixed(1) : 0, calls: R.r.info.render.calls,
-      tris: R.r.info.render.triangles, q: R.q, wk: WK.ok ? WK.n : 0, wkErr: Z.wkErr || "", shadows: R.shN, fps: R.fps, w: SKY.w, t: +SKY.t.toFixed(3), place: PL.lastPlace, ground: groundY(PL.pos.x, PL.pos.z) };
+      tris: R.r.info.render.triangles, q: R.q, dpr: R.dpr, wk: WK.ok ? WK.n : 0, wkErr: Z.wkErr || "", shadows: R.shN, fps: R.fps, w: SKY.w, t: +SKY.t.toFixed(3), place: PL.lastPlace, ground: groundY(PL.pos.x, PL.pos.z) };
   },
 });
 boot();
