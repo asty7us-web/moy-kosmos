@@ -14,8 +14,8 @@
 <meta name="format-detection" content="telephone=no,date=no,address=no">
 <link rel="icon" href="assets/ic192.webp" type="image/webp">
 <link rel="modulepreload" href="assets/mir/three.module.min.js">
-<link rel="preload" href="assets/zemlya/map.bin?v=20261210-0143" as="fetch" crossorigin>
-<!-- «Большая земля» — отдельный мир из кубиков сайта «Мой космос». Сборка 20261210-0143.
+<link rel="preload" href="assets/zemlya/map.bin?v=20261210-0804" as="fetch" crossorigin>
+<!-- «Большая земля» — отдельный мир из кубиков сайта «Мой космос». Сборка 20261210-0804.
      Мир построен генератором zemlya_gen.py так же, как в ролике: зерно → материк → плиты и хребты → вода моет горы →
      реки, озёра, водопады → пояса климата → деревни. Вход — тот же ключ, что на основной странице. -->
 <script>try{if(!localStorage.getItem("doch.k"))location.replace("./")}catch(e){location.replace("./")}</script>
@@ -260,7 +260,7 @@ const BI = { OCEAN: 0, BEACH: 1, SNOW: 2, TAIGA: 3, FOREST: 4, AUTUMN: 5, CHERRY
 
 async function loadMap() {
   loadStage("Читаю зерно мира…", .04);
-  const r = await fetch("assets/zemlya/map.bin?v=20261210-0143");   // s6 10.12: проба карты с порогами-скатами (zemlya_porogi.py); после слияния — снова assets/zemlya
+  const r = await fetch("assets/zemlya/map.bin?v=20261210-0804");   // s6 10.12: проба карты с порогами-скатами (zemlya_porogi.py); после слияния — снова assets/zemlya
   if (!r.ok) throw new Error("карта мира не загрузилась (" + r.status + ")");
   const buf = await r.arrayBuffer();
   loadStage("Рисую карту…", .12);
@@ -283,6 +283,7 @@ async function loadMap() {
   goryVyshe();
   vodaKanavy();
   beregaPologie();
+  if (typeof t2VodopadKarta === "function") t2VodopadKarta();   // t2 10.12: Большой водопад — одна ровная кромка, без падения вбок в ущелье (62t2_vodopad.js)
   if (typeof dzhMark === "function") dzhMark();   // джунгли (47_dzhungli.js)
   if (typeof jpzMark === "function") jpzMark();   // s2 10.12: места заданий садовника на острове — без деревьев и травы (57s2_jp_zadaniya.js)
 }
@@ -1255,6 +1256,7 @@ function zMat(kind) {
            к краю окна растворяется пятнами по земле (zDW) над дальней (16 м), а та целая под ней с uFarR − 64 — без дизеринга двух слоёв */
         ${kind === "far" ? "float zw = zDW(vWP.xz); if (dd < uNearR - 16. || zw < smoothstep(uFarR - 40., uFarR - 4., dd) * 1.01) discard;"
                          : "if (dd < uFarR - 64.) discard;"}   // было: точки экрана (hd) у обоих слоёв — на ходу рябь
+        if (cameraPosition.y > uSeaL && texture(uHTex, (vWP.xz + .5) / uSize).r < uSeaL - 4.) discard;   // t3 10.12 (п.42, «с высоты прямая граница цвета моря»): дно дали под морем глубже 4 м не рисуем — там вода и так непрозрачная, а с высоты вдали дно (сетка 16 м, на 1,8 м под гладью) перекрывало море по глубине: ровная синяя заливка без волн до края сетки (x = 2432, 128 м за краем карты) — прямая граница поперёк кадра
         vec3 zT = vec3(1.);   // r2 08.12 (2-й круг): свой цвет точки дали (лес по кронам, луг) — множителем к цвету вершины, в самом конце
         /* r2 08.12 (Андрей, фото 191723 «вид с горы: даль — мыльная пятнистая карта, без рельефа»): наклон вдали — по карте высот
            (шаг 1 м) в каждой точке экрана, а не по сетке дали 4/16 м: хребты, лощины и обрывы читаются светом, в ложбинах темнее,
@@ -1528,16 +1530,17 @@ function mistMat() {
     vertexShader: `
       attribute vec4 aS; uniform float uTime; varying float vA; varying float vD;
       void main(){
-        float life = 1.6 + fract(aS.x * 7.31) * .9, t = fract(uTime / life + aS.x), h = clamp(aS.w, 1., 8.);
+        float big = step(15., aS.w);   // t2 10.12: aS.w > 15 — облако водяной пыли у подножия большого водопада (30_chunks: высота + 20)
+        float life = (1.6 + fract(aS.x * 7.31) * .9) * (1. + big * 1.1), t = fract(uTime / life + aS.x), h = clamp(aS.w - big * 20., 1., 8.);
         vec2 nrm = aS.yz, side = vec2(-nrm.y, nrm.x);
         float r1 = fract(aS.x * 13.7) - .5, r2 = fract(aS.x * 29.3);
-        vec3 p = position + vec3(nrm.x, 0., nrm.y) * (.15 + r2 * .9) * t * (.6 + h * .12) + vec3(side.x, 0., side.y) * r1 * .8 * t;
-        p.y += t * (.35 + h * .14) * (.6 + r2 * .6) - t * t * .2;
+        vec3 p = position + vec3(nrm.x, 0., nrm.y) * (.15 + r2 * .9) * t * (.6 + h * .12) * (1. + big * 1.4) + vec3(side.x, 0., side.y) * r1 * (.8 + big * 1.6) * t;
+        p.y += t * (.35 + h * .14) * (.6 + r2 * .6) * (1. + big * .6) - t * t * .2;
         vec4 mv = viewMatrix * modelMatrix * vec4(p, 1.);
         gl_Position = projectionMatrix * mv;
-        float sz = (.35 + t * (.6 + h * .1)) * (.7 + r2 * .6);
+        float sz = (.35 + t * (.6 + h * .1)) * (.7 + r2 * .6) * (1. + big * 1.3);
         gl_PointSize = clamp(sz * projectionMatrix[1][1] * 420. / max(-mv.z, .5), 1., 220.);
-        vA = sin(t * 3.14159) * (1. - t * .5) * (1. - smoothstep(45., 110., -mv.z)); vD = -mv.z;
+        vA = sin(t * 3.14159) * (1. - t * .5) * (1. - smoothstep(45., 110., -mv.z)) * (1. - big * .45); vD = -mv.z;
       }`,
     fragmentShader: `
       uniform float uAmb; uniform vec3 uSunCol; uniform vec3 uSunDir; uniform vec3 uFogCol; uniform float uFogDen;
@@ -1551,6 +1554,7 @@ function mistMat() {
   });
 }
 const S1VD = { value: 1 };   // s1 10.12: 0 — пена кольцами и мягкие края струй водопада выключены (как в b1012) — для снимков «до» на тех же точках
+const T2VD = { value: 1 };   // t2 10.12: 0 — водопад как был (белая простыня) — для снимков «до» на тех же точках
 function waterMat(ocean, kind) {
   kind = kind == null ? (ocean ? 2 : 0) : kind;
   if (WATER.q < 0) WATER.q = waterQ0();
@@ -1580,6 +1584,7 @@ function waterMat(ocean, kind) {
       uniform float uRain; uniform float uOcean; uniform float uAmb; uniform vec2 uOC; uniform float uWave; uniform vec4 uFS[16];
       uniform float uCov; uniform sampler2D uFlow; uniform sampler2D uLandC; uniform vec4 uJzB; uniform vec4 uJzF;
       uniform sampler2D uRefT; uniform mat4 uRefM; uniform float uRefY; uniform float uRefOn; uniform float uS1Vd;
+      uniform float uT2Vd;
       varying vec3 vWP; varying float vFall; varying float vFoam; varying vec3 vN; varying vec2 vAmp; varying vec2 vP0; varying vec3 vF; varying float vLvl;
       ${FOG_GLSL}
       ${WAVE_GLSL}
@@ -1762,7 +1767,7 @@ function waterMat(ocean, kind) {
           if (uOcean > .5) bc = mix(bc, vec3(.12, .118, .1) * (.75 + .5 * sd), smoothstep(.5, .7, zN(pb * .07 + 5.3) * .7 + zN(pb * .23 + 1.7) * .3) * smoothstep(1.5, 4., depth0) * .75);
           float ca = caust(pb, uTime * .7) * sunUp * (1. - uCov * .75) * (1. - smoothstep(1., 9., depth0));
           bc *= uAmb * .5 + uSunCol * max(uSunDir.y, 0.) * (.28 + ca * .6);
-          wb = (uOcean > .5 ? smoothstep(.2, 1.3, depth0) * mix(.6, 1., smoothstep(1.3, 3.5, depth0)) * (1. - smoothstep(WQ_BD * .6, WQ_BD, dist)) : smoothstep(.03, .7, depth0) * .85) * (1. - (uOcean > .5 ? smoothstep(10., 22., depth0) : smoothstep(6., 12., depth0)));   // r2 09.12: глубже — своё дно (в море — до ~20 м: за 6 м кубики дна снова просвечивали ступенями)   // река и озеро — вода плотнее, дно видно только у самой кромки
+          wb = (uOcean > .5 ? smoothstep(.2, 1.3, depth0) * mix(.6, 1., smoothstep(1., 2., depth0)) * (1. - smoothstep(WQ_BD * .6, WQ_BD, dist)) : smoothstep(.03, .7, depth0) * mix(.85, 1., smoothstep(1., 2., depth0))) * (1. - (uOcean > .5 ? smoothstep(10., 22., depth0) : smoothstep(6., 12., depth0)));   // r2 09.12: глубже — своё дно (в море — до ~20 м: за 6 м кубики дна снова просвечивали ступенями)   // река и озеро — вода плотнее, дно видно только у самой кромки   // t3 10.12 (п.50, «светлый прямоугольник вокруг плывущей»): глубже 2 м настоящее дно сцены сквозь воду не просвечивает (было 10–15 % — у тории между чёрными основаниями столбов под водой светлел песок прямоугольником вокруг Поли, в пруду — кубики дна); дно рисует сама вода, тело — S1W
         }
         #endif
         ${kind ? `/* s3 10.12: отмели вдали (дальше, чем видно дно с преломлением, — 180 м на телефоне): песчаное дно без бликов и преломления —
@@ -1793,7 +1798,7 @@ function waterMat(ocean, kind) {
           stp = max(stp, 1. - smoothstep(.03, .3, depth));                              // тонкая кромка над берегом — тоже прозрачная
           a *= 1. - .92 * stp; col = mix(col, col * .8, stp); }`}
         float fallK = vFall > .5 ? 1. : 0.;
-        if (fallK > .01) {   // водопад (06.12): гладкая кромка → струи разной скорости → белая взбитая вода и пена внизу
+        if (fallK > .01 && uT2Vd < .5) {   // водопад (06.12): гладкая кромка → струи разной скорости → белая взбитая вода и пена внизу   // t2 10.12: старый вид — только при T2VD = 0
           vec3 col0 = col; float a0 = a;
           float u = clamp(vFall - 1., 0., 1.);
           vec2 q = vec2(dot(vWP.xz, normalize(vec2(vN.z, -vN.x) + 1e-5)), vWP.y);   // поперёк струи и высота
@@ -1821,6 +1826,41 @@ function waterMat(ocean, kind) {
             a *= mix(1., keep, smoothstep(.05, .35, sd)) * (1. - .3 * sd); }
           col = mix(col0, col, fallK); a = mix(a0, a, fallK);
         }
+        /* t2 10.12 (Андрей, фото 165540/165545: «белый лист со ступеньками, белый жёлоб»): водопад — живая вода, не простыня.
+           Наверху — прозрачная зеленоватая вода с бликом (продолжение реки), вниз — струи, вытянутые вдоль падения, бегут вниз
+           с разной скоростью; белеют постепенно (воздух в воде), между струями просвечивает скала; у воды — кипящая пена.
+           Мелкие слои шума гаснут, когда мельче точки экрана (муар «ступеньками» на телефоне и издали) */
+        if (fallK > .01 && uT2Vd > .5) {
+          vec3 col0 = col;
+          float u = clamp(vFall - 1., 0., 1.);
+          vec2 hn = vec2(vN.z, -vN.x); float hl = length(hn); vec2 tq = hl > .05 ? hn / hl : vec2(1., 0.);
+          float qx = dot(vWP.xz, tq), qy = vWP.y;
+          float pxw = max(fwidth(qx), 1e-4), pyw = max(fwidth(qy), 1e-4);
+          float tS = uTime * 3.2;   // скорость своя у каждого слоя (не у струи: сдвиг по струям со временем дал бы мелкую рябь)
+          float s1 = zN(vec2(qx * 1.7, (qy + tS) * .14));
+          float s2 = zN(vec2(qx * 4.3 + 3.1, (qy + tS * 1.15) * .3 + 5.));
+          float s3 = zN(vec2(qx * 10. + 7.3, (qy + tS * 1.3) * .62 + 2.));
+          float s4 = zN(vec2(qx * 22. + 1.9, (qy + tS * 1.45) * 1.2 + 9.));
+          float g2 = 1. - smoothstep(.15, .4, max(pxw * 4.3, pyw * .6)), g3 = 1. - smoothstep(.15, .4, max(pxw * 10., pyw * 1.2)), g4 = 1. - smoothstep(.15, .4, max(pxw * 22., pyw * 2.4));
+          s2 = mix(.5, s2, g2); s3 = mix(.5, s3, g3); s4 = mix(.5, s4, g4);
+          float st = s1 * .4 + s2 * .27 + s3 * .2 + s4 * .13;
+          float aer = smoothstep(.05, .85, u);                                         // чем ниже — тем больше воздуха
+          float white = smoothstep(.52 - .3 * aer, .8 - .24 * aer, st) * (.5 + .5 * aer) * smoothstep(.04, .22, u);   // белые струи — с четверти высоты, книзу гуще
+          white = max(white, smoothstep(.82, 1., u) * (.5 + .4 * s2));                 // у самой воды — кипящая пена
+          white = clamp(white, 0., 1.) * (.86 + .14 * s3);
+          float sunK = max(uSunDir.y, 0.) * sunUp, lam = .78 + .22 * max(dot(vN, uSunDir), 0.);
+          vec3 glass = vec3(.07, .18, .16) * (uAmb * 1.2 + uSunCol * sunK * .4) * (.7 + .45 * s2 + .25 * s4) + refl * fres * .5 + spec * .7;
+          vec3 foamC = vec3(.8, .87, .91) * (uAmb * .95 + uSunCol * sunK * .3) * lam * (.8 + .28 * s3);
+          vec3 cw = mix(glass, foamC, white);
+          float aw = mix(.6 + .2 * s1, .84 + .14 * s2, white);                          // вода — полупрозрачная (просвечивает скала), пена — плотнее
+          aw *= mix(1., .3 + .7 * smoothstep(.2, .45, s1 * .6 + s2 * .4 + u * .12), smoothstep(.2, .7, u) * .8);   // ниже — просветы между струями
+          float sd = max(-vFoam, 0.);                                                  // край водопада и просветы между лентами (30_chunks: aFoam < 0)
+          aw *= mix(1., smoothstep(sd * .7 - .2, sd * .7 + .2, st * .8 + s2 * .2 + u * .12 * sd), smoothstep(.05, .35, sd)) * (1. - .25 * sd);
+          float lip = 1. - smoothstep(0., .16, u);                                     // кромка — гладкая тёмная вода реки с бликом
+          cw = mix(cw, col0 * .9 + spec * .6 + refl * fres * .3, lip * .85);
+          aw = max(aw, lip * .8 * (1. - sd));                                         // у концов кромки — без стеклянной полосы
+          col = mix(col0, cw, fallK); a = mix(a, aw, fallK);
+        }
         // пена: у кромки, полосами наката, под водопадами, барашки на гребнях (больше в ветер), полосы по ветру в шторм
         vec2 fo = flow * uTime * 1.5;
         float fn = zN(vWP.xz * 1.7 + vec2(uTime * .4, 0.) - fo) * .6 + zN(vWP.xz * 4.3 - vec2(0., uTime * .6) - fo) * .4;
@@ -1833,7 +1873,7 @@ function waterMat(ocean, kind) {
           vf = smoothstep(.16, .6, vFoam * 1.15 + (fn - .5) * .55 + (st2 - .5) * .45 * min(vFoam * 4., 1.)) * (.55 + .45 * st2);
           // s1 10.12 (Андрей «пена у подножия кругами»): под водопадом пена расходится кольцами (по спаду пены от струи наружу), рваными шумом
           float rgK = smoothstep(.3, .75, vFoam) * (1. - .6 * smoothstep(.9, 1., vFoam)) * uS1Vd;
-          if (rgK > .01) vf = max(vf, smoothstep(.5, .9, sin(vFoam * 24. + uTime * 2.1 + (fn - .5) * 3.) * .5 + .5) * rgK * (.55 + .45 * st2) * .9); }
+          if (rgK > .01) vf = max(vf, smoothstep(.5, .9, sin(vFoam * 24. + uTime * 2.1 + (fn - .5) * (3. + 5. * uT2Vd)) * .5 + .5) * rgK * (.55 + .45 * st2) * (.9 - .3 * uT2Vd)); }   // t2 10.12: кольца рваные и мягче — были ровные «лесенки» по треугольникам сетки
         float fw = clamp((vf * .95 + edge * .75) * (fp * .45 + fn * .45 + .3 * vf + .15), 0., .9);
         ${kind ? `{ float sp = .5 + .5 * sin(-.39 * F.x - .95 * uTime);                   // гребень наката идёт к берегу
             float band = smoothstep(.8, .98, sp) * smoothstep(-3., .5, F.x) * (1. - smoothstep(3., 10., F.x)) * min(uWave * 1.3, 1.);
@@ -1864,6 +1904,7 @@ function waterMat(ocean, kind) {
         #include <colorspace_fragment>
       }`,
   });
+  m.uniforms.uT2Vd = T2VD;   // t2 10.12: новый водопад (0 — как было)
   WATER.mats.push(m);
   return m;
 }
@@ -2838,6 +2879,8 @@ function chunkData(cx, cz) {
         const f = (q + .5) / 5, h = Math.sin((i * 7.3 + j * 3.1 + q * 1.7) * 12.9898) * 43758.5453, rr = h - Math.floor(h);
         Wm.push(c1[0] - 1 + (c2[0] - c1[0]) * f + di * reach, Math.min(f1, f2) + .05, c1[1] - 1 + (c2[1] - c1[1]) * f + dj * reach, rr, di, dj, drop);
       }
+      // t2 10.12: под высоким водопадом (от 3 м) — ещё облако водяной пыли: 2 больших медленных клуба на клетку (шейдер: высота + 20)
+      if (drop >= 3) for (let q = 0; q < 2; q++) { const h = Math.sin((i * 5.1 + j * 9.7 + q * 3.3) * 12.9898) * 43758.5453; Wm.push(c1[0] - 1 + (c2[0] - c1[0]) * (q + .5) / 2 + di * (reach + .5), Math.min(f1, f2) + .15, c1[1] - 1 + (c2[1] - c1[1]) * (q + .5) / 2 + dj * (reach + .5), h - Math.floor(h), di, dj, drop + 20); }
     }
   }
   const W = Wv.i.length ? { p: new Float32Array(Wv.p), n: new Float32Array(Wv.n), f: new Float32Array(Wv.f), o: new Float32Array(Wv.o), i: new Uint32Array(Wv.i) } : null;
@@ -15814,7 +15857,7 @@ function fotoFaceMat(o) {
   if (!F.img && !F.loading) {
     const img = new Image();
     img.onload = () => { F.img = img; fotoPrep(F); for (const q of F.users) { const k = q.key; q.key = ""; fotoDraw(q.x, q.o, q.ex || {}); q.t.needsUpdate = true; q.key = k; } };
-    img.src = "assets/zemlya/" + F.src + "?v=20261210-0143";
+    img.src = "assets/zemlya/" + F.src + "?v=20261210-0804";
     F.loading = img;
   }
   return m;
@@ -20492,7 +20535,7 @@ function knigiInit() {
 }
 function knigiLoad() {
   if (KN.data) return Promise.resolve(KN.data);
-  if (!KN.load) KN.load = fetch("assets/zemlya/knigi.json?v=20261210-0143").then((r) => r.json()).then((j) => {
+  if (!KN.load) KN.load = fetch("assets/zemlya/knigi.json?v=20261210-0804").then((r) => r.json()).then((j) => {
     // сказки из 58b_dom.js — тоже на полку
     if (typeof BOOKS !== "undefined") j.shelves.push({ k: "skazki", n: "Сказки", ico: "🧚", c: "#e9a0c0", books: BOOKS.map((b, i) => ({ id: "sk" + i, t: b[0], a: "", parts: [{ t: b[0], x: b[1] }] })) });
     return (KN.data = j);
@@ -24858,16 +24901,41 @@ function garSkirtPrep(g, R1) {
   for (let j = 0; j < R1; j++) S.base[j] = Math.max(S.base[j], garSkirtNeed(S, j, S.q, nq)) + .03;
   g.userData.fit = S;
 }
+const T3SK = { off: false };   // t3 10.12: юбка на сиденье (ниже); off — как было, для снимков «до»
 function garSkirtFit(m) {
   const R = GAR.R, g = m.geometry, S = g.userData.fit; if (!R || !S) return;
   const nq = garSkirtLeg(R, S.q, false), al = S.al;
   let any = false;
   for (let j = 0; j < S.R1; j++) { al[j] = clamp(garSkirtNeed(S, j, S.q, nq) - S.base[j], 0, Math.max(0, 1.8 - S.base[j])); if (al[j] > 1e-3) any = true; }
+  /* t3 10.12 (п.51, «юбка-плиссе сидя проходит сквозь скамейку»): села — бёдра лежат почти ровно, сиденье под ними. Ткань над сиденьем
+     (до колен) ниже нижней стороны бёдер не опускается — ложится на сиденье и чуть расходится по нему; перед коленями свисает как была */
+  const Q = S.q; let sw = 1, ySt = 9, kz = 0, fz = 0;
+  for (let l = 0; l < 2; l++) {
+    const b = l * 40, ux = Q[b + 24] - Q[b], uy = Q[b + 25] - Q[b + 1], uz = Q[b + 26] - Q[b + 2];
+    sw = Math.min(sw, 1 - smooth(.3, .5, Math.abs(uy) / (Math.hypot(ux, uy, uz) || 1)));
+    for (let k = 1; k <= 6; k++) ySt = Math.min(ySt, Q[b + k * 4 + 1] - Q[b + k * 4 + 3]);
+    kz += Q[b + 26] * .5; fz += uz;
+  }
+  fz = fz >= 0 ? 1 : -1; kz -= fz * .05;
+  if (T3SK.off) sw = 0;   // для снимков «до»
+  if (sw > .01) any = true;
   if (!any && !S.on) return;
   S.on = any;
   const P = g.attributes.position.array, N = g.attributes.normal.array, p0 = S.p0, n0 = S.n0, R1 = S.R1;
   for (let i = 0; i < S.NR; i++) for (let j = 0; j < R1; j++) {
     const o = (i * R1 + j) * 3, a = al[j];
+    if (sw > .01) {   // t3 10.12: на сиденье — см. выше
+      if (a < 1e-4) { P[o] = p0[o]; P[o + 1] = p0[o + 1]; P[o + 2] = p0[o + 2]; N[o] = n0[o]; N[o + 1] = n0[o + 1]; N[o + 2] = n0[o + 2]; }
+      else { const c = Math.cos(a), s = Math.sin(a), dx = S.dx[j], dz = S.dz[j], t = j * 3;
+        const ox = p0[o] - p0[t], oy = p0[o + 1] - p0[t + 1], oz = p0[o + 2] - p0[t + 2], u = ox * dx + oz * dz, e = ox * dz - oz * dx, u2 = u * c - oy * s;
+        P[o] = p0[t] + dx * u2 + dz * e; P[o + 1] = p0[t + 1] + u * s + oy * c; P[o + 2] = p0[t + 2] + dz * u2 - dx * e;
+        const nu = n0[o] * dx + n0[o + 2] * dz, ne = n0[o] * dz - n0[o + 2] * dx, nu2 = nu * c - n0[o + 1] * s;
+        N[o] = dx * nu2 + dz * ne; N[o + 1] = nu * s + n0[o + 1] * c; N[o + 2] = dz * nu2 - dx * ne; }
+      const lo = ySt - P[o + 1], over = 1 - smooth(-.02, .03, (P[o + 2] - kz) * fz);
+      if (lo > 0 && over > 0) { const w = sw * over, sp = Math.min(lo * .35, .05) * w;
+        P[o + 1] += lo * w; P[o] += S.dx[j] * sp; P[o + 2] += S.dz[j] * sp; N[o + 1] = lerp(N[o + 1], 1, w * .7); }
+      continue;
+    }
     if (a < 1e-4) { P[o] = p0[o]; P[o + 1] = p0[o + 1]; P[o + 2] = p0[o + 2]; N[o] = n0[o]; N[o + 1] = n0[o + 1]; N[o + 2] = n0[o + 2]; continue; }
     const c = Math.cos(a), s = Math.sin(a), dx = S.dx[j], dz = S.dz[j], t = j * 3;
     const ox = p0[o] - p0[t], oy = p0[o + 1] - p0[t + 1], oz = p0[o + 2] - p0[t + 2], u = ox * dx + oz * dz, e = ox * dz - oz * dx;
@@ -26903,6 +26971,31 @@ function pesokUpdate(dt, cam) {
 }
 Z.pesok = () => Object.assign({ alive: PS.life ? PS.life.reduce((s, v) => s + (v > 0 ? 1 : 0), 0) : 0, q: PS.q.length,
   prints: U.uFoot.value.filter((f) => f.w > -1e4 && U.uTime.value - f.w < 90).length }, PS.stat);
+
+/* ══════ 62t2_vodopad.js ══════ */
+/* t2 10.12 — Большой водопад (у материка, кромка x = 1164, z = 956…961; река 48 → заводь 42).
+   Андрей, фото 165540/165545: «белый лист со ступеньками, белый жёлоб, вода углами». Кроме вида воды (25_mat.js, T2VD) —
+   в карте река шла по краю ущелья: вдоль её южного берега (10 клеток) и в северном углу (ступенька 44) вода падала вбок,
+   водопад выходил буквой «Г» с лесенкой углов — сверху белый жёлоб. Здесь (в памяти, при загрузке карты, после beregaPologie):
+   - южный берег реки над ущельем — скала в две клетки (вода ущелья у водопада отступает на 2 клетки);
+   - в северном углу ступенька 44 — та же река 48, над заводью — скала;
+   водопад — одна ровная кромка поперёк реки. Правит только если карта та же (проверка уровней), иначе ничего не делает. */
+const T2VK = { on: 1, n: 0 };
+function t2VodopadKarta() {
+  if (!T2VK.on || !MAP.W) return;
+  const S = MAP.size, H = MAP.H, W = MAP.W, B = MAP.B, k = (x, z) => z * S + x;
+  const isW = (x, z) => W[k(x, z)] > H[k(x, z)];
+  // та ли карта: река 48 у кромки, под ней вода 42, в ущелье у реки — 42
+  const ok = W[k(1160, 958)] === 48 && isW(1160, 958) && W[k(1163, 959)] === 48 && W[k(1165, 959)] === 42 && isW(1165, 959)
+    && W[k(1157, 962)] === 42 && isW(1157, 962) && W[k(1157, 961)] === 48;
+  if (!ok) { console.warn("t2 водопад: карта другая — не правлю"); return; }
+  const rock = (x, z, h) => { const o = k(x, z); H[o] = h; W[o] = 0; B[o] = BI.ROCK; T2VK.n++; };
+  const river = (x, z) => { const o = k(x, z); H[o] = 45; W[o] = 48; T2VK.n++; };
+  for (let x = 1150; x <= 1163; x++) { if (isW(x, 962) || H[k(x, 962)] < 49) rock(x, 962, 49); if (x >= 1152 && (isW(x, 963) || H[k(x, 963)] < 48)) rock(x, 963, 48); }   // южный берег над ущельем
+  for (let x = 1161; x <= 1163; x++) if (isW(x, 956)) river(x, 956);                                   // северный угол: ступенька 44 → река
+  for (let x = 1159; x <= 1163; x++) rock(x, 955, 49);                                                  // над заводью с севера
+  for (let x = 1160; x <= 1162; x++) if (!isW(x, 954)) rock(x, 954, 48);
+}
 
 /* ══════ 63_fonari.js ══════ */
 /* Фонари как в жизни (06.12, Андрей: «фонари расставлены не как в настоящем», «фонарь в воде»).
