@@ -14,8 +14,8 @@
 <meta name="format-detection" content="telephone=no,date=no,address=no">
 <link rel="icon" href="assets/ic192.webp" type="image/webp">
 <link rel="modulepreload" href="assets/mir/three.module.min.js">
-<link rel="preload" href="assets/zemlya/map.bin?v=20261222-0232" as="fetch" crossorigin>
-<!-- «Большая земля» — отдельный мир из кубиков сайта «Мой космос». Сборка 20261222-0232.
+<link rel="preload" href="assets/zemlya/map.bin?v=20261222-0512" as="fetch" crossorigin>
+<!-- «Большая земля» — отдельный мир из кубиков сайта «Мой космос». Сборка 20261222-0512.
      Мир построен генератором zemlya_gen.py так же, как в ролике: зерно → материк → плиты и хребты → вода моет горы →
      реки, озёра, водопады → пояса климата → деревни. Вход — тот же ключ, что на основной странице. -->
 <script>try{if(!localStorage.getItem("doch.k"))location.replace("./")}catch(e){location.replace("./")}</script>
@@ -260,7 +260,7 @@ const BI = { OCEAN: 0, BEACH: 1, SNOW: 2, TAIGA: 3, FOREST: 4, AUTUMN: 5, CHERRY
 
 async function loadMap() {
   loadStage("Читаю зерно мира…", .04);
-  const r = await fetch("assets/zemlya/map.bin?v=20261222-0232");   // s6 10.12: проба карты с порогами-скатами (zemlya_porogi.py); после слияния — снова assets/zemlya
+  const r = await fetch("assets/zemlya/map.bin?v=20261222-0512");   // s6 10.12: проба карты с порогами-скатами (zemlya_porogi.py); после слияния — снова assets/zemlya
   if (!r.ok) throw new Error("карта мира не загрузилась (" + r.status + ")");
   const buf = await r.arrayBuffer();
   loadStage("Рисую карту…", .12);
@@ -19427,7 +19427,7 @@ function fotoFaceMat(o) {
   if (!F.img && !F.loading) {
     const img = new Image();
     img.onload = () => { F.img = img; fotoPrep(F); for (const q of F.users) { const k = q.key; q.key = ""; fotoDraw(q.x, q.o, q.ex || {}); q.t.needsUpdate = true; q.key = k; } };
-    img.src = "assets/zemlya/" + F.src + "?v=20261222-0232";
+    img.src = "assets/zemlya/" + F.src + "?v=20261222-0512";
     F.loading = img;
   }
   return m;
@@ -24105,7 +24105,7 @@ function knigiInit() {
 }
 function knigiLoad() {
   if (KN.data) return Promise.resolve(KN.data);
-  if (!KN.load) KN.load = fetch("assets/zemlya/knigi.json?v=20261222-0232").then((r) => r.json()).then((j) => {
+  if (!KN.load) KN.load = fetch("assets/zemlya/knigi.json?v=20261222-0512").then((r) => r.json()).then((j) => {
     // сказки из 58b_dom.js — тоже на полку
     if (typeof BOOKS !== "undefined") j.shelves.push({ k: "skazki", n: "Сказки", ico: "🧚", c: "#e9a0c0", books: BOOKS.map((b, i) => ({ id: "sk" + i, t: b[0], a: "", parts: [{ t: b[0], x: b[1] }] })) });
     return (KN.data = j);
@@ -34676,7 +34676,8 @@ function hdrInit(r) {
 function hdrUni(F, E) {   // E — экспозиция кадра целиком (привыкание × общая × добавка под пологом)
   const P = HDR.P, tc = HDR.tc || (HDR.tc = hdrTc());
   F.uTc.value.set(tc[0], tc[1], tc[2], tc[3]); F.uSv.value.set(P.sat, P.vib, P.blue, P.cap);
-  F.uLt.value.set(P.lift * lerp(P.liftN, 1, SKY.mat && SKY.mat.uniforms.uDay ? SKY.mat.uniforms.uDay.value : 1), P.cut, P.lc, P.kLo); F.uKh.value = P.kHi;   // приёмка, заход 2: вечером и ночью тени поднимаем слабее (liftN) — огни остаются «в темноте» F.uLx.value.set(1 / (P.wT * P.wT), 1 / (P.lcT * P.lcT), P.wS, Math.log2(E));
+  F.uLt.value.set(P.lift * lerp(P.liftN, 1, SKY.mat && SKY.mat.uniforms.uDay ? SKY.mat.uniforms.uDay.value : 1), P.cut, P.lc, P.kLo); F.uKh.value = P.kHi;   // приёмка, заход 2: вечером и ночью тени поднимаем слабее (liftN) — огни остаются «в темноте»
+  F.uLx.value.set(1 / (P.wT * P.wT), 1 / (P.lcT * P.lcT), P.wS, Math.log2(E));
   F.uE.value = E; F.uVig.value = P.vig; F.uDith.value = P.dith; F.uRf.value.set(P.rayObj, P.hex, P.bloomObj, 1);
 }
 /* к какой экспозиции идём: по средней яркости кадра (log2) — тёмный кадр светлее, яркий темнее, но не настолько, чтобы яркие места
