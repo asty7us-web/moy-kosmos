@@ -14,8 +14,8 @@
 <meta name="format-detection" content="telephone=no,date=no,address=no">
 <link rel="icon" href="assets/ic192.webp" type="image/webp">
 <link rel="modulepreload" href="assets/mir/three.module.min.js">
-<link rel="preload" href="assets/zemlya/map.bin?v=20261222-0512" as="fetch" crossorigin>
-<!-- «Большая земля» — отдельный мир из кубиков сайта «Мой космос». Сборка 20261222-0512.
+<link rel="preload" href="assets/zemlya/map.bin?v=20261222-0854" as="fetch" crossorigin>
+<!-- «Большая земля» — отдельный мир из кубиков сайта «Мой космос». Сборка 20261222-0854.
      Мир построен генератором zemlya_gen.py так же, как в ролике: зерно → материк → плиты и хребты → вода моет горы →
      реки, озёра, водопады → пояса климата → деревни. Вход — тот же ключ, что на основной странице. -->
 <script>try{if(!localStorage.getItem("doch.k"))location.replace("./")}catch(e){location.replace("./")}</script>
@@ -260,7 +260,7 @@ const BI = { OCEAN: 0, BEACH: 1, SNOW: 2, TAIGA: 3, FOREST: 4, AUTUMN: 5, CHERRY
 
 async function loadMap() {
   loadStage("Читаю зерно мира…", .04);
-  const r = await fetch("assets/zemlya/map.bin?v=20261222-0512");   // s6 10.12: проба карты с порогами-скатами (zemlya_porogi.py); после слияния — снова assets/zemlya
+  const r = await fetch("assets/zemlya/map.bin?v=20261222-0854");   // s6 10.12: проба карты с порогами-скатами (zemlya_porogi.py); после слияния — снова assets/zemlya
   if (!r.ok) throw new Error("карта мира не загрузилась (" + r.status + ")");
   const buf = await r.arrayBuffer();
   loadStage("Рисую карту…", .12);
@@ -19427,7 +19427,7 @@ function fotoFaceMat(o) {
   if (!F.img && !F.loading) {
     const img = new Image();
     img.onload = () => { F.img = img; fotoPrep(F); for (const q of F.users) { const k = q.key; q.key = ""; fotoDraw(q.x, q.o, q.ex || {}); q.t.needsUpdate = true; q.key = k; } };
-    img.src = "assets/zemlya/" + F.src + "?v=20261222-0512";
+    img.src = "assets/zemlya/" + F.src + "?v=20261222-0854";
     F.loading = img;
   }
   return m;
@@ -24105,7 +24105,7 @@ function knigiInit() {
 }
 function knigiLoad() {
   if (KN.data) return Promise.resolve(KN.data);
-  if (!KN.load) KN.load = fetch("assets/zemlya/knigi.json?v=20261222-0512").then((r) => r.json()).then((j) => {
+  if (!KN.load) KN.load = fetch("assets/zemlya/knigi.json?v=20261222-0854").then((r) => r.json()).then((j) => {
     // сказки из 58b_dom.js — тоже на полку
     if (typeof BOOKS !== "undefined") j.shelves.push({ k: "skazki", n: "Сказки", ico: "🧚", c: "#e9a0c0", books: BOOKS.map((b, i) => ({ id: "sk" + i, t: b[0], a: "", parts: [{ t: b[0], x: b[1] }] })) });
     return (KN.data = j);
@@ -28059,7 +28059,7 @@ function golova3d(head, o, HR) {
   const mHair = rigMat(o.hairC, "hair"), hair = golovaVolosy(head, F, o, mHair);
 
   const EO = { open: F.open, wide: [F.open[0] - .28, F.open[1] + .06], half: [lerp(F.open[0], .62, .45), F.open[1] * .8], closed: GOL_E.closed, happy: GOL_E.happy };
-  const S = { e: F.open.slice(), m: Object.assign({}, GOL_M.smile), b: [0, 0], lx: 0, t: performance.now() };
+  const S = { e: F.open.slice(), m: Object.assign({}, GOL_M.smile), b: [0, 0], lx: 0, t: performance.now(), first: 1 };
   const live = (ex) => {
     const now = performance.now(), dt = Math.min(.1, (now - S.t) / 1000); S.t = now;
     const te = EO[ex.e || "open"] || EO.open, tm = GOL_M[ex.m || "smile"] || GOL_M.smile, tb = GOL_B[ex.b || 0] || GOL_B[0];
@@ -28067,7 +28067,7 @@ function golova3d(head, o, HR) {
     S.e[0] += (te[0] - S.e[0]) * ke; S.e[1] += (te[1] - S.e[1]) * ke;
     S.b[0] += (tb[0] - S.b[0]) * kb; S.b[1] += (tb[1] - S.b[1]) * kb;
     S.lx += ((ex.lx || 0) * .38 - S.lx) * kb;
-    let ch = 0;
+    let ch = S.first; S.first = 0;   // 22.12: при сборке головы рот ещё не менялся, и полость рта, зубы и язык оставались шарами в метр, пока человек не заговорит; первый вызов теперь всегда ставит им размер
     for (const k of ["w", "hu", "hl", "c", "t"]) { const dd = (tm[k] - S.m[k]) * km; if (Math.abs(dd) > 1e-6) { S.m[k] += dd; ch = 1; } }
     for (const Ey of eyes) { Ey.up.rotation.x = S.e[0]; Ey.lo.rotation.x = S.e[1]; Ey.ball.rotation.y = S.lx; }
     for (const B of brows) { B.pv.position.y = B.y0 + S.b[0]; B.pv.rotation.z = -B.s * S.b[1]; }
