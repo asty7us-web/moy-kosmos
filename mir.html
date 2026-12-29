@@ -14,7 +14,7 @@
 <meta name="format-detection" content="telephone=no,date=no,address=no">
 <link rel="icon" href="assets/ic192.webp" type="image/webp">
 <link rel="modulepreload" href="assets/mir/three.module.min.js">
-<!-- «Моя планета» — кубический 3D-мир сайта «Мой космос». Сборка 20261229-0533. Вход — тот же, что на основной странице:
+<!-- «Моя планета» — кубический 3D-мир сайта «Мой космос». Сборка 20261229-1621. Вход — тот же, что на основной странице:
      ключ лежит в памяти устройства; нет ключа — сразу на основную страницу, там вводится кодовое слово. -->
 <script>try{if(!localStorage.getItem("doch.k"))location.replace("./")}catch(e){location.replace("./")}</script>
 <style>
@@ -915,7 +915,7 @@ const damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));      // п�
 const smooth = t => t * t * (3 - 2 * t);
 const TAU = Math.PI * 2;
 const angDiff = (a, b) => { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; };
-const BUILD = "20261229-0533";
+const BUILD = "20261229-1621";
 const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
 
 /* память устройства: не падает в приватном режиме и при переполнении */
@@ -3249,7 +3249,9 @@ const Input = (() => {
 /* Нажатия вторым пальцем. Пока один палец держит джойстик (или просто лежит на экране), телефон не присылает «click»
    от другого пальца — и кнопки молчат: «Гардероб», «Открыть сундук», меню, вещи в гардеробе (так на настоящем телефоне
    «не работал» гардероб). Здесь такое касание доводится до нажатия: коснулась кнопки и отпустила на том же месте, а click
-   от телефона не пришёл — отправляем его сами. Одиночные касания не трогаем: у них click приходит как обычно. */
+   от телефона не пришёл — отправляем его сами. У одиночного касания click приходит как обычно — кроме первого касания после
+   короткого взмаха (джойстик или поворот вида быстрее 0,1 с): браузер считает его остановкой прокрутки и click не присылает —
+   «кнопка не нажалась». Поэтому и здесь: не пришёл сам — отправляем (сквозное-T, 29.12). */
 (() => {
   const down = new Map(); let lastClick = -1e9, synth = null;
   const finger = e => e.pointerType === "touch" || e.pointerType === "pen";
@@ -3265,7 +3267,7 @@ const Input = (() => {
   }, true);
   const up = e => {
     const p = down.get(e.pointerId); if (!p) return; down.delete(e.pointerId);
-    if (e.type !== "pointerup" || !p.multi) return;                        // палец был один — click придёт сам
+    if (e.type !== "pointerup") return;
     const t = performance.now(), x = e.clientX, y = e.clientY;
     if (Math.hypot(x - p.x, y - p.y) > 14) return;                         // палец уехал — это не нажатие (вела пальцем, листала)
     const el = D.elementFromPoint(x, y);
@@ -3275,7 +3277,7 @@ const Input = (() => {
       if (lastClick >= t || !el.isConnected) return;                       // click пришёл сам
       synth = { t: performance.now(), x, y };
       el.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, view: W, clientX: x, clientY: y }));
-    }, 60);
+    }, p.multi ? 60 : 170);                                                // палец был один — click обычно приходит сам за 2–20 мс
   };
   addEventListener("pointerup", up, true); addEventListener("pointercancel", up, true);
 })();
@@ -5047,7 +5049,14 @@ const Puz = (() => {
 @keyframes pzPip{0%,100%{transform:rotate(45deg) scale(1)}50%{transform:rotate(45deg) scale(1.28)}}
 #puzX{flex:none;background:linear-gradient(180deg,var(--no1),var(--no2));border-radius:50%;width:44px;height:44px;font-size:21px;box-shadow:inset 0 0 0 3px #fff,0 0 0 3px var(--out),0 4px 0 3px var(--out)}
 #puzX svg{stroke-width:3.4}
-#puz .pzl-b{position:relative;flex:1;min-height:0;min-width:0;margin:0 4px 4px;border-radius:0 0 24px 24px;overflow:hidden;background:#1a1150;transform:translateZ(0)}
+#puz .pzl-m{flex:1;min-height:0;min-width:0;display:flex;flex-direction:column;margin:0 4px 4px;border-radius:0 0 24px 24px;overflow:hidden}
+#puz .pzl-q{flex:none;padding:8px 14px;background:#2a1d86;color:#fff;font-size:16px;font-weight:800;line-height:1.28;cursor:pointer;box-shadow:inset 0 -3px 0 rgba(10,5,40,.35)}
+#puz .pzl-q[hidden]{display:none}
+#puz .pzl-q.fl{animation:pzQ 1s ease-out}
+@keyframes pzQ{0%{background:#6b55e8}100%{background:#2a1d86}}
+#puzT{flex:none;background:linear-gradient(180deg,#9fdcff,#4a8cff);border-radius:50%;width:44px;height:44px;font-size:21px;line-height:1;box-shadow:inset 0 0 0 3px #fff,0 0 0 3px var(--out),0 4px 0 3px var(--out)}
+#puzT[hidden]{display:none}
+#puz .pzl-b{position:relative;flex:1;min-height:0;min-width:0;margin:0;border-radius:0;overflow:hidden;background:#1a1150;transform:translateZ(0)}
 #puz canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:pointer}
 @media (orientation:landscape){
   #puz .pzl{flex-direction:row-reverse;max-width:1240px;max-height:680px}
@@ -5055,11 +5064,12 @@ const Puz = (() => {
   #puz h2{display:none}
   #puz #puzX{order:-1}
   #puz .pips{flex-direction:column;gap:14px}
-  #puz .pzl-b{margin:4px 0 4px 4px;border-radius:24px 0 0 24px}
+  #puz .pzl-m{margin:4px 0 4px 4px;border-radius:24px 0 0 24px}
+  #puz .pzl-q{font-size:15px;padding:7px 14px}
 }`));
-  const ov = el("div", "ov", `<div class="pzl"><div class="pzl-h"><h2></h2><div class="pips"></div><button class="rbtn" id="puzX" type="button" aria-label="Закрыть">${ico("x")}</button></div><div class="pzl-b"><canvas></canvas></div></div>`);
+  const ov = el("div", "ov", `<div class="pzl"><div class="pzl-h"><h2></h2><div class="pips"></div><button class="rbtn" id="puzT" type="button" aria-label="Прочитать задание" hidden>🔊</button><button class="rbtn" id="puzX" type="button" aria-label="Закрыть">${ico("x")}</button></div><div class="pzl-m"><div class="pzl-q" hidden></div><div class="pzl-b"><canvas></canvas></div></div></div>`);
   ov.id = "puz"; ov.hidden = true; D.body.append(ov);
-  const box = $(".pzl-b", ov), cv = $("canvas", ov), g = cv.getContext("2d"), hT = $("h2", ov), pipsE = $(".pips", ov), bg = D.createElement("canvas"), bgG = bg.getContext("2d");
+  const box = $(".pzl-b", ov), cv = $("canvas", ov), g = cv.getContext("2d"), hT = $("h2", ov), pipsE = $(".pips", ov), qE = $(".pzl-q", ov), qB = $("#puzT", ov), bg = D.createElement("canvas"), bgG = bg.getContext("2d");
 
   /* ───── память: Save.d.puz[загадка] = { r: раунд, f: неудач в нём, s: секунд в нём, e: ступень помощи 0…3, k: что уже разложено, ok: решена } ───── */
   const SV = () => (Save.d.puz && typeof Save.d.puz === "object" ? Save.d.puz : (Save.d.puz = {}));
@@ -5135,10 +5145,19 @@ const Puz = (() => {
   function miss(soft) { const R = rec(E.id); R.f = (R.f || 0) + 1; R.s = Math.round(E.rt); Save.put(); if (!soft) { E.shake = 1; Snd.play("bonk"); buzz(20); } face("oops", 1.1); }
 
   /* ───── раунды ───── */
+  /* задание раунда (Андрей 29.12: «добавить текст задания», «кнопка задача почитать»): строка под шапкой + 🔊 читает вслух голосом телефона */
+  const SS = W.speechSynthesis;
+  function ask() { const t = (E.d.ask || [])[E.r] || ""; qE.textContent = t; qE.hidden = qB.hidden = !t; }
+  function hush() { try { if (SS) SS.cancel(); } catch (x) {} }
+  function read() {
+    const t = qE.textContent; if (!t) return; qE.classList.remove("fl"); void qE.offsetWidth; qE.classList.add("fl"); if (!SS || !W.SpeechSynthesisUtterance) return;
+    hush(); const u = new SpeechSynthesisUtterance(t.replace(/[«»]/g, "").replace(/×/g, " умножить на ").replace(/\+/g, " плюс ").replace(/[−-](?=\s*\d)/g, " минус "));
+    u.lang = "ru-RU"; u.rate = .92; const v = (SS.getVoices() || []).find(q => /^ru/i.test(q.lang)); if (v) u.voice = v; SS.speak(u);
+  }
   function pips() { pipsE.innerHTML = E.d.rounds.map((_, i) => `<i class="${i < E.r || (E.won && i === E.r) ? "on" : i === E.r ? "cur" : ""}"></i>`).join(""); }
   function start(r) {
     const R = rec(E.id); E.r = r; tws.length = 0; E.cloud = null; E.want = 0; E.ptr = null; E.won = E.lock = false; E.touched = false; E.idle = 0; E.rt = R.s || 0; E.said = 0;
-    E.ez = (R.e || 0) >= 2; E.S = E.d.make(E.d.rounds[r], E.ez, r, R.k || null); lay(true); pips();
+    E.ez = (R.e || 0) >= 2; E.S = E.d.make(E.d.rounds[r], E.ez, r, R.k || null); hush(); ask(); lay(true); pips();
   }
   function win(x, y) {
     if (E.won) return; E.won = E.lock = true; E.cloud = null; E.want = 0; const R = rec(E.id), fin = E.r >= E.d.rounds.length - 1;
@@ -5220,7 +5239,7 @@ const Puz = (() => {
     Object.assign(E, { on: true, id, d, t: 0, cur: 0, shake: 0, pend: "", cloud: null }); parts.length = 0; isk.md = ""; hT.textContent = d.t; cv.setAttribute("aria-label", d.t); UI.open("puz"); Snd.play("open");
     start(rec(id).r); last = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop); return true;
   }
-  function close() { if (E.on) UI.close("puz"); }
+  function close() { hush(); if (E.on) UI.close("puz"); }
   function gone() {
     if (!E.on || !ov.hidden) return; E.on = false; cancelAnimationFrame(raf); raf = 0; const R = rec(E.id); stash(); if (!E.won) R.s = Math.round(E.rt); Save.put(); tws.length = parts.length = 0; E.S = null; E.ptr = null; E.cloud = null; cv.width = cv.height = bg.width = bg.height = 1; A.sharp(0);
     if (E.pend) { onDone(E.id); setTimeout(award, 650); } else Snd.play("close");      // сначала станция в мире вспыхивает, потом сюжет показывает своё
@@ -5228,7 +5247,7 @@ const Puz = (() => {
   function award() { const s = E.pend; if (!s) return; E.pend = ""; delete rec(E.id).p; Story.done(s, { puz: E.id }); }
   /* сквозное-S: решила — и сразу погасила телефон, а браузер потом выгрузил страницу без «pagehide»: шаг засчитывается при входе (R.p — ещё не засчитано) */
   function dolg() { for (const id of ids) { const R = SV()[id]; if (!R || !R.p) continue; delete R.p; Save.put(); if (R.ok) Story.done(defs[id].step, { puz: id }); } }
-  $("#puzX").onclick = close; ov.addEventListener("click", e => { if (e.target === ov) close(); }); Bus.on("esc", () => { if (UI.top() === "puz") close(); }); Bus.on("win", gone); Bus.on("resize", () => { if (!E.on || (box.clientWidth === E.bw && box.clientHeight === E.bh)) return; if (E.lock && !E.won && E.cur <= 0) { stash(); start(E.r); E.touched = true; } else lay(true); });      // повернула телефон посреди переливания или полёта — движение отменяется, разложенное остаётся
+  $("#puzX").onclick = close; qB.onclick = read; qE.onclick = read; ov.addEventListener("click", e => { if (e.target === ov) close(); }); Bus.on("esc", () => { if (UI.top() === "puz") close(); }); Bus.on("win", gone); Bus.on("resize", () => { if (!E.on || (box.clientWidth === E.bw && box.clientHeight === E.bh)) return; if (E.lock && !E.won && E.cur <= 0) { stash(); start(E.r); E.touched = true; } else lay(true); });      // повернула телефон посреди переливания или полёта — движение отменяется, разложенное остаётся
   addEventListener("pagehide", () => { if (E.on && !E.won) { stash(); rec(E.id).s = Math.round(E.rt); Save.now(); } if (E.pend) { award(); Save.now(); } });      // закрыла страницу во время праздника — шаг всё равно засчитан
 
   function def(o) { defs[o.id] = o; ids.push(o.id); }
@@ -5250,6 +5269,7 @@ const Puz = (() => {
    0 в списке — коробка «?». Весы честные: наклон считается по весу, неверная догадка видна сама. */
 Puz.def({
   id: "vesy", step: "g2_vesy", t: "Весы",
+  ask: ["Положи камни на пустую чашу так, чтобы весы стали ровно.", "Все коробки «?» весят одинаково. Узнай, сколько весит одна коробка, чтобы весы стали ровно.", "Коробки «?» есть на обеих чашах, и все весят одинаково. Сколько весит одна коробка?", "Взвесь камень 20 гирями 1, 3, 9 и 27. Гири можно класть на обе чаши."],
   rounds: [
     { L: [17, 8], R: [], tray: [3, 6, 7, 9, 12, 14] },
     { q: 7, L: [0, 0, 6], R: [20], tray: [4, 5, 6, 7, 8, 9, 10, 13] },
@@ -5377,6 +5397,7 @@ Puz.def({
    что получилось: не хватило — фонарь темнеет, лишние кружат рядом. */
 Puz.def({
   id: "delezh", step: "g2_delezh", t: "Светлячки",
+  ask: ["Раздай 45 светлячков в 6 фонарей поровну. Сколько будет в каждом фонаре и сколько лишних улетит в банку?", "Первый фонарь берёт половину всех светлячков, второй — треть оставшихся, третий — четверть оставшихся. Сколько в каждом и сколько долетит до банки?", "Всего 31 светлячок. В синем фонаре — как в двух жёлтых, в красном — как в жёлтом и ещё 3. Сколько в каждом фонаре?", "Если раскладывать по 4 фонарям, 3 светлячка лишние. Если по 5 — лишних 2. Сколько всего светлячков?"],
   rounds: [
     { k: "eq", N: 45, m: 6, ans: [7, 3], tiles: [2, 3, 4, 5, 7, 8] },
     { k: "flow", N: 36, fr: [2, 3, 4], ans: [18, 6, 3, 9], tiles: [3, 4, 6, 8, 9, 12, 18, 24] },
@@ -5540,6 +5561,7 @@ Puz.def({
    чёрточки гаснут). Фигура записана числом: форма·100 + сколько·10 + цвет. Руна — восемь чёрточек, по биту на каждую. */
 Puz.def({
   id: "uzor", step: "g2_uzor", t: "Стена рун",
+  ask: ["Продолжи ряд: каждое число в 3 раза больше предыдущего. Поставь две плиты, которых не хватает.", "В квадрате фигуры меняются формой, цветом и количеством. Найди две плиты, которых не хватает.", "Ряд идёт так: прибавь 2, потом умножь на 2, и снова. Поставь две плиты, которых не хватает.", "Третья руна — первые две вместе, а общие чёрточки гаснут. Найди две руны, которых не хватает."],
   rounds: [
     { k: "row", v: [2, 6, 18, 54, 162, 486], gap: [3, 5], opts: [36, 486, 72, 324, 54, 648], op: ["×3"] },
     { k: "fig", v: [10, 122, 231, 111, 220, 32, 212, 21, 130], gap: [3, 8], opts: [131, 110, 130, 211, 230, 111] },
@@ -5642,6 +5664,7 @@ Puz.def({
    поле повёрнуто на бок: источники слева, дом справа. */
 Puz.def({
   id: "provoda", step: "g3_svet", t: "Провода",
+  ask: ["Нажимай на плитки — они поворачиваются. Проведи свет от источника во все три окна.", "Два источника: розовый и голубой. Каждому окну — свой цвет. Разные провода соединять нельзя, перейти чужой можно мостиком."],
   rounds: [
     { w: 5, h: 5, t: "ILLLIILLLILLTILLLTLIIILLT", i: "1232332021200013130100311", s: "0.0200.13002113.002...13.", src: [[2, 0]], lamp: [[0, 0], [2, 0], [4, 0]] },
     { w: 6, h: 6, t: "IIIIIIIILXLIILTXLILLLXLILLTTXLILILIL", i: "101011101001130011323003300003102131", s: "0.00.00.0020012030030020...103.1130.", src: [[1, 0], [4, 1]], lamp: [[0, 1], [2, 1], [3, 0], [5, 0]] }
@@ -5739,6 +5762,7 @@ Puz.def({
    положения: он считается перебором (steps), поэтому застрять нельзя. */
 Puz.def({
   id: "kuvshiny", step: "g4_kuvshiny", t: "Кувшины",
+  ask: ["Кувшины на 3 и на 5. Отмерь ровно 4 и отнеси к замку. Кран — набрать, цветок — вылить, на другой кувшин — перелить.", "Кувшины на 4 и на 7. Отмерь ровно 5 и отнеси к замку.", "Крана нет. Полный кувшин на 8 и пустые на 5 и на 3. Отмерь ровно 4."],
   rounds: [
     { cap: [3, 5], init: [0, 0], tap: 1, goal: 4 },
     { cap: [4, 7], init: [0, 0], tap: 1, goal: 5 },
@@ -5856,6 +5880,7 @@ Puz.def({
    ответ — трёхзначное число. m — луна, s — звезда, g — кристалл. */
 Puz.def({
   id: "kod", step: "g5_kod", t: "Код",
+  ask: ["Луна, звезда и кристалл — это числа. Найди их по равенствам и набери на барабанах.", "Найди, чему равны луна, звезда и кристалл, и набери их на барабанах.", "Найди звезду, кристалл и луну, потом посчитай: луна + кристалл × кристалл × звезда. Сначала умножение! Набери ответ."],
   rounds: [
     { eq: [["m", "+", "m", "+", "s", "=", 16], ["m", "+", "s", "+", "s", "=", 14], ["s", "×", "g", "=", 12]], dr: ["m", "s", "g"], ans: [6, 4, 3] },
     { eq: [["m", "+", "s", "=", 11], ["s", "+", "g", "=", 9], ["g", "+", "m", "=", 8]], dr: ["m", "s", "g"], ans: [5, 6, 3] },
@@ -8796,7 +8821,7 @@ const Story = (() => {
     Snd.play("record"); buzz(35);
     if (pre[id]) show(pre[id]);                                            // сначала показать, что изменилось в мире (мост встал, дом загорелся)
     const o = [id, alb, 0]; if (!still()) { S().due.push(o); Save.now(); award(o); }
-    show(cb => Guide.pop(cb));
+    if (READY) show(cb => Guide.pop(cb));      // сквозное-S: засчитан при входе — цель и так покажется сразу после прилёта
     setTimeout(poke, 60);
     return true;
   }
@@ -8811,7 +8836,11 @@ const Story = (() => {
   }
   /* мир готов: показать, чего она не видела в прошлый раз, и засчитать то, что уже выполнено */
   let old = [];
-  function start() { for (const o of old) if (Array.isArray(o) && is(o[0]) && Array.isArray(o[1])) award(o); else S().due = S().due.filter(x => x !== o); old = []; poke(); }
+  function start() {
+    const nw = LS.json("doch.alb.new", []);                                // главная уже показала альбом новым (и сняла отметку) — второй раз не открываем
+    for (const o of old) if (Array.isArray(o) && is(o[0]) && Array.isArray(o[1])) { o[1] = o[1].filter(id => Array.isArray(nw) && nw.includes(id)); award(o); } else S().due = S().due.filter(x => x !== o);
+    old = []; poke();
+  }
   /* шаг мог быть выполнен заранее (ключ взят раньше, флажок поднят): засчитать, когда до него дошла очередь */
   function poke() { const c = cur(); if (c && (S().pend[c.id] || (c.ok && c.ok()))) done(c.id); }
   /* привести мир в соответствие с пройденным: кнопки, мост, фонари, порталы, машина… Можно звать сколько угодно раз */
