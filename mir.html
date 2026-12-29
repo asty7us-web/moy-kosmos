@@ -14,7 +14,7 @@
 <meta name="format-detection" content="telephone=no,date=no,address=no">
 <link rel="icon" href="assets/ic192.webp" type="image/webp">
 <link rel="modulepreload" href="assets/mir/three.module.min.js">
-<!-- «Моя планета» — кубический 3D-мир сайта «Мой космос». Сборка 20261229-1621. Вход — тот же, что на основной странице:
+<!-- «Моя планета» — кубический 3D-мир сайта «Мой космос». Сборка 20261229-0533. Вход — тот же, что на основной странице:
      ключ лежит в памяти устройства; нет ключа — сразу на основную страницу, там вводится кодовое слово. -->
 <script>try{if(!localStorage.getItem("doch.k"))location.replace("./")}catch(e){location.replace("./")}</script>
 <style>
@@ -915,7 +915,7 @@ const damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));      // п�
 const smooth = t => t * t * (3 - 2 * t);
 const TAU = Math.PI * 2;
 const angDiff = (a, b) => { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; };
-const BUILD = "20261229-1621";
+const BUILD = "20261229-0533";
 const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
 
 /* память устройства: не падает в приватном режиме и при переполнении */
@@ -3249,9 +3249,7 @@ const Input = (() => {
 /* Нажатия вторым пальцем. Пока один палец держит джойстик (или просто лежит на экране), телефон не присылает «click»
    от другого пальца — и кнопки молчат: «Гардероб», «Открыть сундук», меню, вещи в гардеробе (так на настоящем телефоне
    «не работал» гардероб). Здесь такое касание доводится до нажатия: коснулась кнопки и отпустила на том же месте, а click
-   от телефона не пришёл — отправляем его сами. У одиночного касания click приходит как обычно — кроме первого касания после
-   короткого взмаха (джойстик или поворот вида быстрее 0,1 с): браузер считает его остановкой прокрутки и click не присылает —
-   «кнопка не нажалась». Поэтому и здесь: не пришёл сам — отправляем (сквозное-T, 29.12). */
+   от телефона не пришёл — отправляем его сами. Одиночные касания не трогаем: у них click приходит как обычно. */
 (() => {
   const down = new Map(); let lastClick = -1e9, synth = null;
   const finger = e => e.pointerType === "touch" || e.pointerType === "pen";
@@ -3267,7 +3265,7 @@ const Input = (() => {
   }, true);
   const up = e => {
     const p = down.get(e.pointerId); if (!p) return; down.delete(e.pointerId);
-    if (e.type !== "pointerup") return;
+    if (e.type !== "pointerup" || !p.multi) return;                        // палец был один — click придёт сам
     const t = performance.now(), x = e.clientX, y = e.clientY;
     if (Math.hypot(x - p.x, y - p.y) > 14) return;                         // палец уехал — это не нажатие (вела пальцем, листала)
     const el = D.elementFromPoint(x, y);
@@ -3277,7 +3275,7 @@ const Input = (() => {
       if (lastClick >= t || !el.isConnected) return;                       // click пришёл сам
       synth = { t: performance.now(), x, y };
       el.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, view: W, clientX: x, clientY: y }));
-    }, p.multi ? 60 : 170);                                                // палец был один — click обычно приходит сам за 2–20 мс
+    }, 60);
   };
   addEventListener("pointerup", up, true); addEventListener("pointercancel", up, true);
 })();
@@ -8821,7 +8819,7 @@ const Story = (() => {
     Snd.play("record"); buzz(35);
     if (pre[id]) show(pre[id]);                                            // сначала показать, что изменилось в мире (мост встал, дом загорелся)
     const o = [id, alb, 0]; if (!still()) { S().due.push(o); Save.now(); award(o); }
-    if (READY) show(cb => Guide.pop(cb));      // сквозное-S: засчитан при входе — цель и так покажется сразу после прилёта
+    show(cb => Guide.pop(cb));
     setTimeout(poke, 60);
     return true;
   }
@@ -8836,11 +8834,7 @@ const Story = (() => {
   }
   /* мир готов: показать, чего она не видела в прошлый раз, и засчитать то, что уже выполнено */
   let old = [];
-  function start() {
-    const nw = LS.json("doch.alb.new", []);                                // главная уже показала альбом новым (и сняла отметку) — второй раз не открываем
-    for (const o of old) if (Array.isArray(o) && is(o[0]) && Array.isArray(o[1])) { o[1] = o[1].filter(id => Array.isArray(nw) && nw.includes(id)); award(o); } else S().due = S().due.filter(x => x !== o);
-    old = []; poke();
-  }
+  function start() { for (const o of old) if (Array.isArray(o) && is(o[0]) && Array.isArray(o[1])) award(o); else S().due = S().due.filter(x => x !== o); old = []; poke(); }
   /* шаг мог быть выполнен заранее (ключ взят раньше, флажок поднят): засчитать, когда до него дошла очередь */
   function poke() { const c = cur(); if (c && (S().pend[c.id] || (c.ok && c.ok()))) done(c.id); }
   /* привести мир в соответствие с пройденным: кнопки, мост, фонари, порталы, машина… Можно звать сколько угодно раз */
