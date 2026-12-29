@@ -358,7 +358,7 @@ svg.i{width:1em;height:1em;display:block;flex:none;fill:none;stroke:currentColor
 .v-img{position:absolute;left:0;top:0;max-width:none;transform-origin:0 0;will-change:transform;-webkit-backface-visibility:hidden;backface-visibility:hidden}
 .v-top{position:absolute;left:0;right:0;top:0;z-index:3;display:flex;align-items:center;gap:8px;padding:calc(var(--sat) + 10px) max(12px,var(--sar)) 30px max(12px,var(--sal));background:linear-gradient(rgba(4,3,15,.8),rgba(4,3,15,0));transition:opacity .28s,transform .4s var(--ease)}
 .v-cap{flex:1;min-width:0;text-align:center}
-.v-cap b{display:block;font:700 15px/1.15 var(--disp);letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.v-cap b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;font:700 15px/1.15 var(--disp);letter-spacing:-.01em;text-wrap:balance;overflow:hidden}   /* 29.12 (проверка-G): у альбомов «я расту» названия длинные — в две строки, а не «…» */
 .v-cap span{display:block;margin-top:6px;font:600 12.5px/1.2 var(--text);color:rgba(255,255,255,.74);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .v-bot{position:absolute;left:0;right:0;bottom:0;z-index:3;display:flex;align-items:center;justify-content:center;gap:14px;padding:34px 16px calc(var(--sab) + 18px);background:linear-gradient(rgba(4,3,15,0),rgba(4,3,15,.82));transition:opacity .28s,transform .4s var(--ease)}
 #viewer.noui .v-top{opacity:0;transform:translateY(-14px);pointer-events:none}
@@ -415,7 +415,7 @@ svg.i{width:1em;height:1em;display:block;flex:none;fill:none;stroke:currentColor
 .od-s{display:block;max-width:58%;margin-top:9px;font:600 13px/1.35 var(--text);color:var(--ink-2);text-shadow:0 1px 8px rgba(5,6,25,.9)}
 .od-go{display:inline-flex;align-items:center;gap:2px;margin-top:16px;height:34px;padding:0 8px 0 14px;border-radius:17px;font:800 12.5px/1 var(--text);color:var(--on-sun);background:linear-gradient(135deg,#fff5cf,var(--sun) 40%,var(--sun-2));box-shadow:0 10px 24px -8px rgba(var(--sun-rgb),.7)}
 .od-go svg{font-size:15px;transform:rotate(180deg)}
-.fly-strip{margin-top:12px}
+.fly-strip{margin-top:12px;align-items:flex-start}   /* 29.12 (проверка-G): снимки в ленте по одной линии, даже если название в две строки */
 .fly-c{flex:none;width:132px;scroll-snap-align:start;text-align:left;color:var(--ink)}
 .fly-c img{display:block;width:132px;height:132px;border-radius:20px;object-fit:cover;background:#05061a;box-shadow:0 0 0 1px var(--line),0 18px 30px -18px rgba(0,0,0,.9)}
 .fly-c b{display:block;margin-top:9px;font:700 13px/1.22 var(--text);text-shadow:0 1px 3px rgba(5,6,25,.95),0 0 12px rgba(5,6,25,.9)}
@@ -693,6 +693,91 @@ svg.i{width:1em;height:1em;display:block;flex:none;fill:none;stroke:currentColor
 .puff{position:fixed;z-index:3;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;pointer-events:none;background:radial-gradient(circle,rgba(255,255,255,.75),rgba(220,215,255,0) 70%);animation:puff 1.5s ease-out forwards}
 @keyframes puff{from{opacity:.9;transform:scale(.4)}to{opacity:0;transform:translate(calc((var(--x,0) * 1px)),30px) scale(3.2)}}
 @media (prefers-reduced-motion:reduce){.hero-age,.rocket{animation:none}}
+
+/* ───────── 29.12.2026: замки сюжета ─────────
+   Закрытый альбом — силуэт с замком (не тайная планета: без золота и без вращения); только что открытый — с меткой «новый».
+   Вторая игра («Остров мечты») под замком, пока в «Моей планете» не найден большой ключ; открытие — один раз, светом.
+   Видео в альбоме (метка ▶ и длина) и в просмотре (кнопка ▶ поверх кадра-заставки). */
+.planet.lock.zam .pl-ph{background:radial-gradient(circle at 32% 26%,hsla(var(--h),50%,62%,.5),hsla(var(--h),45%,30%,.34) 58%,rgba(8,6,30,.92)),rgba(13,10,40,.93);color:rgba(236,230,255,.86);font-size:30px}
+.planet.lock.zam .pl-ph svg{filter:drop-shadow(0 0 8px rgba(190,170,255,.55))}
+.planet.lock.zam::after{inset:-8px;border:1.5px dashed hsla(var(--h),80%,80%,.34);animation:none}
+.stop.shut .stop-t b{color:var(--ink-2)}
+.stop-t .zk{display:inline-flex;align-items:center;gap:5px;margin-top:8px;color:var(--ink-2);opacity:.86}   /* 29.12 (проверка-G): было --ink-3 — на светлой туманности подпись терялась */
+.stop-t .zk svg{width:13px;height:13px}
+.nov{position:absolute;z-index:3;left:50%;bottom:-9px;transform:translateX(-50%);padding:4px 10px 5px;border-radius:99px;font:normal 800 11px/1 var(--text);letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;color:var(--on-sun);background:linear-gradient(135deg,#fff5cf,var(--sun) 45%,var(--sun-2));box-shadow:0 6px 16px -4px rgba(var(--sun-rgb),.8)}
+.planet.novyi .pl-ph{box-shadow:0 0 0 2px rgba(255,255,255,.9),0 0 0 6px rgba(var(--sun-rgb),.5),0 0 54px rgba(var(--sun-rgb),.6),0 22px 40px -14px rgba(0,0,0,.9)}
+/* «Без даты» — россыпь из трёх шаров: метка под средним (29.12, проверка-G) */
+.dust{position:relative}
+.dust .nov{bottom:-13px}
+.dust.novyi{margin-bottom:9px}
+.dust.novyi .planet:nth-of-type(2) .pl-ph{box-shadow:0 0 0 2px rgba(255,255,255,.9),0 0 0 6px rgba(var(--sun-rgb),.5),0 0 44px rgba(var(--sun-rgb),.6)}
+.planet.novyi::before{content:"";position:absolute;inset:-14px;border-radius:50%;border:1.5px solid rgba(var(--sun-rgb),.6);animation:halo 2.6s ease-out infinite;pointer-events:none}
+/* сколько шагов пройдено — на карточке первой игры */
+.mir-t .mir-pr{display:flex;align-items:center;gap:8px;margin-top:10px}
+.mir-t .mir-pr[hidden]{display:none}
+.mir-t .mir-pr u{flex:1;max-width:120px;height:6px;border-radius:99px;background:rgba(255,255,255,.22);overflow:hidden;text-decoration:none}
+.mir-t .mir-pr u i{display:block;height:100%;width:0;border-radius:inherit;background:linear-gradient(90deg,var(--sun),#fff5cf);transition:width .8s var(--ease)}
+.mir-t .mir-pr b{display:block;margin:0;font:800 12px/1 var(--text);letter-spacing:.02em;color:#fff5cf;text-shadow:0 1px 6px rgba(8,5,30,.8)}
+/* вторая игра под замком */
+.mir.shut img{filter:grayscale(.85) brightness(.5) blur(1.5px);animation:none}
+.mir.shut{cursor:pointer}
+.mir.shut .mir-go{display:none}
+.mir.shut .mir-t em{color:#fff0c2}
+.mir-zam{position:absolute;z-index:1;right:14px;bottom:14px;width:46px;height:46px;border-radius:50%;display:none;place-items:center;font-size:21px;color:#efeaff;background:rgba(20,14,56,.72);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.34),0 10px 26px -8px rgba(0,0,0,.8);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.mir.shut .mir-zam{display:grid}
+@media (max-width:359px){.mir-zam{width:40px;height:40px;font-size:19px;right:12px;bottom:12px}}
+@media (min-width:640px){.mir-zam{width:56px;height:56px;font-size:25px;right:24px;bottom:24px}}
+/* открытие (один раз, 29.12, проверка-G): золотой круг с замком, ключ влетает и поворачивается (1,6 с), потом карточка «загорается» —
+   замок в эту минуту снимает Home.unlock() (60_home.js) */
+#zemlyaCard img{transition:filter 1.5s ease-out}
+.mir-key{position:absolute;z-index:3;left:67%;top:50%;width:104px;height:104px;margin:-52px 0 0 -52px;border-radius:50%;display:none;place-items:center;color:var(--on-sun);background:radial-gradient(circle at 32% 24%,#fffbe8,var(--sun) 46%,var(--sun-2) 100%);
+  box-shadow:0 0 0 7px rgba(255,255,255,.16),0 0 60px rgba(var(--sun-rgb),.75),inset 0 -6px 14px rgba(140,60,0,.28)}
+.mir-key .zk-l{font-size:50px}
+.mir-key .zk-k{position:absolute;left:50%;top:50%;width:64px;height:64px;margin:-9px 0 0 -4px;stroke-width:2.8;color:#fffdf4;filter:drop-shadow(0 0 1.5px #5b2c00) drop-shadow(0 2px 4px rgba(70,28,0,.75));transform-origin:6.25% 25%}
+.mir.klyuch .mir-key,.mir.otkr .mir-key{display:grid}
+.mir.klyuch .mir-key{animation:keyMed .5s var(--ease) both}
+.mir.klyuch .zk-k{animation:keyTurn 1.55s ease-in-out both}
+.mir.otkr .mir-key{animation:keyOut .8s ease-out both}
+.mir.otkr .zk-k{transform:rotate(125deg)}
+@keyframes keyMed{from{opacity:0;transform:scale(.3)}70%{opacity:1;transform:scale(1.07)}to{opacity:1;transform:none}}
+@keyframes keyOut{0%{opacity:1;transform:none}22%{opacity:1;transform:scale(1.2)}100%{opacity:0;transform:scale(2.2)}}
+@keyframes keyTurn{0%,14%{opacity:0;transform:translate(74px,-66px) rotate(35deg)}22%{opacity:1}52%,60%{opacity:1;transform:rotate(35deg)}84%,100%{opacity:1;transform:rotate(125deg)}}
+#home .mir.klyuch{opacity:1}
+#home .mir.otkr{opacity:1;animation:zemOtkr 3s var(--ease) both}
+.mir.otkr::before{content:"";position:absolute;z-index:2;inset:0;pointer-events:none;background:linear-gradient(105deg,rgba(255,255,255,0) 30%,rgba(255,245,207,.85) 50%,rgba(255,255,255,0) 70%);transform:translateX(-120%);animation:zemLuch 1.7s .15s ease-out both}
+@keyframes zemOtkr{0%{box-shadow:0 0 0 0 rgba(var(--sun-rgb),0),0 24px 50px -20px rgba(0,0,0,.9)}28%{box-shadow:0 0 0 6px rgba(var(--sun-rgb),.7),0 0 90px 10px rgba(var(--sun-rgb),.7)}100%{box-shadow:0 24px 50px -20px rgba(0,0,0,.9),0 0 40px -14px rgba(var(--ac-rgb),.5)}}
+@keyframes zemLuch{to{transform:translateX(120%)}}
+@media (max-width:359px){.mir-key{width:84px;height:84px;margin:-42px 0 0 -42px}.mir-key .zk-l{font-size:40px}.mir-key .zk-k{width:52px;height:52px;margin:-7px 0 0 -3px}}
+/* картинка-намёк в подсказке и строка про сердечки в закрытых альбомах */
+.t-pic{flex:none;display:grid;place-items:center;font-size:24px;color:var(--sun)}
+.t-pic svg:not(.i){display:block;width:58px;height:44px;margin:-7px -2px -7px -6px}
+.fav-z{display:flex;align-items:center;gap:7px;margin-top:-4px}
+.fav-z svg{font-size:15px}
+/* МКС летает только над главной: поверх раскрытого альбома она закрывала фото и перехватывала нажатия */
+#app:not([data-screen="home"])~.fun{display:none}
+/* видео */
+.vlen{position:absolute;z-index:1;right:7px;bottom:7px;display:inline-flex;align-items:center;gap:4px;padding:4px 8px 4px 6px;border-radius:99px;font:normal 800 11px/1 var(--text);color:#fff;background:rgba(6,4,22,.62);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+.vlen svg{width:12px;height:12px;fill:currentColor;stroke:none}
+.vlen u{text-decoration:none}
+.cell.vid .hf{top:7px;bottom:auto}   /* сердечко на видео — сверху: внизу на узкой плитке его закрывала метка */
+.v-vid{position:absolute;left:0;top:0;max-width:none;transform-origin:0 0;background:#000;object-fit:contain}
+.v-play{position:absolute;z-index:2;left:50%;top:50%;width:84px;height:84px;margin:-42px 0 0 -42px;border-radius:50%;display:grid;place-items:center;font-size:36px;color:var(--on-sun);background:linear-gradient(135deg,#fff5cf,var(--sun) 40%,var(--sun-2));box-shadow:0 14px 40px -8px rgba(0,0,0,.8),0 0 0 8px rgba(255,255,255,.14);transition:opacity .25s,transform .25s var(--ease)}
+/* пока видео качается — вокруг ▶ растёт золотое кольцо (--p — загруженная доля) */
+.v-play::before{content:"";position:absolute;inset:-9px;border-radius:50%;opacity:0;background:conic-gradient(var(--sun) calc(var(--p,0)*1turn),rgba(255,255,255,.2) 0);-webkit-mask-image:radial-gradient(closest-side,transparent calc(100% - 7px),#000 calc(100% - 6px));mask-image:radial-gradient(closest-side,transparent calc(100% - 7px),#000 calc(100% - 6px));transition:opacity .25s}
+.v-play.wait::before{opacity:1}
+.v-play.wait{box-shadow:0 14px 40px -8px rgba(0,0,0,.8)}
+.v-play.wait svg{animation:vWait 1s ease-in-out infinite}
+.v-play svg{fill:currentColor;stroke:none;margin-left:5px}
+.v-play.off{opacity:0;transform:scale(.6);pointer-events:none}
+@keyframes vWait{50%{transform:scale(.8);opacity:.5}}
+/* полоска времени: над кнопками, пальцем перематывается */
+.v-bar{position:absolute;z-index:2;left:50%;bottom:calc(var(--sab) + 108px);width:min(calc(100% - 48px),420px);height:34px;transform:translateX(-50%);display:flex;align-items:center}
+.v-bar input{-webkit-appearance:none;appearance:none;width:100%;height:34px;margin:0;background:none;cursor:pointer;outline:none}
+.v-bar input::-webkit-slider-runnable-track{height:5px;border-radius:3px;background:linear-gradient(90deg,var(--sun) var(--v,0%),rgba(255,255,255,.38) 0);box-shadow:0 1px 6px rgba(0,0,0,.55)}
+.v-bar input::-moz-range-track{height:5px;border-radius:3px;background:linear-gradient(90deg,var(--sun) var(--v,0%),rgba(255,255,255,.38) 0)}
+.v-bar input::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:17px;height:17px;margin-top:-6px;border:0;border-radius:50%;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.6)}
+.v-bar input::-moz-range-thumb{width:17px;height:17px;border:0;border-radius:50%;background:#fff}
+@media (prefers-reduced-motion:reduce){.planet.novyi::before,#home .mir.otkr,.mir.otkr::before,.v-play.wait svg{animation:none}#zemlyaCard img{transition:none}}
 </style>
 </head>
 <body>
@@ -714,6 +799,7 @@ svg.i{width:1em;height:1em;display:block;flex:none;fill:none;stroke:currentColor
     <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.500 7h15M10 11v6M14 11v6M6.500 7l.9 11.600A1.500 1.500 0 0 0 8.900 20h6.200a1.500 1.500 0 0 0 1.500-1.400L17.500 7M9.500 7V4.500h5V7"/></symbol>
     <symbol id="i-undo" viewBox="0 0 24 24"><path d="M8.500 5.500L4 10l4.500 4.500M4 10h10.500a5 5 0 0 1 0 10H11"/></symbol>
     <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.500" width="14" height="10" rx="2.600"/><path d="M8.200 10.500V8a3.800 3.800 0 0 1 7.600 0v2.500"/><circle cx="12" cy="15.500" r="1.100" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-key" viewBox="0 0 24 24"><path d="M1.500 6H12M3 6v3.200M6.200 6v2.600"/><circle cx="16.200" cy="6" r="4.200"/></symbol>
     <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.500 12S6 5.700 12 5.700 21.500 12 21.500 12 18 18.300 12 18.300 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="2.900"/></symbol>
     <symbol id="i-eyeoff" viewBox="0 0 24 24"><path d="M2.500 12S6 5.700 12 5.700 21.500 12 21.500 12 18 18.300 12 18.300 2.500 12 2.500 12z"/><path d="M4.500 4.500l15 15"/></symbol>
     <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4.500 19.500h3.800L19 8.800 15.200 5 4.500 15.700v3.800zM13.500 6.700l3.800 3.800"/></symbol>
@@ -811,22 +897,19 @@ svg.i{width:1em;height:1em;display:block;flex:none;fill:none;stroke:currentColor
            Переснимать открытку — с тем же расчётом, иначе текст ляжет на остров. -->
       <a class="mir rise" id="mirCard" href="mir.html" style="--i:9" aria-label="Моя планета — мой мир из кубиков. Войти">
         <img src="assets/mir/planeta.webp" alt="" width="1200" height="675" decoding="async">
-        <span class="mir-t"><i class="eyebrow">мир из кубиков</i><b>Моя<br>планета</b><em>остров, башня до Луны и мои фото</em></span>
+        <span class="mir-t"><i class="eyebrow">мир из кубиков</i><b>Моя<br>планета</b><em>верни свет и открой альбомы</em>
+          <span class="mir-pr" id="mirPr" hidden aria-label="пройдено шагов"><u><i></i></u><b></b></span></span>
         <span class="mir-go" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><use href="#i-fwd"/></svg></span>
       </a>
-      <!-- «Звёздный остров» (30.11.2026) — второй мир: горы, водопад, погода, галактики ночью и задание «Звёздные осколки».
-           Открытка assets/ostrov/card.webp снята так же: слева небо (сияние), остров справа — подпись в левой половине. -->
-      <a class="mir rise" id="ostrovCard" href="ostrov.html" style="--i:9" aria-label="Звёздный остров — мир с погодой и галактиками. Войти">
-        <img src="assets/ostrov/card.webp" alt="" width="1200" height="675" decoding="async" loading="lazy">
-        <span class="mir-t"><i class="eyebrow">новый мир</i><b>Звёздный<br>остров</b><em>горы, водопад, погода и галактики ночью</em></span>
-        <span class="mir-go" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><use href="#i-fwd"/></svg></span>
-      </a>
-      <!-- «Большая земля» (30.11.2026) — мир, который вырос сам: генератор zemlya_gen.py по способу из ролика (плиты, размыв водой,
-           реки и водопады, пояса климата, деревни). Части site/zemlya_src → site/zemlya_make.py; открытка assets/zemlya/card.webp. -->
-      <a class="mir rise" id="zemlyaCard" href="zemlya.html" style="--i:9" aria-label="Большая земля — огромный мир, который вырос сам. Войти">
+      <!-- 29.12.2026: вторая игра — «Остров мечты» (страница zemlya.html, «Большая земля»: site/zemlya_src → site/zemlya_make.py; открытка
+           assets/zemlya/card.webp). Закрыта, пока в «Моей планете» не найден большой ключ (память устройства doch.kluch = "1"): адреса у
+           карточки нет — его вместе с замком, подписью и открытием ставят Home.gate(), arrive() и unlock() в 60_home.js. -->
+      <a class="mir rise shut" id="zemlyaCard" role="button" tabindex="0" aria-disabled="true" style="--i:9" aria-label="Остров мечты. Закрыто: нужен большой ключ">
         <img src="assets/zemlya/card.webp" alt="" width="1200" height="675" decoding="async" loading="lazy">
-        <span class="mir-t"><i class="eyebrow">новый мир</i><b>Большая<br>земля</b><em>горы, реки, леса, пустыня и три деревни</em></span>
+        <span class="mir-t"><i class="eyebrow">следующий мир</i><b>Остров<br>мечты</b><em id="zemEm">нужен большой ключ</em></span>
         <span class="mir-go" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><use href="#i-fwd"/></svg></span>
+        <span class="mir-zam" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><use href="#i-lock"/></svg></span>
+        <span class="mir-key" aria-hidden="true"><svg class="i zk-l" viewBox="0 0 24 24"><use href="#i-lock"/></svg><svg class="i zk-k" viewBox="0 0 24 24"><use href="#i-key"/></svg></span>
       </a>
 
       <section class="sec" id="flySec">
@@ -958,7 +1041,7 @@ const frame = () => new Promise(r => requestAnimationFrame(() => r()));
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const TOUCH = matchMedia("(hover: none)").matches;
-const BUILD = "20261130-1941";
+const BUILD = "20261229-0601";
 
 /* память устройства: не падает в приватном режиме и при переполнении */
 const LS = {
@@ -1063,7 +1146,10 @@ async function openWith(key) {
   let ok = "";
   try { ok = new TextDecoder().decode(await aesDec(b64d(LOCK.chk), key)); } catch (e) { throw new Error("bad"); }
   if (ok !== "kosmos-ok") throw new Error("bad");
-  const g = await decJson(await getBin("data/m.bin?v=" + encodeURIComponent(LOCK.b || "0")), key);
+  let g = await decJson(await getBin("data/m.bin?v=" + encodeURIComponent(LOCK.b || "0")), key);
+  /* 29.12 (проверка-G): страница новая, а список альбомов — прежний, без цепочки замков (на очень медленной сети память телефона через 7 с
+     отдаёт сохранённый): замки пропадали бы на весь заход. Просим ещё раз-другой; не вышло — открываем с тем, что есть */
+  for (let a = 0; a < 2 && !Array.isArray(g.put); a++) { try { g = await decJson(await getBin("data/m.bin?v=" + Date.now(), { cache: "reload" }), key); } catch (e) { break; } }
   g.del = (await fetchDel(key)) || [];
   KEY = key; G = g;
 }
@@ -1419,6 +1505,8 @@ function starBurst(x, y, n = 26) {
 const TRACKS = [["assets/space-music.mp3", "1"], ["assets/space-music-2.mp3", "2"], ["assets/space-music-3.mp3", "3"], ["assets/space-music-4.mp3", "4"]];
 const Music = (() => {
   const VOL = .36; let ctx = null, gain = null, au = null, on = false, sw = 0;
+  let hs = false, went = false;            // 29.12 (проверка-G): hs — звучит видео, музыка молчит, даже если за это время сменилась мелодия; went — музыку уже запускали или выключали
+  const vol = () => hs ? 0 : VOL;
   let want = LS.get("mk2.music", LS.get("spMute", "0") === "1" ? "0" : "1") === "1";      // прежний выбор «без звука» уважаем
   let ti = (parseInt(LS.get("mk2.track", LS.get("spTrack", "0")), 10) || 0) % TRACKS.length;
   const subs = new Set(), emit = () => subs.forEach(f => f());
@@ -1439,23 +1527,25 @@ const Music = (() => {
     if (ctx.state !== "running") ctx.resume().catch(() => {});
     if (!au.getAttribute("src")) au.src = TRACKS[ti][0];
     const p = au.play(); if (p && p.catch) p.catch(() => {});
-    ramp(VOL, fade || 2.6); on = true; emit();
+    ramp(vol(), fade || 2.6); on = went = true; emit();
   }
   function stop() {
-    on = false; emit(); if (!ctx) return;
+    on = false; went = true; emit(); if (!ctx) return;
     ramp(0, .6); const k = ++sw; setTimeout(() => { if (!on && k === sw) au.pause(); }, 720);
   }
+  /* 29.12: видео со своим звуком — музыка на это время стихает, выбор «играет / нет» не меняется */
+  function hush(h) { if (hs === !!h) return; hs = !!h; if (ctx && on) ramp(vol(), h ? .35 : 1.4); }
   function toggle() { want = !on; LS.set("mk2.music", want ? "1" : "0"); if (want) start(1.2); else stop(); return want; }
   function track(i, auto) {
     ti = ((i % TRACKS.length) + TRACKS.length) % TRACKS.length; LS.set("mk2.track", String(ti)); emit();
     if (!ctx) { if (!auto) { want = true; LS.set("mk2.music", "1"); start(1.2); } return; }
     const k = ++sw; ramp(0, .45);
-    setTimeout(() => { if (k !== sw) return; au.src = TRACKS[ti][0]; if (on || !auto) { want = true; LS.set("mk2.music", "1"); const p = au.play(); if (p && p.catch) p.catch(() => {}); ramp(VOL, 1.6); on = true; emit(); } }, 480);
+    setTimeout(() => { if (k !== sw) return; au.src = TRACKS[ti][0]; if (on || !auto) { want = true; LS.set("mk2.music", "1"); const p = au.play(); if (p && p.catch) p.catch(() => {}); ramp(vol(), 1.6); on = went = true; emit(); } }, 480);
   }
   /* первое касание где угодно: браузер разрешает звук только после него */
   function kick() {
     if (!want) return;
-    if (!ctx) { start(); return; }
+    if (!ctx || !went) { start(); return; }   // 29.12 (проверка-G): перезвон при открытии второй игры звучит до первого касания — после него музыка всё равно должна включиться
     if (!on || D.hidden) return;             // на iPhone звук может не пойти с первой попытки — добиваемся следующим касанием
     if (ctx.state !== "running") ctx.resume().catch(() => {});
     if (au.paused) { const p = au.play(); if (p && p.catch) p.catch(() => {}); }
@@ -1473,13 +1563,14 @@ const Music = (() => {
       o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t + dur + .05);
     } catch (e) {}
   }
-  return { kick, toggle, track, tone, on: () => on, want: () => want, index: () => ti, sub: f => subs.add(f) };
+  return { kick, toggle, hush, track, tone, on: () => on, want: () => want, index: () => ti, sub: f => subs.add(f) };
 })();
-["pointerdown", "pointerup", "touchend", "click", "keydown"].forEach(k => D.addEventListener(k, () => Music.kick(), { capture: true, passive: true }));
+/* 29.12 (проверка-G): самое первое касание — по кнопке музыки: раньше оно запускало музыку, а нажатие тут же выключало; теперь решает только кнопка */
+["pointerdown", "pointerup", "touchend", "click", "keydown"].forEach(k => D.addEventListener(k, e => { if (e.target && e.target.closest && e.target.closest("#bMusic, #setMus")) return; Music.kick(); }, { capture: true, passive: true }));
 
 /* ══════ 40_model.js ══════ */
 /* Модель: из расшифрованного списка (G) собираются месяцы жизни, любимые, удалённые, обложки, «в этот день». */
-const M = { months: [], albums: [], byId: new Map(), order: [], pos: new Map(), albumOf: new Map(), hidden: new Set(), secret: null };
+const M = { months: [], albs: [], albums: [], byId: new Map(), order: [], pos: new Map(), albumOf: new Map(), hidden: new Set(), secret: null };
 const P = n => G.ph[n];
 const addMonths = (d, k) => new Date(d.getFullYear(), d.getMonth() + k, d.getDate());
 /* последний день месяца жизни — по календарю, а не «минус 24 часа»: там, где переводят часы, сутки бывают по 23 часа,
@@ -1499,27 +1590,36 @@ function buildModel() {
   M.now = { id: "now", kind: "now", all: now ? now.p.filter(P) : [], title: "Сейчас", short: "Сейчас" };
   M.nd = { id: "nd", kind: "nd", all: nd ? nd.p.filter(P) : [], title: "Без даты", short: "Без даты" };
   M.secret = { id: "secret", kind: "secret", all: (G.surprise || []).filter(P), title: G.st || "Тайная планета", short: "Тайная планета" };   // название тайного альбома — из зашифрованного списка
-  M.albums = [...M.months, M.now, M.nd, M.secret];
+  /* 29.12: альбомы «я расту» (k:"album") — название и подписи едут в зашифрованном списке, дат у их фото нет */
+  M.albs = extra.filter(s => s.k === "album" && Array.isArray(s.p)).map(s => ({ id: s.id, kind: "album", all: s.p.filter(P), title: s.t || "Альбом", short: s.c || s.t || "Альбом", sub: s.sub || "" }));
+  M.albums = [...M.months, ...M.albs, M.now, M.nd, M.secret];
   M.byId = new Map(M.albums.map(a => [a.id, a]));
   M.order = []; M.albumOf = new Map();
   for (const a of M.albums) for (const n of a.all) if (!M.albumOf.has(n)) { M.albumOf.set(n, a.id); M.order.push(n); }
   M.pos = new Map(M.order.map((n, i) => [n, i]));
-  Del.calc(); Fav.load();
+  Zamok.calc(); Del.calc(); Fav.load();
 }
-const visible = n => !M.hidden.has(n);
+/* 29.12: фото закрытого альбома (замок сюжета) не видно нигде — ни в счётчиках, ни в «в этот день», ни в фильме, ни в случайном */
+const visible = n => !M.hidden.has(n) && !Zamok.shut(M.albumOf.get(n));
 /* что показывать в альбоме (без удалённых) */
 function listOf(id) {
   if (id === "fav") return Fav.list();
-  if (id === "trash") return M.order.filter(n => M.hidden.has(n));
+  if (id === "trash") return M.order.filter(n => M.hidden.has(n) && !Zamok.shut(M.albumOf.get(n)));
   const a = M.byId.get(id); return a ? a.all.filter(visible) : [];
 }
 const countOf = id => listOf(id).length;
-const totalVisible = () => M.order.filter(n => visible(n) && (Secret.open() || M.albumOf.get(n) !== "secret")).length;
+const allVisible = () => M.order.filter(n => visible(n) && (Secret.open() || M.albumOf.get(n) !== "secret"));
+/* сколько чего в списке: «12 фото», «21 фото · 1 видео» — как в игре (29.12, проверка-G: видео считались за фото) */
+const tFV = ns => { const v = ns.filter(n => P(n) && P(n).v).length, f = ns.length - v; return [f || !v ? tF(f) : "", v ? v + " видео" : ""].filter(Boolean).join(" · "); };
 
 /* подписи к фото */
 function photoWhen(n) {                         // { t: «Мне 3 месяца», s: «день месяц год, часы:минуты» }
   const p = P(n), a = M.albumOf.get(n);
-  if (!p || !p.d) return a === "nd" ? { t: "Без даты", s: "когда снято — тайна" } : a === "secret" ? { t: G.st || "Тайная планета", s: "тайная планета" } : { t: "Сейчас", s: "фото последних лет" };
+  if (!p || !p.d) {
+    const al = M.byId.get(a), vid = p && p.v ? "видео" + (p.dur ? " · " + vidTime(p.dur) : "") : "";
+    if (al && al.kind === "album") return { t: al.title, s: vid || al.sub };
+    return a === "nd" ? { t: "Без даты", s: "когда снято — тайна" } : a === "secret" ? { t: G.st || "Тайная планета", s: "тайная планета" } : { t: "Сейчас", s: vid || "фото последних лет" };
+  }
   const d = parseD(p.d), t = monthTitle(monthIdx(p));
   if (p.ap === 0) return { t, s: `${d.getDate()} ${MONG[d.getMonth()]} ${d.getFullYear()}` + (p.tm ? ", " + p.tm : "") };
   return { t, s: (p.ap === 1 ? "≈ " : "") + MON[d.getMonth()] + " " + d.getFullYear() };
@@ -1563,11 +1663,13 @@ function coverOf(id) {
   return focusOf(pool[Math.floor(pool.length * .4)]);
 }
 function avatar() {
-  const mine = LS.get("mk2.ava", "");
-  if (mine && P(mine) && visible(mine)) return focusOf(mine);
+  const mine = LS.get("mk2.ava", "");                     // 29.12: «я сегодня» — не награда сюжета: замок альбома на него не действует
+  if (mine && P(mine) && !M.hidden.has(mine)) return focusOf(mine);
   const c = G.cover && G.cover.ava;
-  if (c && P(c) && visible(c)) return focusOf(c);
-  return coverOf("now") || coverOf(M.months.length ? M.months[M.months.length - 1].id : "nd");
+  if (c && P(c) && !M.hidden.has(c)) return focusOf(c);
+  if (countOf("now")) return coverOf("now");
+  for (let i = M.albums.length - 1; i >= 0; i--) { const a = M.albums[i]; if (a.kind !== "secret" && countOf(a.id)) return coverOf(a.id); }
+  return null;
 }
 
 /* ───── любимые: только то, что отметила сама; хранятся на этом устройстве ───── */
@@ -1582,7 +1684,8 @@ const Fav = (() => {
   function toggle(n, to) { const v = to == null ? !set.has(n) : to; if (v === set.has(n)) return v; if (v) set.add(n); else set.delete(n); LS.put("mk2.fav", [...set]); subs.forEach(f => f(n, v)); return v; }
   const list = () => M.order.filter(n => set.has(n) && visible(n));            // по возрасту
   const recent = () => [...set].filter(n => P(n) && visible(n)).reverse();      // последние отмеченные — первыми
-  return { load, has, toggle, list, recent, sub: f => subs.add(f) };
+  const locked = () => [...set].filter(n => P(n) && !M.hidden.has(n) && Zamok.shut(M.albumOf.get(n))).length;   // 29.12 (проверка-G): сердечки на фото из альбомов, которые ещё закрыты
+  return { load, has, toggle, list, recent, locked, sub: f => subs.add(f) };
 })();
 
 /* ───── удалённые: общий список с сайта + то, что я только что убрала или вернула на этом устройстве ───── */
@@ -1608,6 +1711,29 @@ const Del = (() => {
   function unsynced() { const d = [], u = []; for (const n of Object.keys(want)) { if (want[n][0] && !srv.has(n)) d.push(n); else if (!want[n][0] && srv.has(n)) u.push(n); } return { del: d, und: u }; }
   return { calc, set, unsynced };
 })();
+
+/* ───── замки сюжета (29.12.2026): альбом закрыт, пока его не открыл шаг в игре «Моя планета».
+   Договор с игрой: G.put — цепочка групп альбомов (группа 0 открыта всегда, группу i открывает шаг сюжета № i), G.bonus — альбомы
+   за побочные дела; память устройства doch.alb — открытые альбомы (пишет игра), doch.vse = "1" — открыто всё (для папы).
+   В режиме редактирования открыто всё. Нет G.put (прежние данные) — замков нет. ───── */
+const Zamok = (() => {
+  let grp = new Map(), opened = new Set(), all = true, put = [];
+  function calc() {
+    grp = new Map(); put = Array.isArray(G.put) ? G.put.filter(Array.isArray) : [];
+    all = !put.length || LS.get("doch.vse") === "1" || Admin.on();
+    put.forEach((g, i) => { if (i) for (const id of g) grp.set(id, i); });
+    for (const g of Array.isArray(G.bonus) ? G.bonus : []) if (Array.isArray(g)) for (const id of g) grp.set(id, -1);
+    const a = LS.json("doch.alb", []); opened = new Set(Array.isArray(a) ? a.filter(x => typeof x === "string") : []);
+  }
+  const shut = id => !all && grp.has(id) && !opened.has(id);
+  /* сколько шагов сюжета уже открыли свои альбомы: [открыто, всего]; замков нет — null. «Открыто всё» и режим редактирования число
+     не меняют (29.12, проверка-G: показывало «25 / 25», хотя в игре пройдено меньше) */
+  function steps() { if (!put.length) return null; let k = 0; for (let i = 1; i < put.length; i++) if (put[i].length && put[i].every(id => opened.has(id))) k++; return [k, put.length - 1]; }
+  return { calc, shut, steps, get all() { return all; } };
+})();
+const vidTime = s => { s = Math.max(1, Math.round(s)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
+/* метка видео на плитке: ▶ и длина. 29.12 (проверка-G): класс был «vb» — то же имя, что у круглых кнопок просмотра, и метка раздувалась в круг 52×52 на полфото */
+const vidMark = p => el("i", "vlen", ico("play") + (p.dur ? `<u>${vidTime(p.dur)}</u>` : ""));
 
 /* ───── тайная планета ───── */
 const Secret = {
@@ -1656,7 +1782,8 @@ const Layer = (() => {
     while (st.length > depth) { const l = st.pop(); try { l.close(); } catch (e) { console.error(e); } }
     if (after) { const f = after; after = null; f(); }
   }
-  addEventListener("popstate", e => drop(Math.max(0, (e.state && e.state.mk) || 0)));
+  /* 29.12 (проверка-G): «Вперёд» на давно закрытое окно (на iPhone — случайный взмах от правого края) — возвращаемся: иначе следующее «Назад» уходило впустую и альбом не закрывался */
+  addEventListener("popstate", e => { const k = (e.state && e.state.mk) || 0; if (k > st.length && !busy) { try { history.go(st.length - k); } catch (x) {} return; } drop(Math.max(0, k)); });
   return { init, push, pop, top: () => (st.length ? st[st.length - 1].type : null), has: t => st.some(l => l.type === t), depth: () => st.length };
 })();
 D.addEventListener("keydown", e => { if (e.key === "Escape" && Layer.depth()) { e.preventDefault(); Layer.pop(); } });
@@ -1679,9 +1806,9 @@ function confirmSheet(o) {
     $("[data-ok]", sh.el).onclick = () => { val = true; sh.close(); };
   });
 }
-function toast(text, act, fn, ms = 4200) {
+function toast(text, act, fn, ms = 4200, pic = "") {       // pic — картинка-намёк перед текстом (29.12)
   const box = $("#toasts"); $$(".toast", box).forEach(t => t.remove());
-  const t = el("div", "toast"), s = el("span"); s.textContent = text; t.append(s);
+  const t = el("div", "toast"), s = el("span"); s.textContent = text; if (pic) t.append(el("i", "t-pic", pic)); t.append(s);
   if (act) { const b = el("button"); b.type = "button"; b.textContent = act; b.onclick = () => { t.remove(); fn(); }; t.append(b); }
   box.append(t); setTimeout(() => { t.classList.add("out"); setTimeout(() => t.remove(), 380); }, ms);
 }
@@ -1761,7 +1888,8 @@ const wasText = s => {
 
 const Home = (() => {
   const scr = $("#home"), heroEl = $("#hero"), stage = $("#affStage"), bar = $("#affBar");
-  let deck = [], affI = 0, facts = [], factI = 0, factT = 0, ro = null, heroSeen = true;
+  let deck = [], affI = 0, facts = [], factI = 0, factT = 0, ro = null, heroSeen = true, news = new Set();
+  let hold = false, was = "";                              // hold — ключ найден, но карточка второй игры ещё «под замком»: откроется на глазах; was — что из памяти устройства сейчас показано
   const isBday = () => { const n = new Date(); return n.getMonth() === BIRTH.getMonth() && n.getDate() === BIRTH.getDate(); };
 
   /* ── сцена аффирмаций: сама листается, пальцем — влево-вправо, касание — следующая ── */
@@ -1831,7 +1959,7 @@ const Home = (() => {
     const p = P(n), b = el("button", "card tilt"); b.type = "button"; b.dataset.n = n;
     b.style.setProperty("--ar", clamp(p.w / p.h, .62, 1.6).toFixed(3));
     const w = photoWhen(n), f = focusOf(n), im = Lazy.img(n, root); b.setAttribute("aria-label", w.t + ", " + w.s);
-    im.style.objectPosition = `${f.x}% ${f.y}%`; b.append(im);
+    im.style.objectPosition = `${f.x}% ${f.y}%`; b.append(im); if (p.v) b.append(vidMark(p));
     b.onclick = () => Viewer.open(list, list.indexOf(n), b);
     return b;
   }
@@ -1845,13 +1973,14 @@ const Home = (() => {
     }
   }
   function fav() {
-    const box = $("#favBox"), list = Fav.list(), more = $("#favMore"); box.innerHTML = "";
+    const box = $("#favBox"), list = Fav.list(), more = $("#favMore"), lk = Fav.locked(); box.innerHTML = ""; was = stamp();
     more.hidden = list.length < 2; more.innerHTML = `все ${list.length} ${ico("fwd")}`;
     if (!list.length) {
-      box.innerHTML = `<div class="empty"><svg viewBox="0 0 58 58" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true"><path d="M29 50L8 27l8-17 13 8 13-8 8 17z" opacity=".55"/><g fill="currentColor" stroke="none"><circle cx="29" cy="50" r="2.400"/><circle cx="8" cy="27" r="2"/><circle cx="16" cy="10" r="2.400"/><circle cx="29" cy="18" r="2"/><circle cx="42" cy="10" r="2.400"/><circle cx="50" cy="27" r="2"/></g></svg><div><b>Здесь пока пусто</b>Нажми на сердечко у любого фото — и оно поселится здесь.</div></div>`;
+      box.innerHTML = `<div class="empty"><svg viewBox="0 0 58 58" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true"><path d="M29 50L8 27l8-17 13 8 13-8 8 17z" opacity=".55"/><g fill="currentColor" stroke="none"><circle cx="29" cy="50" r="2.400"/><circle cx="8" cy="27" r="2"/><circle cx="16" cy="10" r="2.400"/><circle cx="29" cy="18" r="2"/><circle cx="42" cy="10" r="2.400"/><circle cx="50" cy="27" r="2"/></g></svg><div>${lk ? "<b>Сердечки на месте</b>Они ждут в закрытых альбомах — открой их в «Моей планете»." : "<b>Здесь пока пусто</b>Нажми на сердечко у любого фото — и оно поселится здесь."}</div></div>`;   // 29.12 (проверка-G): замки сюжета прячут и любимые — говорим, что они не пропали
       return;
     }
     const rec = Fav.recent().slice(0, 24), strip = el("div", "strip"); rec.forEach(n => strip.append(card(n, rec, scr))); box.append(strip);   // свежие сердечки — первыми
+    if (lk) box.append(el("p", "sec-s fav-z", `${ico("lock")}и ещё ${lk} — в закрытых альбомах`));
   }
 
   /* фото-планета: шар с бликом и тенью; у части — кольцо (дальняя половина за шаром, ближняя перед ним) или спутник на орбите */
@@ -1869,29 +1998,45 @@ const Home = (() => {
   const MOONS = '<span class="moons" aria-hidden="true"><svg viewBox="0 0 74 14" fill="none" stroke="currentColor" stroke-width=".9"><circle cx="7" cy="7" r="4.500"/><path d="M22 2.500a4.500 4.500 0 1 0 0 9 6 6 0 0 1 0-9z" fill="currentColor"/><circle cx="37" cy="7" r="5.200" fill="currentColor"/><path d="M52 2.500a4.500 4.500 0 1 1 0 9 6 6 0 0 0 0-9z" fill="currentColor"/><circle cx="67" cy="7" r="4.500"/></svg></span>';
   function path() {
     const box = $("#pathBox"); box.innerHTML = "";
-    $("#pathS").textContent = `${tF(totalVisible())} · от первого дня до сегодня`;
+    $("#pathS").textContent = `${tFV(allVisible())} · от первого дня до сегодня`; was = stamp();
     const years = new Map();
-    for (const a of M.months) { if (!countOf(a.id)) continue; const y = Math.floor(a.m / 12); if (!years.has(y)) years.set(y, []); years.get(y).push(a); }
+    /* 29.12: закрытый альбом (замок сюжета) тоже стоит на пути — силуэтом с замком; откроется шагом в игре «Моя планета» */
+    const zk = `<i class="zk">${ico("lock")}откроется в игре</i>`, nov = '<em class="nov" aria-hidden="true">новый</em>';
+    const stopOf = (a, side, k, hue, cls, sub) => {
+      const shut = Zamok.shut(a.id), cnt = tFV(listOf(a.id)), li = el("li", "stop " + side + (shut ? " shut" : ""));
+      const pl_ = shut ? shutPlanet(a.id, hue, k) : planet(a.id, coverOf(a.id), cls, hue, k);
+      pl_.setAttribute("aria-label", shut ? `${a.title}. Закрыто — откроется в игре` : `${a.title}, ${cnt}`);
+      if (!shut && news.has(a.id)) { pl_.classList.add("novyi"); pl_.insertAdjacentHTML("beforeend", nov); }
+      li.append(pl_, el("div", "stop-t", `<b>${esc(a.short)}</b>${sub ? `<span>${esc(sub)}</span>` : ""}${shut ? zk : `<i>${cnt}</i>`}`));
+      return li;
+    };
+    for (const a of M.months) { if (!countOf(a.id) && !Zamok.shut(a.id)) continue; const y = Math.floor(a.m / 12); if (!years.has(y)) years.set(y, []); years.get(y).push(a); }
     const chapter = (title, sub) => { const c = el("div", "chap"); c.innerHTML = `<div class="chap-h">${MOONS}<h3>${title}</h3>${sub ? `<p>${sub}</p>` : ""}</div><ol class="orbit"><svg class="orbit-line" aria-hidden="true"><path/></svg></ol>`; box.append(c); return $(".orbit", c); };
     let k = 0;
     for (const [y, list] of years) {
-      const s = addMonths(BIRTH, y * 12), e = addMonths(BIRTH, y * 12 + 12), n = list.reduce((t, a) => t + countOf(a.id), 0);
-      const ol = chapter(`Мой ${ORD[y] || (y + 1) + "-й"} год`, `${MON[s.getMonth()]} ${s.getFullYear()} – ${MON[e.getMonth()]} ${e.getFullYear()} · ${tF(n)}`);
-      for (const a of list) {
-        const li = el("li", "stop " + (k % 2 ? "r" : "l")), cnt = countOf(a.id);
-        const pl_ = planet(a.id, coverOf(a.id), k % 3 === 1 ? "ring" : k % 3 === 2 ? "moon" : "", hueOf(a.m), k); pl_.setAttribute("aria-label", `${a.title}, ${tF(cnt)}`);
-        li.append(pl_, el("div", "stop-t", `<b>${a.short}</b><span>${monthSpan(a)}</span><i>${tF(cnt)}</i>`)); ol.append(li); k++;
-      }
+      const s = addMonths(BIRTH, y * 12), e = addMonths(BIRTH, y * 12 + 12), ns = [].concat(...list.map(a => listOf(a.id)));
+      const ol = chapter(`Мой ${ORD[y] || (y + 1) + "-й"} год`, `${MON[s.getMonth()]} ${s.getFullYear()} – ${MON[e.getMonth()]} ${e.getFullYear()}${ns.length ? " · " + tFV(ns) : ""}`);
+      for (const a of list) { ol.append(stopOf(a, k % 2 ? "r" : "l", k, hueOf(a.m), k % 3 === 1 ? "ring" : k % 3 === 2 ? "moon" : "", monthSpan(a))); k++; }
+    }
+    /* альбомы «я расту»: год за годом после малышовых месяцев (названия и подписи — из зашифрованного списка) */
+    const albs = M.albs.filter(a => countOf(a.id) || Zamok.shut(a.id));
+    if (albs.length) {
+      const ns = [].concat(...albs.map(a => listOf(a.id))), ol2 = chapter("Я расту", "год за годом" + (ns.length ? " · " + tFV(ns) : ""));
+      albs.forEach((a, j) => { ol2.append(stopOf(a, k % 2 ? "r" : "l", k, hueOf(j * 2 + 23), k % 3 === 1 ? "ring" : k % 3 === 2 ? "moon" : "", a.sub)); k++; });
     }
     const ol = chapter("А сейчас", "мне " + tY(nowYears())); ol.classList.add("plain");
-    if (countOf("now")) {
+    if (Zamok.shut("now")) ol.append(stopOf(M.now, "c", 0, 300, "now", "фото последних лет"));
+    else if (countOf("now")) {
       const li = el("li", "stop c"), p = planet("now", coverOf("now"), "now", 300, 0); p.setAttribute("aria-label", "Сейчас, " + tF(countOf("now")));
+      if (news.has("now")) { p.classList.add("novyi"); p.insertAdjacentHTML("beforeend", nov); }
       li.append(p, el("div", "stop-t", `<b>Сейчас</b><span>фото последних лет</span><i>${tF(countOf("now"))}</i>`)); ol.append(li);
     }
-    if (countOf("nd")) {
+    if (Zamok.shut("nd")) ol.append(stopOf(M.nd, "c s", 1, 250, "", "когда снято — тайна"));
+    else if (countOf("nd")) {
       const li = el("li", "stop c s"), d = el("button", "dust"), ns = listOf("nd"); d.type = "button"; d.dataset.al = "nd"; d.setAttribute("aria-label", "Без даты, " + tF(ns.length));
       const c0 = coverOf("nd"), rest = ns.filter(n => n !== c0.n), trio = ns.length >= 3 ? [rest[0], c0.n, rest[rest.length - 1]] : [c0.n];
       trio.forEach((n, i) => { const s = el("span", "planet"), ph = el("span", "pl-ph"), f = focusOf(n), im = Lazy.img(n, scr); s.style.setProperty("--h", 230 + i * 40); im.style.objectPosition = `${f.x}% ${f.y}%`; ph.append(im); s.append(ph); d.append(s); });
+      if (news.has("nd")) { d.classList.add("novyi"); d.insertAdjacentHTML("beforeend", nov); }      // 29.12 (проверка-G): «Без даты» открывается вместе с месяцами — тоже с меткой «новый»
       li.append(d, el("div", "stop-t", `<b>Без даты</b><span>когда снято — тайна</span><i>${tF(ns.length)}</i>`)); ol.append(li);
     }
     if (M.secret.all.filter(visible).length) {
@@ -1903,6 +2048,62 @@ const Home = (() => {
     }
     lines();
   }
+  /* закрытая планета: силуэт с замком */
+  function shutPlanet(id, hue, k) { const b = planet(id, null, "lock zam", hue, k); $(".pl-ph", b).innerHTML = ico("lock"); return b; }
+  function shake(b) { if (b && !RM) b.animate([{ transform: "translateX(0)" }, { transform: "translateX(-8px)" }, { transform: "translateX(7px)" }, { transform: "translateX(-4px)" }, { transform: "translateX(0)" }], { duration: 380, easing: "ease-out" }); buzz(12); }
+  const toGame = () => { location.href = "mir.html"; };
+  /* картинка-намёк: ключ лежит на Луне */
+  const KEYMOON = '<svg viewBox="0 0 58 44" aria-hidden="true"><circle cx="20" cy="22" r="17" fill="#efe6cf"/><g fill="#cdc1a1"><circle cx="13.500" cy="16" r="3.600"/><circle cx="22" cy="31" r="4"/><circle cx="11.500" cy="27" r="2.200"/></g><path d="M20 5a17 17 0 0 1 0 34 26 26 0 0 0 0-34z" fill="rgba(18,14,56,.5)"/><g transform="rotate(-32 38 22)" fill="none" stroke="#ffc65c" stroke-width="3.800" stroke-linecap="round" stroke-linejoin="round"><circle cx="28" cy="22" r="6.400"/><path d="M34.400 22H54M47.500 22v6M53.500 22v4.500"/></g></svg>';
+  /* вторая игра («Остров мечты») закрыта, пока в «Моей планете» не найден большой ключ (doch.kluch); на карточке первой игры — сколько шагов пройдено.
+     29.12 (проверка-G): под замком карточка — не ссылка, иначе её открывали долгим нажатием «в новой вкладке»; адрес появляется вместе с ключом */
+  const keyHas = () => Zamok.all || LS.get("doch.kluch") === "1", keyNew = () => keyHas() && LS.get("doch.kluch.new") === "1";
+  function gate() {
+    const z = $("#zemlyaCard"), open = keyHas() && !hold;
+    z.classList.toggle("shut", !open); z.setAttribute("aria-disabled", open ? "false" : "true");
+    if (open) { z.setAttribute("href", "zemlya.html"); z.removeAttribute("role"); z.removeAttribute("tabindex"); } else { z.removeAttribute("href"); z.setAttribute("role", "button"); z.tabIndex = 0; }
+    z.setAttribute("aria-label", open ? "Остров мечты — следующий мир. Войти" : "Остров мечты. Закрыто: нужен большой ключ");
+    $("#zemEm").textContent = open ? "здесь я строю всё, что захочу" : "нужен большой ключ";
+    const st = Zamok.steps(), pr = $("#mirPr"); pr.hidden = !st;
+    if (st) { $("i", pr).style.width = Math.round(100 * st[0] / Math.max(1, st[1])) + "%"; $("b", pr).textContent = st[0] + " / " + st[1]; }
+    return open;
+  }
+  function gateTap(e) {
+    const z = $("#zemlyaCard"); if (!z.classList.contains("shut")) return; e.preventDefault();
+    if (hold) { hold = false; z.classList.remove("klyuch"); gate(); return; }    // ключ уже найден, показ ещё идёт — открываем сразу
+    shake(z); toast("Большой ключ — на Луне", "Играть", toGame, 4200, KEYMOON);
+  }
+  /* что игра открыла с прошлого раза: запоминаю для подсветки «новый» (держится до конца захода), метку снимаю */
+  function takeNews() {
+    const a = LS.json("doch.alb.new", null); if (a === null && LS.get("doch.alb.new") === null) return false; LS.del("doch.alb.new");
+    const n = Array.isArray(a) ? a.filter(id => typeof id === "string" && M.byId.has(id) && !Zamok.shut(id)) : []; if (n.length) news = new Set(n); return n.length > 0;
+  }
+  /* вернулась из игры: показать, что открылось, — вторую игру (один раз: ключ поворачивается в замке, свет) или новый альбом */
+  function arrive() {
+    const key = keyNew(), kuda = () => key ? $("#zemlyaCard") : $(".novyi", $("#pathBox")); if (!kuda()) return;
+    if (key) LS.del("doch.kluch.new");
+    setTimeout(() => {
+      const target = kuda(); if (Layer.depth() || !target) { if (key) { hold = false; gate(); } return; }          // уже открыла окно — страницу под ним не дёргаем
+      const r = target.getBoundingClientRect(), top = scr.scrollTop + r.top + r.height / 2 - scr.clientHeight / 2;
+      scr.scrollTo({ top: Math.max(0, top), behavior: RM ? "auto" : "smooth" });
+      if (key && hold) setTimeout(unlock, 900);
+    }, 1300);
+  }
+  function unlock() {
+    const z = $("#zemlyaCard"); if (!hold) return; z.classList.add("klyuch"); buzz(12);      // ключ влетает в замок и поворачивается (1,6 с) — «mir-key» в style.css; потом «otkr»: карточка открыта и загорается
+    setTimeout(() => {
+      z.classList.remove("klyuch"); if (!hold) return; hold = false; gate(); z.classList.add("otkr"); setTimeout(() => z.classList.remove("otkr"), 3400);
+      const r = z.getBoundingClientRect(); starBurst(r.left + r.width / 2, r.top + r.height / 2, 60); buzz(30);
+      Music.tone(659.3, .5, .14); Music.tone(987.8, .6, .12, "sine", .16); Music.tone(1318.5, .9, .1, "sine", .32);
+    }, 1600);
+  }
+  /* 29.12 (проверка-G): из игры вернулась кнопкой «Назад» — телефон достаёт эту страницу из своей памяти, не загружая заново, и альбомы
+     стояли закрытыми, как до игры. Сверяюсь с памятью устройства; ничего не менялось — страница не дёргается */
+  const stamp = () => ["doch.alb", "doch.vse", "doch.kluch", "mk2.secret", "doch.prize", "mk2.fav"].map(k => LS.get(k, "")).join("\n");
+  function back() {
+    if (!G || app.dataset.screen === "gate" || (stamp() === was && LS.get("doch.alb.new") === null && !keyNew())) return;
+    Zamok.calc(); Fav.load(); const nw = takeNews(), key = keyNew(); if (key) hold = !RM;
+    refresh(); gate(); if (nw || key) arrive();
+  }
   /* пунктирная орбита через центры планет */
   function lines() {
     for (const ol of $$(".orbit", scr)) {
@@ -1911,7 +2112,8 @@ const Home = (() => {
       $("path", ol).setAttribute("d", d || "M0,0");
     }
   }
-  function openAlbum(id) {
+  function openAlbum(id, from) {
+    if (Zamok.shut(id)) { shake(from); toast("Откроется в игре «Моя планета»", "Играть", toGame, 4200, ico("lock")); return; }
     if (id === "secret" && !Secret.open()) { Game.open(); return; }
     if (countOf(id)) Album.open(id);
   }
@@ -1923,7 +2125,8 @@ const Home = (() => {
   function paintMusic() { const b = $("#bMusic"); b.setAttribute("aria-pressed", Music.on()); b.setAttribute("aria-label", Music.on() ? "Музыка играет — выключить" : "Музыка выключена — включить"); }
 
   function init() {
-    hero(); affInit(); today(); fav(); path(); Polet.home(); Zhivoe.init();   // 28.11: Луна сегодня, МКС, комета, звёздная пыль, ракета
+    takeNews(); hold = keyNew() && !RM;
+    hero(); affInit(); today(); fav(); path(); gate(); Polet.home(); Zhivoe.init();   // 28.11: Луна сегодня, МКС, комета, звёздная пыль, ракета
     $("#footT").innerHTML = `Мой космос · ${new Date().getFullYear()}`;
     $("#affBig").onclick = () => Calm.open();
     $("#heroDn").onclick = () => $("#home").scrollTo({ top: $("#hero").offsetHeight - 8, behavior: RM ? "auto" : "smooth" });
@@ -1931,12 +2134,15 @@ const Home = (() => {
     $("#aFilm").onclick = () => Film.open();
     $("#aRandom").onclick = randomPhoto;
     $("#heroFact").onclick = () => fact();
-    $("#heroAva").onclick = () => openAlbum("now");
+    $("#heroAva").onclick = e => openAlbum("now", e.currentTarget);
     $("#favMore").onclick = () => Album.open("fav");
     $("#bMusic").onclick = () => { Music.toggle(); };
     $("#bMenu").onclick = () => Settings.open();
-    $$(".acts button, #mirCard, #ostrovCard, #zemlyaCard, #heroAva").forEach(b => b.classList.add("tilt"));
-    $("#pathBox").addEventListener("click", e => { const b = e.target.closest("[data-al]"); if (b) openAlbum(b.dataset.al); });
+    $$(".acts button, #mirCard, #zemlyaCard, #heroAva").forEach(b => b.classList.add("tilt"));
+    $("#pathBox").addEventListener("click", e => { const b = e.target.closest("[data-al]"); if (b) openAlbum(b.dataset.al, b); });
+    $("#zemlyaCard").addEventListener("click", gateTap); $("#zemlyaCard").addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") gateTap(e); });
+    addEventListener("pageshow", e => { if (e.persisted) back(); }); D.addEventListener("visibilitychange", () => { if (!D.hidden) back(); });
+    arrive();
     Music.sub(paintMusic); paintMusic();
     Fav.sub(() => fav());
     if ("ResizeObserver" in window) { ro = new ResizeObserver(() => lines()); ro.observe($("#pathBox")); }
@@ -1947,7 +2153,7 @@ const Home = (() => {
   }
   /* после удаления, возврата, смены главного фото */
   function refresh() { ava(); today(); fav(); path(); }
-  return { init, refresh, ava, path, lines };
+  return { init, refresh, ava, path, lines, gate };
 })();
 
 /* ══════ 62_zhivoe.js ══════ */
@@ -2132,19 +2338,21 @@ const Zhivoe = (() => {
 const Album = (() => {
   const scr = $("#album"), body = $("#alBody"); let cur = null, opened = false, sel = null, list = [], dirty = false, st = 0;
 
-  function meta(id, n) {
-    const a = M.byId.get(id);
-    if (a && a.kind === "month") { const y = Math.floor(a.m / 12); return { ey: `мой ${ORD[y] || (y + 1) + "-й"} год`, t: a.title, s: `${periodOf(a)} · ${tF(n)}`, bar: a.short }; }
-    if (id === "now") return { ey: "мой космос сегодня", t: "Сейчас", s: `фото последних лет · ${tF(n)}`, bar: "Сейчас" };
-    if (id === "nd") return { ey: "когда-то", t: "Без даты", s: `когда снято — тайна · ${tF(n)}`, bar: "Без даты" };
-    if (id === "secret") return { ey: "тайная планета", t: M.secret.title, s: `${tF(n)} · открыта за пять созвездий`, bar: M.secret.title };
-    if (id === "fav") return { ey: "моё созвездие", t: "Любимые", s: n ? tF(n) : "", bar: "Любимые" };
-    return { ey: "режим редактирования", t: "Удалённые", s: n ? `${tF(n)} · нажми на фото, чтобы вернуть` : "", bar: "Удалённые" };
+  function meta(id, ns) {
+    const a = M.byId.get(id), n = ns.length, c = tFV(ns);      // c — счётчик в шапке: «21 фото · 1 видео» (29.12, проверка-G)
+    if (a && a.kind === "month") { const y = Math.floor(a.m / 12); return { ey: `мой ${ORD[y] || (y + 1) + "-й"} год`, t: a.title, s: `${periodOf(a)} · ${c}`, bar: a.short }; }
+    if (a && a.kind === "album") return { ey: "я расту", t: a.title, s: `${a.sub ? a.sub + " · " : ""}${c}`, bar: a.short };   // 29.12: альбомы «я расту»
+    if (id === "now") return { ey: "мой космос сегодня", t: "Сейчас", s: `фото последних лет · ${c}`, bar: "Сейчас" };
+    if (id === "nd") return { ey: "когда-то", t: "Без даты", s: `когда снято — тайна · ${c}`, bar: "Без даты" };
+    if (id === "secret") return { ey: "тайная планета", t: M.secret.title, s: `${c} · открыта за пять созвездий`, bar: M.secret.title };
+    if (id === "fav") return { ey: "моё созвездие", t: "Любимые", s: n ? c : "", bar: "Любимые" };
+    return { ey: "режим редактирования", t: "Удалённые", s: n ? `${c} · нажми на фото, чтобы вернуть` : "", bar: "Удалённые" };
   }
   function cell(n) {
     const p = P(n), b = el("button", "cell tilt" + (Fav.has(n) ? " fav" : "")), w = photoWhen(n); b.type = "button"; b.dataset.n = n;
     b.style.setProperty("--ar", clamp(p.w / p.h, .56, 1.9).toFixed(3)); b.setAttribute("aria-label", w.t + ", " + w.s);
     b.append(Lazy.img(n, scr), el("i", "hf", '<svg viewBox="0 0 24 24"><use href="#i-heart"/></svg>'), el("i", "ck", ico("check")));
+    if (p.v) { b.classList.add("vid"); b.append(vidMark(p)); }   // 29.12: видео — заставка с ▶ и длиной
     return b;
   }
   function block(g) {
@@ -2158,11 +2366,11 @@ const Album = (() => {
   }
   function nav() {
     const box = $("#alNav"), a = M.byId.get(cur); box.innerHTML = "";
-    if (!a || a.kind !== "month") { box.hidden = true; return; }
-    const ms = M.months.filter(x => countOf(x.id)), i = ms.indexOf(a), mk = (x, cls, lab) => {
+    if (!a || (a.kind !== "month" && a.kind !== "album")) { box.hidden = true; return; }
+    const ms = [...M.months, ...M.albs].filter(x => countOf(x.id)), i = ms.indexOf(a), mk = (x, cls, lab) => {      // 29.12: соседи — и месяцы, и альбомы «я расту» (только открытые)
       const b = el("button", cls), c = coverOf(x.id), mini = el("i", "mini"); b.type = "button"; b.dataset.go = x.id;
       if (c) { const im = Lazy.img(c.n, scr); im.style.objectPosition = `${c.x}% ${c.y}%`; mini.append(im); }
-      b.append(mini, el("span", "", `<small>${lab}</small><b>${x.short}</b>`)); return b;
+      b.append(mini, el("span", "", `<small>${lab}</small><b>${esc(x.short)}</b>`)); return b;
     };
     if (i > 0) box.append(mk(ms[i - 1], "pv", "раньше"));
     if (i >= 0 && i < ms.length - 1) box.append(mk(ms[i + 1], "nx", "дальше"));
@@ -2170,11 +2378,11 @@ const Album = (() => {
   }
   function render() {
     const groups = groupsOf(cur); list = [].concat(...groups.map(g => g.items));   // порядок в просмотре — как на экране
-    const m = meta(cur, list.length); dirty = false;
+    const m = meta(cur, list); dirty = false;
     $("#alEy").textContent = m.ey; $("#alT").textContent = m.t; $("#alS").textContent = m.s; $("#alBarT").textContent = m.bar;
     const pl = $("#alPl"), al = M.byId.get(cur), cv = al && cur !== "nd" && list.length ? coverOf(cur) : null;      // планета этого месяца — над заголовком
     pl.hidden = !cv;
-    if (cv) { pl.style.setProperty("--h", al.kind === "month" ? 216 + (al.m * 47) % 142 : 300); pl.innerHTML = '<span class="orb back"><i></i></span><span class="pl-ph"></span><span class="orb front"><i></i></span><span class="sat" style="--od:14s"><b><u></u></b></span>';
+    if (cv) { pl.style.setProperty("--h", al.kind === "month" ? 216 + (al.m * 47) % 142 : al.kind === "album" ? 216 + ((M.albs.indexOf(al) * 2 + 23) * 47) % 142 : 300); pl.innerHTML = '<span class="orb back"><i></i></span><span class="pl-ph"></span><span class="orb front"><i></i></span><span class="sat" style="--od:14s"><b><u></u></b></span>';
       const im = Lazy.now(cv.n, false); im.style.objectPosition = `${cv.x}% ${cv.y}%`; $(".pl-ph", pl).append(im); }
     body.innerHTML = "";
     if (cur === "secret" && list.length) { const b = el("button", "btn ghost sm", ico("spark") + "Созвездия и их истории"); b.type = "button"; b.style.cssText = "display:flex;margin:22px auto 0"; b.onclick = () => Game.open(true); body.append(b); }
@@ -2212,7 +2420,7 @@ const Album = (() => {
     cells.forEach(c => c.animate([{ opacity: 1, transform: "scale(1)" }, { opacity: 0, transform: "scale(.5)" }], { duration: RM ? 0 : 260, easing: "ease-in", fill: "forwards" }));
     setTimeout(() => {
       cells.forEach(c => c.remove()); $$(".day", body).forEach(d => { if (!$(".cell", d)) d.remove(); });
-      list = list.filter(n => !set.has(n)); const m = meta(cur, list.length); $("#alS").textContent = m.s;
+      list = list.filter(n => !set.has(n)); const m = meta(cur, list); $("#alS").textContent = m.s;
       if (!list.length) { if (cur === "trash" || cur === "fav") render(); else if (Layer.top() === "album") Layer.pop(); }
     }, RM ? 0 : 270);
   }
@@ -2251,15 +2459,83 @@ const Viewer = (() => {
   const cur = () => S.slides.get(S.i);
   const measure = () => { S.W = root.clientWidth || innerWidth; S.H = root.clientHeight || innerHeight; };
   function fit(s) { const p = P(s.n) || { w: 4, h: 3 }, k = Math.min(S.W / p.w, S.H / p.h); s.w = p.w * k; s.h = p.h * k; s.x0 = (S.W - s.w) / 2; s.y0 = (S.H - s.h) / 2; s.img.style.width = s.w + "px"; s.img.style.height = s.h + "px"; }
-  const paint = s => { s.img.style.transform = `translate3d(${s.x0 + s.tx}px,${s.y0 + s.ty}px,0) scale(${s.z})`; };
+  const paint = s => { const t = `translate3d(${s.x0 + s.tx}px,${s.y0 + s.ty}px,0) scale(${s.z})`; s.img.style.transform = t; if (s.vid) s.vid.style.transform = t; };
   const place = s => { s.el.style.transform = `translate3d(${(s.k - S.i) * (S.W + S.gap)}px,0,0)`; };
   const shift = () => { track.style.transform = `translate3d(${S.off}px,0,0)`; };
   const clip = (s, c) => { s.img.style.clipPath = c; s.img.style.webkitClipPath = c; };
   const radius = e => parseFloat(getComputedStyle(e).borderTopLeftRadius) || 0;
 
+  /* ───── видео (29.12.2026): кадр-заставка — обычное фото; по ▶ качаю и расшифровываю data/v/<имя>.bin и показываю поверх заставки.
+     Музыка сайта на это время стихает. Касание по видео — пауза и дальше, полоска внизу — перемотка; листание, щипок и «вниз — закрыть»
+     работают как у фото. Проверка-G: вокруг ▶ видно, сколько уже загрузилось; 20 с ни байта — «Ещё раз» вместо вечного ожидания;
+     закрыла просмотр — загрузка обрывается ───── */
+  const Vid = (() => {
+    const all = new Map(), TIHO = 20000;                 // имя → { p: обещание адреса, k: загруженная доля, on: кому её показывать, ac: чем оборвать }
+    async function pull(u, e, cache) {
+      const ac = e.ac = new AbortController(); let t = 0; const zhiv = () => { clearTimeout(t); t = setTimeout(() => ac.abort(), TIHO); };
+      try {
+        zhiv(); const r = await fetch(u, { signal: ac.signal, cache: cache || "default" }); if (!r.ok) throw new NetErr("http" + r.status);
+        const size = +r.headers.get("content-length") || 0; if (!r.body || !r.body.getReader) return await r.arrayBuffer();
+        const rd = r.body.getReader(), part = []; let n = 0;
+        for (;;) { zhiv(); const q = await rd.read(); if (q.done) break; part.push(q.value); n += q.value.length; if (size) { e.k = Math.min(1, n / size); if (e.on) e.on(e.k); } }
+        const out = new Uint8Array(n); let o = 0; for (const x of part) { out.set(x, o); o += x.length; } return out.buffer;
+      } catch (x) { throw x instanceof NetErr ? x : new NetErr("net"); } finally { clearTimeout(t); }
+    }
+    function get(n, on) {
+      let e = all.get(n); if (e) { if (on) { e.on = on; on(e.k); } return e.p; }
+      const u = PHOTO_BASE + "v/" + n + ".bin"; e = { k: 0, on, ac: null }; all.set(n, e);
+      e.p = pull(u, e).then(b => aesDec(b).catch(() => pull(u + "?fresh=1", e, "reload").then(b2 => aesDec(b2)))).then(b => URL.createObjectURL(new Blob([b], { type: "video/mp4" })));   // не расшифровалось — файл на сайте заменили, а в памяти телефона старый
+      e.p.catch(() => { if (all.get(n) === e) all.delete(n); }); return e.p;
+    }
+    function drop() { for (const e of all.values()) { if (e.ac) e.ac.abort(); e.p.then(u => setTimeout(() => URL.revokeObjectURL(u), 4000)).catch(() => {}); } all.clear(); }
+    async function file(n) { const u = await get(n), b = await (await fetch(u)).blob(); return new File([b], "moy-kosmos-" + n + ".mp4", { type: "video/mp4" }); }
+    return { get, drop, file };
+  })();
+  const isVid = n => !!(P(n) && P(n).v);
+  const lay = s => s.vid ? [s.img, s.vid] : [s.img];      // что двигается под пальцем: заставка и видео вместе
+  function killVid(s) {
+    if (!s || !s.vid) return; const v = s.vid; s.vid = null; if (s.bar) { s.bar.remove(); s.bar = null; }
+    try { v.pause(); v.removeAttribute("src"); v.load(); } catch (e) {}
+    v.remove(); if (s.pb) s.pb.classList.remove("off", "wait"); Music.hush(false);
+  }
+  /* полоска времени под видео: сколько прошло, пальцем — перемотать; не шире самого видео */
+  const barW = s => Math.min(420, Math.max(180, s.w - 48)) + "px";
+  function bar(s, v) {
+    const b = el("div", "v-bar", '<input type="range" min="0" max="1000" value="0" step="1" aria-label="Перемотать видео">'), i = $("input", b); let seek = false, raf = 0;
+    const show = k => { i.value = String(Math.round(k * 1000)); i.style.setProperty("--v", (k * 100).toFixed(1) + "%"); };
+    const tick = () => { raf = 0; if (s.vid !== v) return; if (!seek && v.duration) show(v.currentTime / v.duration); if (!v.paused) raf = requestAnimationFrame(tick); }, idi = () => { if (!raf) tick(); };
+    i.addEventListener("input", () => { seek = true; const k = i.value / 1000; i.style.setProperty("--v", (k * 100).toFixed(1) + "%"); if (v.duration) v.currentTime = k * v.duration; });
+    ["change", "pointerup", "pointercancel"].forEach(k => i.addEventListener(k, () => { seek = false; }));
+    v.addEventListener("playing", idi); v.addEventListener("seeked", idi); v.addEventListener("ended", () => show(1));
+    b.style.width = barW(s); s.bar = b; s.el.append(b);
+  }
+  function play(s) {
+    if (!s || !s.pb) return; const now = performance.now();
+    if (s.vid) {
+      if (now - s.vt < 420) return; s.vt = now;              // второе касание подряд не ставит на паузу то, что только что пошло
+      if (s.vid.paused || s.vid.ended) { const p = s.vid.play(); if (p && p.catch) p.catch(() => {}); } else s.vid.pause(); return;
+    }
+    if (s.loading) return; s.loading = true; s.pb.classList.add("wait"); const ring = k => s.pb.style.setProperty("--p", k.toFixed(3)); ring(0);
+    const v = D.createElement("video"); v.className = "v-vid"; v.playsInline = true; v.setAttribute("playsinline", ""); v.preload = "auto";
+    try { const p = v.play(); if (p && p.catch) p.catch(() => {}); } catch (e) {}      // iPhone пускает звук только у видео, которое «тронули» самим касанием: трогаем сейчас, а файл подставим, когда докачается
+    Vid.get(s.n, ring).then(u => {
+      s.loading = false; if (!S.open || S.slides.get(s.k) !== s || s !== cur()) { s.pb.classList.remove("wait"); return; }
+      v.poster = s.img.src; v.src = u; v.style.width = s.w + "px"; v.style.height = s.h + "px"; v.style.transform = s.img.style.transform;
+      v.addEventListener("playing", () => { if (s.vid !== v) return; s.pb.classList.remove("wait"); s.pb.classList.add("off"); s.pb.setAttribute("aria-label", "Видео идёт"); Music.hush(true); });
+      const stop = () => { if (s.vid !== v) return; s.pb.classList.remove("off", "wait"); s.pb.setAttribute("aria-label", "Смотреть видео"); Music.hush(false); };
+      v.addEventListener("pause", stop); v.addEventListener("ended", stop);
+      v.addEventListener("error", () => { if (s.vid !== v) return; killVid(s); toast("Видео не открылось", "Ещё раз", () => again(s)); });
+      s.el.insertBefore(v, s.pb); s.vid = v; s.vt = performance.now(); bar(s, v);
+      const p = v.play(); if (p && p.catch) p.catch(() => { if (s.vid === v) s.pb.classList.remove("wait", "off"); });      // телефон не дал запустить самому — ▶ остаётся, второе касание запустит
+    }).catch(() => { s.loading = false; s.pb.classList.remove("wait"); if (S.open && s === cur()) toast("Видео не загрузилось", "Ещё раз", () => again(s)); });
+  }
+  const again = s => { if (S.open && s === cur() && !s.vid) play(s); };
+  D.addEventListener("visibilitychange", () => { if (D.hidden && S.open) S.slides.forEach(s => { if (s.vid && !s.vid.paused) s.vid.pause(); }); });      // свернула сайт — видео не играет само по себе
+
   function slide(k) {
     const n = S.list[k], e = el("div", "v-slide"), img = new Image(); img.className = "v-img"; img.alt = ""; img.draggable = false; e.append(img);
     const s = { k, n, el: e, img, z: 1, tx: 0, ty: 0, hi: false, hiP: null }; fit(s); paint(s); place(s); track.append(e);
+    if (isVid(n)) { const pb = el("button", "v-play", ico("play")); pb.type = "button"; pb.setAttribute("aria-label", "Смотреть видео"); pb.onclick = () => play(s); e.append(pb); s.pb = pb; }
     Ph.get(n, false).then(u => { if (!s.hi && !img.getAttribute("src")) { img.src = u; if (s === cur()) waiting(); } }).catch(() => {});
     return s;
   }
@@ -2270,7 +2546,7 @@ const Viewer = (() => {
   const waiting = () => { const s = cur(); $("#vWait").classList.toggle("on", !!s && !s.img.getAttribute("src")); };
   function win() {                                     // держим три кадра: текущий и соседей
     const need = [S.i - 1, S.i, S.i + 1].filter(k => k >= 0 && k < S.list.length);
-    for (const [k, s] of S.slides) if (!need.includes(k) || s.n !== S.list[k]) { s.el.remove(); S.slides.delete(k); }
+    for (const [k, s] of S.slides) if (!need.includes(k) || s.n !== S.list[k]) { killVid(s); s.el.remove(); S.slides.delete(k); } else if (k !== S.i) killVid(s);   // ушла с кадра — видео останавливается
     for (const k of need) if (!S.slides.has(k)) S.slides.set(k, slide(k));
     S.slides.forEach(place); S.off = 0; tr([track], 0); shift();
     const c = cur(); if (c) hires(c); clearTimeout(S.pre); S.pre = setTimeout(() => S.slides.forEach(hires), 380);
@@ -2317,6 +2593,7 @@ const Viewer = (() => {
   }
   function shut() {                                    // зовёт слой, когда история уже шагнула назад
     if (!S.open) return; S.open = false; g = null; pts.clear(); Sky.pause(false);
+    S.slides.forEach(killVid); Vid.drop();
     const s = cur(), t = s && thumbOf(s.n); root.classList.add("noui");
     if (s && t && !RM) {
       const f = flip(s, t.getBoundingClientRect(), radius(t));
@@ -2348,13 +2625,13 @@ const Viewer = (() => {
   function settle(s, ms) {
     if (s.z < 1.02) { s.z = 1; s.tx = s.ty = 0; }
     else { if (s.z > ZMAX) zoomAt(s, ZMAX, S.W / 2, S.H / 2); const b = bounds(s); s.tx = clamp(s.tx, b.x0, b.x1); s.ty = clamp(s.ty, b.y0, b.y1); }
-    tr([s.img], ms); paint(s);
+    tr(lay(s), ms); paint(s);
   }
 
   /* ───── жесты ───── */
   const pts = new Map(); let g = null, lastTap = 0, tapX = 0, tapY = 0, tapT = 0;
   root.addEventListener("pointerdown", e => {
-    if (!S.open || e.target.closest("button")) return;
+    if (!S.open || e.target.closest("button, .v-bar")) return;
     if (e.pointerType === "mouse" && e.button !== 0) return;
     e.preventDefault(); try { root.setPointerCapture(e.pointerId); } catch (_) {}
     pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -2363,7 +2640,7 @@ const Viewer = (() => {
     else if (pts.size === 2) {
       const [a, b] = [...pts.values()];
       g = { m: "pinch", d0: Math.hypot(a.x - b.x, a.y - b.y) || 1, mx0: (a.x + b.x) / 2, my0: (a.y + b.y) / 2, z0: s.z, tx0: s.tx, ty0: s.ty, moved: true };
-      tr([s.img, track], 0); bg.style.transition = "none"; clip(s, ""); if (S.off) { S.off = 0; shift(); }
+      tr([...lay(s), track], 0); bg.style.transition = "none"; clip(s, ""); if (S.off) { S.off = 0; shift(); }
     }
   });
   root.addEventListener("pointermove", e => {
@@ -2381,7 +2658,7 @@ const Viewer = (() => {
     if (!g.m) {
       if (Math.hypot(dx, dy) < 8) return; g.moved = true;
       g.m = s.z > 1.03 ? "pan" : Math.abs(dx) > Math.abs(dy) * 1.15 ? "page" : dy > 0 ? "drop" : "none";
-      tr([track, s.img], 0); bg.style.transition = "none"; clip(s, "");
+      tr([track, ...lay(s)], 0); bg.style.transition = "none"; clip(s, "");
       if (g.m === "drop") root.classList.add("noui");
     }
     if (g.m === "page") { const edge = (S.i === 0 && dx > 0) || (S.i === S.list.length - 1 && dx < 0); S.off = edge ? dx * .3 : dx; shift(); }
@@ -2405,13 +2682,14 @@ const Viewer = (() => {
     if (q.m === "page") { const th = S.W * .18; if (dx < -th || q.vx < -.4) go(1, q.vx); else if (dx > th || q.vx > .4) go(-1, q.vx); else { tr([track], 320); S.off = 0; shift(); } }
     else if (q.m === "drop") {
       if (dy > 90 || q.vy > .5) Layer.pop();
-      else { tr([s.img], 340); bg.style.transition = "opacity 340ms ease"; s.z = 1; s.tx = s.ty = 0; paint(s); bg.style.opacity = "1"; root.classList.toggle("noui", !S.ui); }
+      else { tr(lay(s), 340); bg.style.transition = "opacity 340ms ease"; s.z = 1; s.tx = s.ty = 0; paint(s); bg.style.opacity = "1"; root.classList.toggle("noui", !S.ui); }
     }
-    else if (q.m === "pan") { const b = bounds(s); s.tx = clamp(s.tx + q.vx * 200, b.x0, b.x1); s.ty = clamp(s.ty + q.vy * 200, b.y0, b.y1); tr([s.img], 480); paint(s); }
+    else if (q.m === "pan") { const b = bounds(s); s.tx = clamp(s.tx + q.vx * 200, b.x0, b.x1); s.ty = clamp(s.ty + q.vy * 200, b.y0, b.y1); tr(lay(s), 480); paint(s); }
   }
   root.addEventListener("pointerup", up); root.addEventListener("pointercancel", up);
   function tap(x, y, type) {
     const now = performance.now(), s = cur(); if (!s) return;
+    if (s.vid) { clearTimeout(tapT); lastTap = 0; play(s); return; }          // видео идёт или стоит на паузе: касание — пауза и дальше
     if (now - lastTap < 300 && Math.hypot(x - tapX, y - tapY) < 46) {
       clearTimeout(tapT); lastTap = 0;
       if (type === "mouse" || s.z > 1.05) zoomToggle(s, x, y); else like(x, y);
@@ -2422,7 +2700,7 @@ const Viewer = (() => {
   function zoomToggle(s, x, y) {
     if (s.z > 1.05) { s.z = 1; s.tx = s.ty = 0; }
     else { zoomAt(s, Math.max(2.4, Math.min(S.W / s.w, S.H / s.h)), x, y); const b = bounds(s); s.tx = clamp(s.tx, b.x0, b.x1); s.ty = clamp(s.ty, b.y0, b.y1); }
-    tr([s.img], 360); paint(s);
+    tr(lay(s), 360); paint(s);
   }
   function heartPop(x, y) {
     const p = $("#vPop"); p.style.left = x + "px"; p.style.top = y + "px";
@@ -2435,8 +2713,8 @@ const Viewer = (() => {
     if (!e.ctrlKey && Math.abs(e.deltaX) > Math.abs(e.deltaY)) { if (Math.abs(e.deltaX) > 30) go(e.deltaX > 0 ? 1 : -1); return; }
     zoomAt(s, clamp(s.z * Math.exp(-e.deltaY * (e.ctrlKey ? .012 : .003)), 1, ZMAX), e.clientX, e.clientY); settle(s, 0);
   }, { passive: false });
-  addEventListener("resize", () => { if (!S.open) return; measure(); S.slides.forEach(s => { s.z = 1; s.tx = s.ty = 0; fit(s); tr([s.img], 0); paint(s); place(s); }); });
-  D.addEventListener("keydown", e => { if (!S.open || Layer.top() !== "viewer") return; if (e.key === "ArrowRight") go(1); else if (e.key === "ArrowLeft") go(-1); });
+  addEventListener("resize", () => { if (!S.open) return; measure(); S.slides.forEach(s => { s.z = 1; s.tx = s.ty = 0; fit(s); if (s.vid) { s.vid.style.width = s.w + "px"; s.vid.style.height = s.h + "px"; if (s.bar) s.bar.style.width = barW(s); } tr(lay(s), 0); paint(s); place(s); }); });
+  D.addEventListener("keydown", e => { if (!S.open || Layer.top() !== "viewer" || (e.target.closest && e.target.closest(".v-bar"))) return; if (e.key === "ArrowRight") go(1); else if (e.key === "ArrowLeft") go(-1); });
 
   /* ───── кнопки ───── */
   $("#vClose").onclick = () => Layer.pop();
@@ -2449,20 +2727,20 @@ const Viewer = (() => {
   $("#vMain").onclick = () => { const n = S.list[S.i]; LS.set("mk2.ava", n); Home.ava(); toast("Теперь это фото встречает меня на главной"); };
   /* на телефоне — «Поделиться» (в мессенджер или в галерею), на компьютере — сразу файл */
   $("#vShare").onclick = async () => {
-    const n = S.list[S.i];
+    const n = S.list[S.i], vd = isVid(n);
     try {
-      const f = await Ph.file(n);
+      const f = vd ? await Vid.file(n) : await Ph.file(n);
       if (TOUCH && navigator.canShare && navigator.share && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f] }); return; } catch (e) { if (e && e.name === "AbortError") return; } }
       const a = el("a"), u = URL.createObjectURL(f); a.href = u; a.download = f.name; a.style.display = "none"; D.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 30000);
-      toast("Фото сохранено");
-    } catch (e) { toast("Не получилось. Попробуй ещё раз, когда фото догрузится"); }
+      toast(vd ? "Видео сохранено" : "Фото сохранено");
+    } catch (e) { toast(vd ? "Не получилось. Попробуй ещё раз" : "Не получилось. Попробуй ещё раз, когда фото догрузится"); }
   };
   $("#vDel").onclick = () => {
     const n = S.list[S.i];
     Admin.remove([n]).then(ok => {
       if (!ok || !S.open) return; const k = S.list.indexOf(n); if (k < 0) return;
       S.list.splice(k, 1); if (!S.list.length) { Layer.pop(); return; }
-      track.innerHTML = ""; S.slides.clear(); S.i = Math.min(S.i, S.list.length - 1); win();
+      S.slides.forEach(killVid); track.innerHTML = ""; S.slides.clear(); S.i = Math.min(S.i, S.list.length - 1); win();
     });
   };
   return { open, isOpen: () => S.open };
@@ -2477,8 +2755,8 @@ const Film = (() => {
 
   function build() {
     const r = rng(dayNo() + 11), out = [];
-    for (const a of M.months) {
-      const list = listOf(a.id); if (!list.length) continue;
+    for (const a of [...M.months, ...M.albs]) {          // 29.12: и альбомы «я расту» — только открытые (закрытые пусты), видео в фильм не идут
+      const list = listOf(a.id).filter(n => !P(n).v); if (!list.length) continue;
       const k = list.length > 90 ? 3 : list.length > 14 ? 2 : 1;
       for (let j = 0; j < k; j++) {                    // из каждой части месяца по кадру; любимые — в первую очередь
         const seg = list.slice(Math.floor(list.length * j / k), Math.floor(list.length * (j + 1) / k)), favs = seg.filter(Fav.has), pool = favs.length ? favs : seg;
@@ -3070,6 +3348,7 @@ const Admin = (() => {
   async function boot() {                               // вход запомнен на этом устройстве
     const t = LS.get("mk.adm", ""); if (!t || !LOCK || !LOCK.adm) return;
     try { key = await importKey(t); } catch (e) { key = null; LS.del("mk.adm"); return; }
+    zamki();
     const u = Del.unsynced();                           // записки могли не дойти (сервер молчал дольше, чем их хранит ntfy) — раз в полчаса повторяю
     if ((u.del.length || u.und.length) && !ops.length && Date.now() - (+LS.get("mk2.resent", 0) || 0) > 18e5) { queue(u.del, u.und); LS.set("mk2.resent", String(Date.now())); }
     else flush();
@@ -3079,9 +3358,11 @@ const Admin = (() => {
     const a = LOCK.adm, k = await deriveKey(code, a.salt, a.iter); let ok = "";
     try { ok = new TextDecoder().decode(await aesDec(b64d(a.chk), k)); } catch (e) {}
     if (ok !== "adm-ok") throw new Error("bad");
-    key = k; LS.set("mk.adm", await exportKey(k));
+    key = k; LS.set("mk.adm", await exportKey(k)); zamki();
   }
-  function logout() { key = null; LS.del("mk.adm"); Album.paintAdmin(); }
+  function logout() { key = null; LS.del("mk.adm"); Album.paintAdmin(); zamki(); }
+  /* 29.12: в режиме редактирования замков сюжета нет — после входа и выхода пересчитать и перерисовать главную */
+  function zamki() { Zamok.calc(); Home.refresh(); Home.gate(); }
 
   function queue(del, und) {
     for (let i = 0; i < Math.max(del.length, und.length); i += 150) ops.push({ del: del.slice(i, i + 150), und: und.slice(i, i + 150) });
@@ -3197,8 +3478,10 @@ const Settings = (() => {
   const form = msg => { w.hidden = true; f.hidden = false; err.hidden = !msg; if (msg) err.textContent = msg; };
   const waiting = (text, retry) => { f.hidden = true; w.hidden = false; $("#gateWT").textContent = text; $("#gateRetry").hidden = !retry; $(".loader", w).hidden = !!retry; };
   /* папин вход в редактирование: адрес сайта с «?edit» на конце — после входа сразу спросят код (в её настройках такой строки нет) */
-  const EDIT = /[?&]edit\b/.test(location.search);
-  if (EDIT) { try { history.replaceState(null, "", location.pathname); } catch (e) {} }
+  /* 29.12: «открыть всё» для папы — адрес сайта с «?vse=1» (обратно — «?vse=0»): замки сюжета не действуют ни здесь, ни в игре */
+  const EDIT = /[?&]edit\b/.test(location.search), VSE = /[?&]vse=([01])\b/.exec(location.search);
+  if (VSE) { if (VSE[1] === "1") LS.set("doch.vse", "1"); else LS.del("doch.vse"); }
+  if (EDIT || VSE) { try { history.replaceState(null, "", location.pathname); } catch (e) {} }
   async function enter() {
     buildModel(); Home.init();
     if (!RM) { warp(); Sky.dive(1); await wait(160); }
