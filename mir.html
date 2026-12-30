@@ -14,7 +14,7 @@
 <meta name="format-detection" content="telephone=no,date=no,address=no">
 <link rel="icon" href="assets/ic192.webp" type="image/webp">
 <link rel="modulepreload" href="assets/mir/three.module.min.js">
-<!-- «Моя планета» — кубический 3D-мир сайта «Мой космос». Сборка 20261229-0533. Вход — тот же, что на основной странице:
+<!-- «Моя планета» — кубический 3D-мир сайта «Мой космос». Сборка 20261230-1138. Вход — тот же, что на основной странице:
      ключ лежит в памяти устройства; нет ключа — сразу на основную страницу, там вводится кодовое слово. -->
 <script>try{if(!localStorage.getItem("doch.k"))location.replace("./")}catch(e){location.replace("./")}</script>
 <style>
@@ -915,7 +915,7 @@ const damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));      // п�
 const smooth = t => t * t * (3 - 2 * t);
 const TAU = Math.PI * 2;
 const angDiff = (a, b) => { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; };
-const BUILD = "20261229-0533";
+const BUILD = "20261230-1138";
 const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
 
 /* память устройства: не падает в приватном режиме и при переполнении */
@@ -3249,7 +3249,9 @@ const Input = (() => {
 /* Нажатия вторым пальцем. Пока один палец держит джойстик (или просто лежит на экране), телефон не присылает «click»
    от другого пальца — и кнопки молчат: «Гардероб», «Открыть сундук», меню, вещи в гардеробе (так на настоящем телефоне
    «не работал» гардероб). Здесь такое касание доводится до нажатия: коснулась кнопки и отпустила на том же месте, а click
-   от телефона не пришёл — отправляем его сами. Одиночные касания не трогаем: у них click приходит как обычно. */
+   от телефона не пришёл — отправляем его сами. У одиночного касания click приходит как обычно — кроме первого касания после
+   короткого взмаха (джойстик или поворот вида быстрее 0,1 с): браузер считает его остановкой прокрутки и click не присылает —
+   «кнопка не нажалась». Поэтому и здесь: не пришёл сам — отправляем (сквозное-T, 29.12). */
 (() => {
   const down = new Map(); let lastClick = -1e9, synth = null;
   const finger = e => e.pointerType === "touch" || e.pointerType === "pen";
@@ -3265,7 +3267,7 @@ const Input = (() => {
   }, true);
   const up = e => {
     const p = down.get(e.pointerId); if (!p) return; down.delete(e.pointerId);
-    if (e.type !== "pointerup" || !p.multi) return;                        // палец был один — click придёт сам
+    if (e.type !== "pointerup") return;
     const t = performance.now(), x = e.clientX, y = e.clientY;
     if (Math.hypot(x - p.x, y - p.y) > 14) return;                         // палец уехал — это не нажатие (вела пальцем, листала)
     const el = D.elementFromPoint(x, y);
@@ -3275,7 +3277,7 @@ const Input = (() => {
       if (lastClick >= t || !el.isConnected) return;                       // click пришёл сам
       synth = { t: performance.now(), x, y };
       el.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, view: W, clientX: x, clientY: y }));
-    }, 60);
+    }, p.multi ? 60 : 170);                                                // палец был один — click обычно приходит сам за 2–20 мс
   };
   addEventListener("pointerup", up, true); addEventListener("pointercancel", up, true);
 })();
@@ -3686,7 +3688,7 @@ const Tower = (() => {
   const C = TOWER_C, FH = 10, NF = 5;
   const NAMES = ["Облачные ступеньки", "Летучие платформы", "Лавовый мост", "Мерцающие кристаллы", "Звёздная дорожка"];
   const flags = [], mids = [], sweeps = [], visList = [], ways = [], starAt = {};
-  const run = { on: false, flag: 0, mid: null, t: -1, deaths: 0, tried: false, away: false, boost: false, offer: 0 };
+  const run = { on: false, flag: 0, mid: null, t: -1, deaths: 0, tried: false, away: false, boost: false, offer: 0, help: 0, isk: false };
   let TB = null;
 
   /* ───── подвижные кусочки ───── */
@@ -3862,7 +3864,7 @@ const Tower = (() => {
 
     respawnPoint = () => run.on ? (run.mid ? run.mid.spawn : flags[run.flag].spawn) : null;
     Bus.on("die", () => { if (run.on) run.deaths++; });
-    Bus.on("respawn", () => { if (run.on && !run.mid) run.t = -1; run.tried = false; hud(); });
+    Bus.on("respawn", () => { if (run.on && !run.mid) run.t = -1; run.tried = false; hud(); if (run.on && run.flag < NF && run.deaths >= 6) { if (run.deaths === 6) { UI.toast("Трудно? Искорка может перенести ✨", 4200); Iskra.say("✨", 4); } run.help = 14; } });
     for (const f of flags) if (f.k <= Save.d.flag && Save.d.flag > 0) raise(f.f, true);
     /* лифт у подножия: к любому флажку, до которого уже добиралась */
     Spots.add({ x: C.x - 2.5, y: 1, z: C.z + 2.5, r: 2.2, when: () => Save.d.flag > 0 || Powers.has("lift"), text: () => "Лифт башни", act: () => Menu.open("tower") });
@@ -3875,9 +3877,18 @@ const Tower = (() => {
     }
     /* сорвалась мимо трассы или спрыгнула — кнопка сама предлагает вернуться к флажку (держится недолго, идёт следом) */
     Spots.add({ get x() { return PL.x + 1.4; }, get y() { return PL.y + .8; }, get z() { return PL.z; }, r: 9, when: () => run.on && run.offer > 0 && PL.dead <= 0, text: () => `Вернуться к флажку · этаж ${run.flag + 1}`, act: () => toFlag() });
+    /* 30.12 (Андрей: «она точно не пройдет»): шесть падений на одном участке — Искорка предлагает перенести к следующему флажку (рекорд за такой этаж не идёт): башню пройдёт каждый */
+    Spots.add({ get x() { return PL.x + 1.4; }, get y() { return PL.y + .8; }, get z() { return PL.z; }, r: 9, when: () => run.on && run.help > 0 && run.flag < NF && PL.grounded && PL.dead <= 0 && !PL.frozen, text: () => "✨ Искорка перенесёт", act: () => skip() });
     Menu.tab("tower", "Башня", menu, 2, () => Story.open("tower"));
   }
   function raise(f, instant) { f.on = true; if (instant) f.up = 1; f.cloth.material = matOf(f.c); }
+  /* Искорка переносит: сначала к малому флажку этажа (если он есть и ещё не взят), потом на следующую площадку */
+  function skip() {
+    if (!run.on || PL.frozen || run.flag >= NF) return; const k = run.flag + 1, m = mids.find(q => q.k === k), p = m && run.mid !== m ? m : flags[k];
+    UI.fade(true, true); setTimeout(() => UI.fade(false, true), 260); run.help = 0; run.deaths = 0; run.isk = true; Snd.play("lift"); Iskra.hop(); buzz(30);
+    if (p === m) { run.mid = m; if (!m.f.on) raise(m.f); }
+    placePlayer(p.spawn.x, p.spawn.y, p.spawn.z, p.spawn.yaw); camSnap(); FX.burst(p.spawn.x, p.spawn.y + 1, p.spawn.z, 30, { speed: 5, life: .9, colors: [0xffe28a, 0xffffff, 0x8af6ff] });
+  }
 
   /* ───── правила забега ───── */
   const onDeck = f => Math.abs(PL.x - C.x) < 4 + HW && Math.abs(PL.z - C.z) < 4 + HW && Math.abs(PL.y - f.y) < .08;
@@ -3888,12 +3899,12 @@ const Tower = (() => {
     const b = Save.d.best[run.flag + 1]; $("#hRunB").textContent = top ? "Лунная терраса" /* сквозное-T: на Луну она полетит позже */ : b ? "лучшее " + fmtTime(b) : NAMES[run.flag];
   }
   function reach(k) {
-    const f = flags[k], boost = run.boost; run.tried = run.away = run.boost = false; run.offer = 0;
+    const f = flags[k], isk = run.isk, boost = run.boost || isk; run.tried = run.away = run.boost = run.isk = false; run.offer = 0;
     if (!run.on) { run.on = true; run.flag = k; run.mid = null; run.t = -1; run.deaths = 0; if (!f.f.on) raise(f.f); if (k === 0 && !Save.d.seen.tower) { Save.d.seen.tower = 1; Save.put(); UI.hint("Упала — вернёшься к <b>🚩</b>", 6000); } UI.banner(k >= NF ? "Вершина" : "Этаж " + (k + 1), k >= NF ? "Лунная терраса" : NAMES[k]); hud(); return; }
     if (k === run.flag) { if (run.t >= 0) { run.t = -1; run.mid = null; hud(); } return; }
     if (k < run.flag) { run.flag = k; run.mid = null; run.t = -1; hud(); return; }
     const timed = k === run.flag + 1 && run.t >= 0, fair = timed && !boost, ms = Math.round(run.t * 1000), fl = run.flag + 1;
-    run.flag = k; run.mid = null; run.t = -1; run.deaths = 0;
+    run.flag = k; run.mid = null; run.t = -1; run.deaths = 0; run.help = 0;
     if (!f.f.on) raise(f.f);
     Snd.play("flag"); FX.burst(f.f.g.position.x, f.y + 2.4, f.f.g.position.z, 40, { speed: 6, colors: [0xffe28a, 0xffffff, f.f.c] }); mood("joy", 1.6); buzz(30);
     if (k > Save.d.flag) Save.d.flag = k;
@@ -3901,10 +3912,10 @@ const Tower = (() => {
       const old = Save.d.best[fl];
       if (!old || ms < old) { Save.d.best[fl] = ms; UI.toast(`Этаж ${fl} пройден за <b>${fmtTime(ms)}</b>${old ? " — новый рекорд!" : ""}`, 4200); if (old) Snd.play("record"); }
       else UI.toast(`Этаж ${fl}: <b>${fmtTime(ms)}</b> · лучшее ${fmtTime(old)}`, 3600);
-    } else if (timed) UI.toast(`Этаж ${fl} пройден! С усилениями — без рекорда`, 3600);
+    } else if (timed) UI.toast(isk ? `Этаж ${fl} пройден — Искорка помогла ✨` : `Этаж ${fl} пройден! С усилениями — без рекорда`, 3600);
     Save.put(); UI.banner(k >= NF ? "Вершина!" : "Этаж " + (k + 1), k >= NF ? "Лунная терраса" : NAMES[k], 2800); hud(); for (let i = fl; i <= k; i++) Bus.emit("flag", i);      // сквозное-T: пролетела площадку двойным прыжком и поднялась выше — её этаж тоже пройден, иначе шаг сюжета так и ждал бы его
   }
-  function leave() { run.on = false; run.mid = null; run.t = -1; run.tried = run.away = run.boost = false; run.offer = 0; hud(); }
+  function leave() { run.on = false; run.mid = null; run.t = -1; run.tried = run.away = run.boost = run.isk = false; run.offer = 0; run.help = 0; hud(); }
   function step(dt) {
     if (run.on && PL.z > -33 && PL.grounded && PL.y < 3) leave();
     if (!run.on && PL.grounded && !PL.gd && Math.abs(PL.y) < .08 && Math.hypot(PL.x - C.x, PL.z - C.z) < 13) reach(0);      // сквозное-T: забег начинается с любого места земли у башни: на первые ступеньки можно запрыгнуть и мимо площадки — раньше такой этаж не засчитывался
@@ -3921,7 +3932,7 @@ const Tower = (() => {
       if (run.t >= 0 && (Mod.any || PL.mounted)) run.boost = true;                              // с усилениями или верхом — прогулка, а не рекорд
       const base = run.mid ? run.mid.y : f.y;
       if (!run.tried && run.t >= 0 && PL.grounded && PL.y >= base - .6 && !onDeck(f)) run.tried = true;      // встала на трассу — попытка началась
-      if (run.offer > 0) run.offer -= dt;
+      if (run.offer > 0) run.offer -= dt; if (run.help > 0) run.help -= dt;
       if (run.flag < NF && PL.y < base - 3.5 && !PL.frozen) {
         /* сорвалась с трассы — как в любой полосе препятствий, назад к флажку. Спрыгнула с площадки сама или летит (крылья, летун,
            джетпак, шарик) — падает и летит свободно: спуститься можно всегда */
@@ -3976,7 +3987,7 @@ const Tower = (() => {
     box.append(el("div", "note", "Рекорды — без усилений и летунов."));
   }
   $("#hFlag").onclick = () => { Snd.play("click"); toFlag(); };
-  return { build, step, vis, run, flags, mids, ways, starAt, goFlag, leave, NAMES, hud, C, mover, trampoline };
+  return { build, step, vis, run, flags, mids, ways, starAt, goFlag, leave, NAMES, hud, C, mover, trampoline, blinker, crumbler, sweeper, flagMesh, flagVis, raise, skip };      // 30.12: кусочки берут и тропы света (72_puz_7tropy.js)
 })();
 
 /* островки вокруг: подъёмник с нижнего островка обратно на остров */
@@ -4392,6 +4403,7 @@ body:has(#bRide:not([hidden])) #blk{bottom:calc(var(--sab) + 308px)}
 #prompt .bk svg{font-size:26px;stroke-width:3}
 @media (orientation:landscape) and (max-height:520px){#blk,body:has(#bRide:not([hidden])) #blk{bottom:auto;top:calc(var(--sat) + 76px);right:calc(var(--sar) + 12px)}#blk button{width:48px;height:48px;font-size:25px}#blk .pp{right:8px;bottom:auto;top:calc(100% + 8px)}
 .blkon #prompt{left:auto;right:calc(var(--sar) + 14px);bottom:calc(var(--sab) + 117px);padding:0 16px;animation:none;transform:none}.blkon #prompt:active{transform:translateY(4px)}}
+@media (orientation:portrait) and (max-width:599px){.blkon #prompt{left:auto;right:calc(var(--sar) + 14px);bottom:calc(var(--sab) + 152px);animation:none;transform:none}.blkon #prompt:active{transform:translateY(4px)}}
 @media (orientation:portrait) and (max-height:699px){#blk,body:has(#bRide:not([hidden])) #blk{bottom:auto;top:calc(var(--sat) + 66px);right:calc(var(--sar) + 12px)}}
 @media (orientation:landscape) and (min-height:521px){.blkon #prompt{left:auto;right:calc(var(--sar) + 14px);bottom:calc(var(--sab) + 152px);animation:none;transform:none}.blkon #prompt:active{transform:translateY(4px)}}
 @media (min-width:900px) and (min-height:560px) and (hover:hover) and (pointer:fine){#blk,body:has(#bRide:not([hidden])) #blk{bottom:34px;right:34px}}
@@ -4450,7 +4462,7 @@ const Blok = (() => {
       const q = { c, on, k: 0, to: 0, dl: 0, r: .62, a: 0, t: 1, from: 0, aim: 0, b: body(Y, 1.5), f: 0 }; set0(Y, q, c); Y.stands.push(q);
       /* кнопка «Повернуть» — у ближнего зеркала; стоит между двумя — у того, на которое смотрит (место кнопки чуть подвинуто к ней) */
       const wx = Y.wx(q.u, q.v), wz = Y.wz(q.u, q.v), near = () => { const dx = wx - PL.x, dz = wz - PL.z, l = Math.hypot(dx, dz) || 1; return .5 * Math.max(0, (dx * Math.sin(PL.yaw) + dz * Math.cos(PL.yaw)) / l) / l; };
-      Spots.add({ q, get x() { return wx + (PL.x - wx) * Math.min(.5, near()); }, y: Y.y + .8, get z() { return wz + (PL.z - wz) * Math.min(.5, near()); }, r: 2.15, when: () => cur === Y && Y.st === 1 && Y.ph === "play" && q.k > .9 && q.t >= 1 && !Y.sl, text: () => `<span class="bk">${V.IC.spin}Повернуть</span>`, act: () => turn(Y, q.on[Y.l]) });
+      Spots.add({ q, get x() { return wx + (PL.x - wx) * Math.min(.5, near()); }, y: Y.y + .8, get z() { return wz + (PL.z - wz) * Math.min(.5, near()); }, r: 2.15, when: () => cur === Y && Y.st === 1 && Y.ph === "play" && q.k > .9 && !Y.sl, text: () => `<span class="bk">${V.IC.spin}Повернуть</span>`, act: () => turn(Y, q.on[Y.l]) });
     }
     const ns = Math.max(...all.map(B => B.ns)), nc = Math.max(...all.map(B => B.mo.length)); for (let i = 0; i < ns + nc; i++) { const q = { kind: i < ns ? "s" : "c", k: 0, to: 0, dl: 0, r: SZ, b: body(Y, BH), lit: 0, sh: 0, next: null, o: 0 }; place(Y, q, 0, 0); (i < ns ? Y.pool.s : Y.pool.c).push(q); }
     Y.iW = inst(V.get(o.wall), Y.mL, Y.walls.length); Y.iP = inst(V.get("plate"), Y.mG, Y.plates.length, 0x8af6ff); Y.iF = inst(V.get("foot"), Y.mL, Y.stands.length); Y.iM = inst(V.get("mirror"), Y.mG, Y.stands.length, 0xffffff);
@@ -4511,7 +4523,7 @@ const Blok = (() => {
     if (Y.B.plate.length) { const on = Y.B.plate.includes(c), n = Y.B.plate.filter(p => R0.at(Y.S, p) >= 0).length; if (on && !s.back) { V.S.plate(n - 1); buzz(20); FX.burst(Y.wx(s.u1, s.v1), Y.y + BH, Y.wz(s.u1, s.v1), 22, { speed: 3.6, up: 2.4, life: .8, size: .5, grav: 5, colors: [0xffe28a, 0xffffff, 0xffc23a] }); if (n === Y.B.plate.length && Y.ph === "play") win(Y); } else if (Y.blk[s.i].lit > .5) V.S.off(); }
   }
   function turn(Y, j) {
-    if (j == null || Y.sl || Y.st !== 1 || Y.ph !== "play") return false; const q = Y.stands.find(s => s.on[Y.l] === j); if (!q || q.t < 1 || q.k < .9) return false;
+    if (j == null || Y.sl || Y.st !== 1 || Y.ph !== "play") return false; const q = Y.stands.find(s => s.on[Y.l] === j); if (!q || q.k < .9) return false;
     Y.hist.push({ k: "r", j, b: Y.S.b.slice(), m: Y.S.m.slice() }); Y.S = R0.turn(Y.S, j); used(Y, "r", j); spinTo(q, Y.S.m[j]); V.S.turn(); buzz(12); ray(Y, -1, j); keep(Y); return true;
   }
   /* повернуть картинку зеркала, пока не встанет как o (0…3) — ближним путём; можно и посреди другого поворота: aim всегда целый */
@@ -4646,7 +4658,7 @@ const Blok = (() => {
     if (can) {
       iu /= mag; iv /= mag; const pu = Y.u(PL.x, PL.z), pv = Y.v(PL.x, PL.z), M = SZ + HW, moving = Y.sl, tol = moving ? .7 : .09;
       Y.blk.forEach((q, i) => { if (q.k < .9 || q.to < 1) return; const du = q.u - pu, dv = q.v - pv, au = Math.abs(du), av = Math.abs(dv); if (au < M + tol && av < M - .16 && au > SZ && iu * Math.sign(du) > .8) hit = { i, q, d: du > 0 ? 1 : 3, lat: dv, ax: 1 }; else if (av < M + tol && au < M - .16 && av > SZ && iv * Math.sign(dv) > .8) hit = { i, q, d: dv > 0 ? 2 : 0, lat: du, ax: 0 }; });
-      if (hit && Math.abs(hit.lat) > .04) nudge(hit.ax ? Y.D : Y.R, clamp(hit.lat * 7 * dt, -2.4 * dt, 2.4 * dt));      // мягко выравнивает по середине блока: толкать легко и пальцем
+      if (hit && Math.abs(hit.lat) > .04 && (moving || (Y.st === 1 && R0.ahead(Y.B, Y.S, hit.i, hit.d) >= 0))) nudge(hit.ax ? Y.D : Y.R, clamp(hit.lat * 7 * dt, -2.4 * dt, 2.4 * dt));      // мягко выравнивает по середине блока: толкать легко и пальцем
       if (moving) { if (moving.back || !hit || hit.i !== moving.i || hit.d !== moving.d) { Y.hk = ""; hit = null; } return hit; }
     } else if (Y.sl) { Y.hk = ""; return null; }
     if (!hit) { Y.hold = 0; Y.hk = ""; return null; }
@@ -4659,10 +4671,11 @@ const Blok = (() => {
     poll -= dt; const look = poll <= 0; if (look) poll = .4;
     for (const Y of yards) {
       if (!Y.ready) continue; const d = Math.hypot(PL.x - Y.wx(Y.w, Y.h), PL.z - Y.wz(Y.w, Y.h)); Y.near = d < 30 && Math.abs(PL.y - Y.y) < 24; if (look || !Y.B) sync(Y); if (!Y.near) { if (cur === Y) leave(Y); if (Y.ph === "win" || Y.ph === "swap") onward(Y, true); continue; }
-      const inn = PL.dead <= 0 && inside(Y, cur === Y ? 1.35 : -.1); if (inn && cur !== Y) { if (cur) leave(cur); cur = Y; enter(Y); } else if (!inn && cur === Y) leave(Y);
+      const inn = PL.dead <= 0 && inside(Y, cur === Y ? 1.35 : Y.B.gi >= 0 && R0.at(Y.S, Y.B.gi) >= 0 ? 1.2 : -.1); if (inn && cur !== Y) { if (cur) leave(cur); cur = Y; enter(Y); } else if (!inn && cur === Y) leave(Y);
       for (const q of Y.stands) if (q.t < 1) { q.t = Math.min(1, q.t + dt / .3); q.a = lerp(q.from, q.aim, smooth(q.t)); Y.dirty = true; if (q.t >= 1) { q.a = ((q.aim % 4) + 4) % 4; q.aim = q.from = q.a; ray(Y); plan(Y); } }
       funnel(Y, dt); if (Y.path && Y.len < Y.full) { Y.len = Math.min(Y.full, Y.len + dt * 34); Y.dirty = true; const n = bends(Y); if (n > Y.bn && cur === Y && Y.st === 1) V.S.ray(n - 1); Y.bn = n; if (Y.len >= Y.full && Y.hit && Y.ph === "play") Snd.play("star"); }
       const full = Y.hit && Y.len >= Y.full && !Y.sl; Y.ch = Y.st === 2 ? 1 : clamp(Y.ch + (full ? 1.5 : -3) * dt, 0, 1); if (full && Y.ph === "play" && Y.ch >= 1 && Y.st === 1) win(Y);
+    if (Y.st === 1 && Y.ph === "play" && Y.B.plate.length && !Y.sl && R0.won(Y.B, Y.S)) win(Y);      // 30.12 (сквозное-S): страница закрылась на празднике последнего уровня — блоки на плитах, а шаг не засчитан: засчитать при входе
       if (Y.ph === "win" || Y.ph === "swap") { Y.pt -= dt; if (Y.pt <= 0) onward(Y, false); }
       if (cur !== Y) continue;
       const push = pushStep(Y, dt); pose = clamp(pose + (push && Y.hold + (Y.sl ? 1 : 0) > .06 ? 7 : -7) * dt, 0, 1); if (push) step_ += dt * (Y.sl ? 8.5 : 2.4);
@@ -4827,7 +4840,12 @@ const BlokMesta = (() => {
   const onZer = () => PL.y > 9 && PL.y < 15.5 && PL.z > -58 && PL.z < -43 && (PL.x < -16 ? PL.x > -29 : PL.x < -4.4 && PL.z > -46.2);
   function way() {
     const S = typeof Story.step === "function" ? Story.step : () => null, a = S("g3_most"), b = S("g5_et2");
-    if (a && !a.at) a.at = () => ({ x: Y1.o.go[0], y: 0, z: Y1.o.go[2], via: () => (PL.z < 25.4 && Math.abs(PL.y) < 5 && !(PL.x > 15.6 && PL.z > 22) ? { x: 17.6, y: 0, z: 25.6 } : null) });
+    /* 30.12: ко двору — в обход южных порталов аллеи и нижних плит розовой тропы: сперва к юго-восточному углу бульвара, потом на дорожку к мосту */
+    const c1 = { x: 18.8, y: 0, z: 18.3 }, c2 = { x: 18.8, y: 0, z: 24.4 };      // c1 — у начала розовой тропы, c2 — за её стартовой площадкой: мимо первой плиты тропы (x 15…17, z 19…22)
+    if (a && !a.at) a.at = () => ({ x: Y1.o.go[0], y: 0, z: Y1.o.go[2], via: () => (Math.abs(PL.y) > 5 || PL.z >= 25.4 || (PL.x > 15.6 && PL.z > 23.6) ? null : PL.x > 18.3 && PL.x < 21.2 && PL.z > 17.5 ? c2 : c1) });
+    /* 30.12: к зеркалам с конца трассы и с площадки флажка — через проём у юго-западного угла площадки (прямо — вдоль перил и в пропасть); снизу стрелка по-прежнему ведёт к лифту */
+    const zr = S("g5_zerkala");
+    if (zr && !zr.at) zr.at = () => { const p = { x: Y2.o.go[0], y: Y2.y, z: Y2.o.go[2] }; if (PL.y > 8.4 && PL.y < 14 && PL.x > -14 && !(PL.z > -45.95 && PL.x < -3.4)) p.via = () => (PL.x > -4.3 && PL.z > -45.8 ? null : PL.x < -4.6 && PL.z < -46 ? { x: -3.2, y: 10, z: -47.5 } : { x: -3.2, y: 10, z: -45 }); return p; };
     /* на площадке девочка подолгу стоит и думает: Искорка в это время не повторяет значок шага — облачко заслоняло бы блоки */
     try { const f = Iskra.step; if (f) Iskra.step = dt => { if (!(Blok.cur && Blok.cur.st === 1)) f(dt); }; } catch (e) {}
     if (b && b.at) { const f = b.at; b.at = () => { const p = f(); if (p && onZer()) p.via = () => ({ x: -2.4, y: 10, z: -45, up: 2 }); return p; }; }
@@ -5034,7 +5052,7 @@ const PuzArt = (() => {
    Застрять нельзя: 3 неудачи или 90 с — Искорка показывает картинкой мысль, ещё 3 (или ещё 90 с) — раунд становится проще, ещё 3 —
    показывает сам ответ. Пока окно закрыто, загадка не рисуется и не считается вовсе; пока открыто — мир стоит на паузе (UI.open). */
 const Puz = (() => {
-  const A = PuzArt, defs = {}, ids = [], F_MAX = [3, 6, 9], T_MAX = [90, 180, 270];
+  const A = PuzArt, defs = {}, ids = [], F_MAX = [3, 6, 9], T_MAX = [70, 140, 220];      // 30.12: было 90, 180, 270 с — подсказка приходит раньше
   D.head.append(el("style", "", `
 #puz{align-items:center;justify-content:center;padding:calc(var(--sat) + 9px) calc(var(--sar) + 9px) calc(var(--sab) + 13px) calc(var(--sal) + 9px);background:radial-gradient(90% 70% at 50% 42%,rgba(74,53,201,.6),rgba(10,6,40,.88))}
 #puz .pzl{display:flex;flex-direction:column;width:100%;height:100%;max-width:640px;max-height:1060px;border-radius:28px;background:linear-gradient(180deg,var(--pan1),var(--pan2));box-shadow:inset 0 0 0 4px #fff,0 0 0 4px var(--out),0 6px 0 4px var(--out),0 22px 44px rgba(0,0,0,.5);animation:popIn .4s var(--ease)}
@@ -5128,8 +5146,8 @@ const Puz = (() => {
 
   /* ───── помощь: пора ли, и какая ───── */
   function help() {
-    const R = rec(E.id), e = R.e || 0; if (e >= 3) return;
-    if (R.f >= F_MAX[e] || E.rt >= T_MAX[e]) { R.e = e + 1; R.f = Math.max(R.f, F_MAX[e]); R.s = Math.round(E.rt = Math.max(E.rt, e ? T_MAX[e] : 0)); if (e === 1) E.rt = T_MAX[1]; Save.put(); E.want = R.e; }
+    const R = rec(E.id), e = R.e || 0; if (e >= 3) return; const F = E.d.fm || F_MAX, Tm = E.d.tm || T_MAX;      // 30.12: у первых загадок (аллея) пороги помощи свои — подсказка приходит раньше
+    if (R.f >= F[e] || E.rt >= Tm[e]) { R.e = e + 1; R.f = Math.max(R.f, F[e]); R.s = Math.round(E.rt = Math.max(E.rt, e ? Tm[e] : 0)); if (e === 1) E.rt = Tm[1]; Save.put(); E.want = R.e; }
   }
   function sayNow() {
     if (!E.want || E.lock || E.ptr || E.cloud || tws.length || (E.S.still ? !E.S.still() : E.S.busy && E.S.busy())) return; const n = E.want; E.want = 0;
@@ -5138,7 +5156,7 @@ const Puz = (() => {
   /* раунд становится проще: то же самое, но часть уже сделана или лишнее убрано */
   const stash = () => { if (E.S && !E.won && E.S.keep) rec(E.id).k = E.S.keep(); };      // недоделанный раунд: что уже разложено
   function easier(n) { stash(); E.lock = true; Snd.play("open"); face("joy", 2); fly(E.w / 2, E.h * .42, 1.1); after(.55, () => { fx(E.w / 2, E.h * .45, 46, { v: 260, w: E.w * .5, hh: 90, gl: true, g: 60, s: 9 }); start(E.r); E.touched = true; if (n > 2) E.want = n; }); }
-  function iskTap() { const R = rec(E.id); if (R.e >= 1) { E.want = R.e >= 3 ? 3 : 1; } else { isk.fl = .8; face("oops", .8); Snd.play("click"); } }
+  function iskTap() { const R = rec(E.id); if (!R.e) { R.e = 1; Save.put(); } E.want = R.e >= 3 ? 3 : 1; }      // 30.12: первую подсказку Искорка даёт по касанию сразу, не дожидаясь ошибок
   /* неудача: тихая (soft) — только счёт; обычная — мягкая тряска */
   function miss(soft) { const R = rec(E.id); R.f = (R.f || 0) + 1; R.s = Math.round(E.rt); Save.put(); if (!soft) { E.shake = 1; Snd.play("bonk"); buzz(20); } face("oops", 1.1); }
 
@@ -5233,7 +5251,8 @@ const Puz = (() => {
   /* ───── открыть и закрыть ───── */
   function open(id, force) {
     const d = defs[id]; if (!d || E.on || UI.top()) return false; if (!force && (Story.is(d.step) || !Story.can(d.step))) return false;
-    const R = rec(id); if (R.ok || R.r >= d.rounds.length) SV()[id] = { r: 0, f: 0, s: 0, e: 0 };
+    let R = rec(id); if (d.ver && R.ver !== d.ver) { delete R.k; R.ver = d.ver; R.f = R.s = R.e = 0; if (!R.ok && R.r >= d.rounds.length) R.r = d.rounds.length - 1; }      // 30.12: задач в загадке стало меньше — недорешённая по-старому открывается на последней задаче, разложенное по-старому не подставляется
+    if (R.ok || R.r >= d.rounds.length) SV()[id] = { r: 0, f: 0, s: 0, e: 0 };
     Object.assign(E, { on: true, id, d, t: 0, cur: 0, shake: 0, pend: "", cloud: null }); parts.length = 0; isk.md = ""; hT.textContent = d.t; cv.setAttribute("aria-label", d.t); UI.open("puz"); Snd.play("open");
     start(rec(id).r); last = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop); return true;
   }
@@ -5267,15 +5286,15 @@ const Puz = (() => {
    0 в списке — коробка «?». Весы честные: наклон считается по весу, неверная догадка видна сама. */
 Puz.def({
   id: "vesy", step: "g2_vesy", t: "Весы",
-  ask: ["Положи камни на пустую чашу так, чтобы весы стали ровно.", "Все коробки «?» весят одинаково. Узнай, сколько весит одна коробка, чтобы весы стали ровно.", "Коробки «?» есть на обеих чашах, и все весят одинаково. Сколько весит одна коробка?", "Взвесь камень 20 гирями 1, 3, 9 и 27. Гири можно класть на обе чаши."],
+  /* 30.12 (Андрей: «по повышающей сложности… она точно не пройдет»): первая загадка сюжета — две простые задачи; подсказка приходит раньше */
+  fm: [2, 4, 6], tm: [40, 80, 130], ver: 2,
+  ask: ["Положи камни на пустую чашу так, чтобы весы стали ровно.", "Все коробки «?» весят одинаково. Узнай, сколько весит одна коробка, чтобы весы стали ровно."],
   rounds: [
     { L: [17, 8], R: [], tray: [3, 6, 7, 9, 12, 14] },
-    { q: 7, L: [0, 0, 6], R: [20], tray: [4, 5, 6, 7, 8, 9, 10, 13] },
-    { q: 9, L: [0, 0, 0, 5], R: [0, 23], tray: [6, 7, 8, 9, 10, 11, 14, 18] },
-    { L: [20], R: [], tray: [1, 3, 9, 27], both: 1 }
+    { q: 7, L: [0, 0, 6], R: [20], tray: [4, 5, 6, 7, 8, 9, 10, 13] }
   ],
   /* проще: в первом и четвёртом один камень уже лежит на месте, в уравнениях одинаковое с двух чаш уже снято */
-  ease: (rd, r) => [{ L: [17, 8], R: [12], tray: [3, 6, 7, 9] }, { q: 7, L: [0, 0], R: [14], tray: [5, 6, 7, 8] }, { q: 9, L: [0, 0], R: [18], tray: [7, 8, 9, 10] }, { L: [20], R: [27], tray: [1, 3, 9], both: 1 }][r],
+  ease: (rd, r) => [{ L: [17, 8], R: [12], tray: [3, 6, 7, 9] }, { q: 7, L: [0, 0], R: [14], tray: [5, 6, 7, 8] }][r],
   make(rd0, easy, r, kp) {
     const A = Puz.A, E = Puz.E, EZ = Puz.EZ, rd = easy ? this.ease(rd0, r) : rd0, eq = rd.q != null, full = rd0;
     const COL = v => [0xff7a9c, 0xffa24a, 0xffd23f, 0x7fdc6a, 0x35cfa8, 0x45c8f0, 0x5a9bff, 0x8f7bff, 0xd078ff, 0xff77cf][(v * 7 + (v >> 3)) % 10];
@@ -5395,14 +5414,14 @@ Puz.def({
    что получилось: не хватило — фонарь темнеет, лишние кружат рядом. */
 Puz.def({
   id: "delezh", step: "g2_delezh", t: "Светлячки",
-  ask: ["Раздай 45 светлячков в 6 фонарей поровну. Сколько будет в каждом фонаре и сколько лишних улетит в банку?", "Первый фонарь берёт половину всех светлячков, второй — треть оставшихся, третий — четверть оставшихся. Сколько в каждом и сколько долетит до банки?", "Всего 31 светлячок. В синем фонаре — как в двух жёлтых, в красном — как в жёлтом и ещё 3. Сколько в каждом фонаре?", "Если раскладывать по 4 фонарям, 3 светлячка лишние. Если по 5 — лишних 2. Сколько всего светлячков?"],
+  /* 30.12 (Андрей: «застрял на задании про светлячков», «по повышающей сложности»): две задачи вместо четырёх, подсказка раньше */
+  fm: [2, 4, 6], tm: [40, 80, 130], ver: 2,
+  ask: ["Раздай 45 светлячков в 6 фонарей поровну. Сколько будет в каждом фонаре и сколько лишних улетит в банку?", "Первый фонарь берёт половину всех светлячков, второй — треть оставшихся, третий — четверть оставшихся. Сколько в каждом и сколько долетит до банки?"],
   rounds: [
     { k: "eq", N: 45, m: 6, ans: [7, 3], tiles: [2, 3, 4, 5, 7, 8] },
-    { k: "flow", N: 36, fr: [2, 3, 4], ans: [18, 6, 3, 9], tiles: [3, 4, 6, 8, 9, 12, 18, 24] },
-    { k: "sys", N: 31, add: 3, mul: 2, ans: [7, 14, 10], tiles: [5, 6, 7, 9, 10, 12, 14, 16] },
-    { k: "crt", a: [4, 3], b: [5, 2], ans: [27], tiles: [19, 22, 23, 27, 31, 32] }
+    { k: "flow", N: 36, fr: [2, 3, 4], ans: [18, 6, 3, 9], tiles: [3, 4, 6, 8, 9, 12, 18, 24] }
   ],
-  ease: (rd, r) => Object.assign({}, rd, [{ tiles: [3, 5, 7, 8] }, { tiles: [3, 6, 9, 12, 18], fix: [18] }, { tiles: [6, 7, 10, 12, 14] }, { tiles: [19, 23, 27, 31] }][r]),
+  ease: (rd, r) => Object.assign({}, rd, [{ tiles: [3, 5, 7, 8] }, { tiles: [3, 6, 9, 12, 18], fix: [18] }][r]),
   make(rd0, easy, r, kp) {
     const A = Puz.A, E = Puz.E, rd = easy ? this.ease(rd0, r) : rd0, k = rd.k, YEL = 0xffd23f, BLU = 0x4aa8ff, RED = 0xff5b78, GLD = 0xffc94a, LC = [0xff8fc7, 0x8af0c8, 0x9db4ff];
     const tl = rd.tiles.map((v, i) => ({ id: i, v, sl: -1, x: 0, y: 0, tx: 0, ty: 0, s: 54 })), sl = rd.ans.map((v, i) => ({ i, x: 0, y: 0, w: 60, h: 56, lock: !!(rd.fix && rd.fix[i]) }));
@@ -5559,12 +5578,12 @@ Puz.def({
    чёрточки гаснут). Фигура записана числом: форма·100 + сколько·10 + цвет. Руна — восемь чёрточек, по биту на каждую. */
 Puz.def({
   id: "uzor", step: "g2_uzor", t: "Стена рун",
-  ask: ["Продолжи ряд: каждое число в 3 раза больше предыдущего. Поставь две плиты, которых не хватает.", "В квадрате фигуры меняются формой, цветом и количеством. Найди две плиты, которых не хватает.", "Ряд идёт так: прибавь 2, потом умножь на 2, и снова. Поставь две плиты, которых не хватает.", "Третья руна — первые две вместе, а общие чёрточки гаснут. Найди две руны, которых не хватает."],
+  /* 30.12 (Андрей: «по повышающей сложности»): два числовых ряда; квадрат фигур и руны-чёрточки сняты; подсказка раньше */
+  fm: [2, 4, 6], tm: [40, 80, 130], ver: 2,
+  ask: ["Продолжи ряд: каждое число в 3 раза больше предыдущего. Поставь две плиты, которых не хватает.", "Ряд идёт так: прибавь 2, потом умножь на 2, и снова. Поставь две плиты, которых не хватает."],
   rounds: [
     { k: "row", v: [2, 6, 18, 54, 162, 486], gap: [3, 5], opts: [36, 486, 72, 324, 54, 648], op: ["×3"] },
-    { k: "fig", v: [10, 122, 231, 111, 220, 32, 212, 21, 130], gap: [3, 8], opts: [131, 110, 130, 211, 230, 111] },
-    { k: "row", v: [3, 5, 10, 12, 24, 26, 52, 54], gap: [6, 7], opts: [28, 54, 48, 50, 52, 56], op: ["+2", "×2"] },
-    { k: "rune", v: [161, 42, 139, 38, 176, 150, 135, 154, 29], gap: [5, 8], opts: [159, 29, 130, 182, 13, 150] }
+    { k: "row", v: [3, 5, 10, 12, 24, 26, 52, 54], gap: [6, 7], opts: [28, 54, 48, 50, 52, 56], op: ["+2", "×2"] }
   ],
   /* проще: первая из двух плит уже на месте, лишних вариантов меньше */
   ease: (rd, r, kp) => { const g = rd.gap[kp && kp.some(q => q[0] === rd.gap[1] && q[2]) ? 0 : 1], a = rd.v[g], rest = rd.opts.filter(o => !rd.gap.some(q => rd.v[q] === o)).slice(0, 2); return Object.assign({}, rd, { gap: [g], opts: [rest[0], a, rest[1]] }); },
@@ -5969,6 +5988,180 @@ Puz.def({
   }
 });
 
+/* ══════ 72_puz_7tropy.js ══════ */
+/* Тропы света (30.12.2026). Андрей: «просто дойти до соседнего блока — слишком просто, надо как в роблоксе добраться»,
+   «по повышающей сложности». Три загадки аллеи стоят теперь на парящих островках над аллеей (восток, юг, запад), и к каждому
+   ведёт своя дорожка из парящих плит — каждая выше и труднее прежней:
+     1 «Облачная тропа» → весы: пять ступенек, простые прыжки;
+     2 «Розовая тропа» → светлячки: длинные прыжки, подъёмник и челнок, посередине флажок;
+     3 «Звёздная тропа» → стена рун: батут, качели, мигающая плита, подъёмник, два флажка.
+   Дальше по сюжету труднее: три испытания за ключи и пять этажей башни.
+   Упала с дорожки — возвращаешься к флажку (жизней нет). Три падения на одном участке — Искорка предлагает перенести к
+   следующему флажку: допрыгает каждый. Кто уже добирался до островка, может подняться на него с земли кнопкой у начала дорожки.
+   Дорожки идут над бульваром аллеи, на кубик отступив от порталов: перед каждой рамкой остаётся проход, под высокими плитами можно
+   ходить. Дорожки описаны «черепашкой», как этажи башни (подвижные кусочки — её же); путь записывается для проверочного бота и для
+   Искорки. Островки и плиты — кубики мира. Проверка: mir_test.py eval "__mir.tropaRun('vesy')" (также delezh, uzor). */
+const Tropa = (() => {
+  /* где теперь стоят загадки: середина места, куда оно смотрит, где встать девочке (читает 72_puz_8mesta.js) */
+  const mesta = {
+    vesy: { x: 21.5, y: 5, z: 1.6, ry: Math.PI, go: [21.5, 5, -.9] },
+    delezh: { x: -14, y: 7, z: 21.5, ry: Math.PI / 2, go: [-11.6, 7, 21.5] },
+    uzor: { x: -22.5, y: 10, z: -15.5, ry: 0, go: [-22.5, 10, -13.1] }
+  };
+  const LIST = [], BY = {}, bad = [], LEAF = new Set();
+  const run = { tr: null, cp: 0, cpw: -1, last: -1, y: 0, tried: false, falls: 0 };
+  const put = (i, j, k, t) => { if (DEV && (vget(i, j, k) || vget(i, j + 1, k) || vget(i, j + 2, k))) bad.push([i, j, k]); vset(i, j, k, t); };
+  const mk = (id, step, n, name, c) => { const tr = { id, step, n, name, c, wp: [], box: [], dyn: new Map(), cps: [], isl: null, start: null, shown: -99 }; LIST.push(tr); BY[id] = tr; return tr; };
+
+  /* ───── «черепашка»: дорожка кусочек за кусочком от стартовой площадки на земле ───── */
+  function course(tr, x, z, hx, hz, T1, T2, L, H) {
+    let y = 0, pend = null; const wp = tr.wp, yaw = Math.atan2(hx, hz);
+    const pt = (a, b) => [x + hx * a + hz * b, z + hz * a - hx * b];                       // a — вперёд, b — влево
+    const cell = (a, b) => { const p = pt(a + .5, b + .5); return [Math.floor(p[0]), Math.floor(p[1])]; };
+    const rect = (a0, a1, b0, b1) => { const p = pt(a0, b0), q = pt(a1, b1); return [Math.min(p[0], q[0]), Math.min(p[1], q[1]), Math.abs(p[0] - q[0]), Math.abs(p[1] - q[1])]; };
+    const W = (a, b, o) => { const p = pt(a, b), w = Object.assign({ x: p[0], y, z: p[1] }, o || {}); if (pend) { w.wait = w.wait ? (f => g => () => f() && g())(pend)(w.wait) : pend; pend = null; } wp.push(w); return w; };
+    const box = (a0, a1, b0, b1, wi) => { const r = rect(a0, a1, b0, b1); tr.box.push({ x0: r[0], z0: r[1], x1: r[0] + r[2], z1: r[1] + r[3], y, wi }); };
+    const dyn = (m, w) => { tr.dyn.set(m, wp.indexOf(w)); return m; };
+    /* коридор дорожки (L кубиков вперёд, H вверх): ветки деревьев с пути убираются; подвижный кусочек проверяет, что его место свободно */
+    for (let a = -3; a < L + 1; a++) for (let b = -2; b < 2; b++) { const c = cell(a, b); for (let j = 0; j <= H; j++) if (LEAF.has(vget(c[0], j, c[1]))) vset(c[0], j, c[1], 0); }
+    const room = (r, j0, j1) => { if (DEV) for (let i = Math.floor(r[0]); i < Math.floor(r[0] + r[2] + .001); i++) for (let k = Math.floor(r[1]); k < Math.floor(r[1] + r[3] + .001); k++) for (let j = j0; j <= j1; j++) if (vget(i, j, k)) bad.push([i, j, k]); return r; };
+    /* старт: плитка на земле, большой флажок, место возврата */
+    for (let a = -3; a < 0; a++) for (let b = -2; b < 2; b++) { const c = cell(a, b); if (vget(c[0], -1, c[1]) && !vget(c[0], 0, c[1])) vset(c[0], -1, c[1], a === -3 || b === -2 || b === 1 ? B.TILE_C : (a + b) & 1 ? B.TILE_B : B.TILE_A); }
+    box(-3, 0, -2, 2, -1);
+    { const p = pt(-1.5, 0), q = pt(-2.45, 1.45); tr.cps.push({ wi: -1, spawn: { x: p[0], y: 0, z: p[1], yaw }, f: Tower.flagMesh(q[0], 0, q[1], false, tr.c) }); tr.start = tr.cps[0].spawn; WORLD.lamps.push({ x: p[0], y: .5, z: p[1], c: tr.c, s: 3.4, k: .4 }); }
+    const t = {
+      G(n) { x += hx * n; z += hz * n; return t; },
+      U(n) { y += n; return t; },
+      P(len, wid = 4) {
+        for (let a = 0; a < len; a++) for (let b = -wid / 2; b < wid / 2; b++) { const c = cell(a, b), e = a === 0 || a === len - 1 || b === -wid / 2 || b === wid / 2 - 1; put(c[0], y - 1, c[1], len > 2 ? (e ? T2 : T1) : (a + b) & 1 ? T2 : T1); }
+        box(0, len, -wid / 2, wid / 2, wp.length); W(len < 2 ? .5 : len - .75, 0); return t.G(len);
+      },
+      lift(h, len = 3, wid = 4) {
+        const r = room(rect(0, len, -wid / 2, wid / 2), y - 1, y + h + 1), m = Tower.mover(r[0], y - 1, r[1], r[0], y - 1 + h, r[1], r[2], r[3], 3.4 + h * 1.1, 0, [T1, T2]);
+        dyn(m, W(len / 2, 0, { dyn: m, wait: () => m.s < .05 })); pend = () => m.s > .95; y += h; return t.G(len);
+      },
+      shuttle(dist, len = 3, wid = 4, T = 6) {
+        const r = rect(0, len, -wid / 2, wid / 2), q = rect(dist - len, dist, -wid / 2, wid / 2); room(rect(0, dist, -wid / 2, wid / 2), y - 1, y + 1); const m = Tower.mover(r[0], y - 1, r[1], q[0], y - 1, q[1], r[2], r[3], T, 0, [T1, T2]);
+        dyn(m, W(len / 2, 0, { dyn: m, wait: () => m.s < .05 })); pend = () => m.s > .95; return t.G(dist);
+      },
+      slider(len = 3, wid = 2, amp = 1, T = 5.4) {
+        const r = rect(0, len, -amp - wid / 2, -amp + wid / 2), q = rect(0, len, amp - wid / 2, amp + wid / 2); room(rect(0, len, -amp - wid / 2, amp + wid / 2), y - 1, y + 1); const m = Tower.mover(r[0], y - 1, r[1], q[0], y - 1, q[1], r[2], r[3], T, 0, [T1, T2]);
+        dyn(m, W(len / 2, 0, { dyn: m })); return t.G(len);
+      },
+      vanish(o = {}) {
+        const len = o.len || 2, r = room(rect(0, len, -1, 1), y - 1, y + 1), m = Tower.blinker(r[0], y - 1, r[1], r[2], r[3], o.on || 2.2, o.off || 1.4, o.ph || 0, T1);
+        dyn(m, W(len / 2, 0, { dyn: m, wait: () => m.solid && m.left > (o.need || 1.05) })); return t.G(len);
+      },
+      tramp(v, len = 3) { const r = room(rect(0, len, -1, 1), y - 1, y + 4), m = Tower.trampoline(r[0], y - 1, r[1], r[2], r[3], v); dyn(m, W(1, 0, { air: true })); return t.G(len); },
+      /* малый флажок на только что поставленной платформе: упала дальше — вернёшься сюда */
+      flag(wid = 4) { const w = wp[wp.length - 1], q = pt(-.45, wid / 2 - .45); tr.cps.push({ wi: wp.length - 1, spawn: { x: w.x, y: w.y, z: w.z, yaw }, f: Tower.flagMesh(q[0], y, q[1], true, tr.c) }); return t; },
+      /* конец: дальше островок; последняя точка пути — уже на нём */
+      end() { const w = W(1.6, 0, { last: true }); tr.endAt = { x: w.x, y, z: w.z, yaw, cell: cell(0, 0) }; return t; }
+    };
+    return t;
+  }
+  /* островок: плитка сверху, камень снизу клином, кристалл под дном, два фонарика на дальних углах */
+  function islet(tr, x0, x1, z0, z1, deep, lamps) {
+    const y = tr.endAt.y, E = tr.endAt, fin = tr.wp.length - 1;
+    if (DEV && !(E.cell[0] >= x0 && E.cell[0] <= x1 && E.cell[1] >= z0 && E.cell[1] <= z1)) console.error("тропа «" + tr.id + "» не дошла до островка", E.cell, y);
+    for (let k = z0; k <= z1; k++) for (let i = x0; i <= x1; i++) { const e = i === x0 || i === x1 || k === z0 || k === z1; put(i, y - 1, k, e ? B.TILE_C : (i + k) & 1 ? B.TILE_B : B.TILE_A); }
+    for (let d = 1; d <= deep; d++) for (let k = z0 + d; k <= z1 - d; k++) for (let i = x0 + d; i <= x1 - d; i++) vset(i, y - 1 - d, k, d === 1 ? B.STONE : B.DEEP);
+    vset((x0 + x1) >> 1, y - 2 - deep, (z0 + z1) >> 1, B.CR_C); WORLD.lamps.push({ x: ((x0 + x1) >> 1) + .5, y: y - 1.5 - deep, z: ((z0 + z1) >> 1) + .5, c: 0x8af6ff, s: 3, k: .4 });
+    for (const [i, k] of lamps) { vset(i, y, k, B.MOON); vset(i, y + 1, k, B.LAMP); WORLD.lamps.push({ x: i + .5, y: y + 1.5, z: k + .5, c: 0xffe9a0, s: 4 }); }
+    tr.isl = { x0, x1: x1 + 1, z0, z1: z1 + 1, y }; tr.box.push({ x0, z0, x1: x1 + 1, z1: z1 + 1, y, wi: fin });
+    const q = lamps[0]; tr.cps.push({ wi: fin, fin: true, spawn: { x: E.x, y, z: E.z, yaw: E.yaw }, f: Tower.flagMesh(q[0] + (q[0] === x0 ? 1.5 : -.5), y, q[1] + (q[1] === z0 ? 1.5 : -.5), false, 0xffd45e) });
+  }
+
+  function build() {
+    for (const n of ["LEAF_P", "LEAF_V", "LEAF_T", "LEAF_G", "LEAF_N", "LEAF_N2", "LEAF_N3"]) if (B[n]) LEAF.add(B[n]);
+    /* 1. восток, идёт на юг: пять ступенек, каждая на кубик выше — учимся прыгать */
+    let tr = mk("vesy", "g2_vesy", 1, "Облачная тропа", 0x7ff0c4);
+    course(tr, 21, -18, 0, 1, B.T1, B.T1B, 15, 9).U(1).P(2).G(1).U(1).P(2).G(1).U(1).P(2).G(1).U(1).P(2).G(1).U(1).P(2).G(1).end();
+    islet(tr, 19, 23, -3, 3, 1, [[19, 3], [23, 3]]);
+    /* 2. юг, идёт на запад: длинные прыжки, подъёмник, флажок посередине, за ним — челнок через провал */
+    tr = mk("delezh", "g2_delezh", 2, "Розовая тропа", 0xff9ecb);
+    course(tr, 18, 21, -1, 0, B.T2, B.T2B, 27, 11).U(1).P(3).G(2).P(3).G(1).U(1).P(2).G(1).lift(3).G(1).P(3).flag().G(1).shuttle(5, 2).G(1).U(1).P(1).U(1).end();
+    islet(tr, -16, -10, 19, 23, 2, [[-16, 19], [-16, 23]]);
+    /* 3. запад, идёт на север: батут, качели, мигающая плита, подъёмник; два флажка */
+    tr = mk("uzor", "g2_uzor", 3, "Звёздная тропа", 0xb6a6ff);
+    course(tr, -21, 19, 0, -1, B.T4, B.T4B, 29, 14).U(1).P(2).G(2).U(1).P(2).G(1).tramp(17).G(-1).U(3).P(3).flag().G(1).slider(3, 2, 1, 5.4).G(1).U(1).P(2).G(2).vanish({ on: 2.8, off: 1.2 }).G(1).U(1).P(2).flag().G(1).lift(3, 2).end();
+    islet(tr, -25, -20, -17, -11, 2, [[-25, -17], [-20, -17]]);
+    if (DEV && bad.length) console.error("тропы: кубики заняты или над ними нет места", JSON.stringify(bad));
+  }
+
+  /* ───── на каком кусочке стоит девочка: [дорожка, номер точки пути] (−1 — стартовая площадка) ───── */
+  function under() {
+    if (!PL.grounded) return null; const g = PL.gd;
+    for (const tr of LIST) {
+      if (g) { const wi = tr.dyn.get(g); if (wi != null) return [tr, wi]; continue; }
+      if (Math.abs(PL.x - tr.start.x) > 60 || Math.abs(PL.z - tr.start.z) > 60) continue;
+      for (const b of tr.box) if (Math.abs(PL.y - b.y) < .08 && PL.x > b.x0 - HW && PL.x < b.x1 + HW && PL.z > b.z0 - HW && PL.z < b.z1 + HW) return [tr, b.wi];
+    }
+    return null;
+  }
+  const seen = tr => !!Save.d.seen["tr_" + tr.id];
+  function enter(tr) {
+    Object.assign(run, { tr, cp: 0, cpw: -1, last: -1, y: PL.y, tried: false, falls: 0 }); if (!tr.cps[0].f.on) Tower.raise(tr.cps[0].f);
+    if (Loop.t - tr.shown > 25) { tr.shown = Loop.t; UI.banner("Тропа " + tr.n, tr.name); if (!Save.d.seen.tropa) { Save.d.seen.tropa = 1; Save.put(); UI.hint("Прыгай с плиты на плиту. Упала — вернёшься к <b>🚩</b>", 6500); } }
+  }
+  function reach(tr, i) {
+    const c = tr.cps[i]; run.cp = i; run.cpw = c.wi; run.falls = 0; run.tried = false; if (c.f.on) return; Tower.raise(c.f);
+    Snd.play("flag"); FX.burst(c.f.g.position.x, c.spawn.y + 1.8, c.f.g.position.z, c.fin ? 46 : 22, { speed: c.fin ? 6 : 4, colors: [0xffe28a, 0xffffff, tr.c] }); buzz(30);
+    if (c.fin) { mood("joy", 1.8); UI.banner("Островок!", tr.name, 2600); if (!seen(tr)) { Save.d.seen["tr_" + tr.id] = 1; Save.put(); } }
+    else UI.toast("Флажок 🚩 — упадёшь, вернёшься сюда");
+  }
+  function go(c) { placePlayer(c.spawn.x, c.spawn.y, c.spawn.z, c.spawn.yaw); Cam.yaw = c.spawn.yaw + Math.PI; camSnap(); }
+  /* сорвалась — назад к флажку */
+  function back() {
+    const tr = run.tr, c = tr.cps[run.cp]; run.falls++; run.tried = false; run.last = c.wi; run.y = c.spawn.y;
+    UI.fade(true); setTimeout(() => UI.fade(false), 220); go(c); Snd.play("whee"); mood("oops", .9); buzz(25); Bus.emit("tropa", { id: tr.id, ev: "back", wi: c.wi });
+    if (run.falls === 1 && !Save.d.seen.tropaF) { Save.d.seen.tropaF = 1; Save.put(); UI.toast("Упала — назад к флажку 🚩"); }
+    if (run.falls === 3) { UI.toast("Трудно? Искорка может перенести ✨", 4200); Iskra.say("✨", 4); }
+  }
+  /* Искорка переносит к следующему флажку (после трёх падений) или сразу на островок (кто на нём уже был) */
+  function carry(tr, i) {
+    const c = tr.cps[i]; UI.fade(true, true); setTimeout(() => UI.fade(false, true), 260); if (run.tr !== tr) enter(tr);
+    go(c); run.last = c.wi; run.y = c.spawn.y; reach(tr, i); run.cp = i; run.cpw = c.wi; run.falls = 0; run.tried = false; Snd.play("lift"); Iskra.hop();
+    FX.burst(c.spawn.x, c.spawn.y + 1, c.spawn.z, 30, { speed: 5, life: .9, colors: [0xffe28a, 0xffffff, tr.c] }); Bus.emit("tropa", { id: tr.id, ev: "carry", wi: c.wi });
+  }
+  function step() {
+    if (PL.frozen || PL.dead > 0 || PL.ride) return;
+    const u = under();
+    if (u) {
+      const tr = u[0], wi = u[1]; if (run.tr !== tr) enter(tr);
+      if (wi > run.cpw) run.tried = true; run.last = wi; run.y = PL.y;
+      for (let i = run.cp + 1; i < tr.cps.length; i++) if (tr.cps[i].wi === wi) { reach(tr, i); break; }
+      return;
+    }
+    const tr = run.tr; if (!tr) return;
+    const free = Mod.fly || Mod.jet || Mod.lift || PL.glide || PL.fly || PL.mounted;      // летит сама — пусть летит
+    if (PL.grounded || PL.swim) { if (run.tried && !free && PL.y < run.y - 1.2) back(); else run.tr = null; }
+    else if (run.tried && !free && PL.y < run.y - 3.4) back();
+  }
+  function vis(dt) { for (const tr of LIST) for (const c of tr.cps) Tower.flagVis(c.f, dt); }
+
+  /* куда Искорке вести: с земли — к началу дорожки, на дорожке — к следующему кусочку; null — уже на островке */
+  const atW = q => q.dyn ? [(q.dyn.x0 + q.dyn.x1) / 2, q.dyn.y1, (q.dyn.z0 + q.dyn.z1) / 2] : [q.x, q.y, q.z];
+  const onIsl = tr => { const I = tr.isl; return PL.y > I.y - .6 && PL.y < I.y + 6 && PL.x > I.x0 - .4 && PL.x < I.x1 + .4 && PL.z > I.z0 - .4 && PL.z < I.z1 + .4; };
+  function via(tr) {
+    if (onIsl(tr)) return null;
+    if (run.tr !== tr) return { x: tr.start.x, y: 0, z: tr.start.z, up: 2.2 };
+    const q = tr.wp[run.last + 1]; if (!q) return null; const p = atW(q); return { x: p[0], y: p[1], z: p[2], up: 1.7 };
+  }
+  function after() {
+    for (const tr of LIST) {
+      const m = mesta[tr.id], s = Story.step(tr.step), S = tr.start, fin = tr.cps.length - 1;
+      s.at = () => ({ x: m.go[0], y: m.go[1], z: m.go[2], via: () => via(tr) });
+      Spots.add({ x: S.x, y: 1, z: S.z, r: 2.6, when: () => seen(tr) && PL.y < 1.5 && !onIsl(tr), text: () => "⬆ На островок", act: () => carry(tr, fin) });
+      if (seen(tr)) for (const c of tr.cps) Tower.raise(c.f, true);
+    }
+    /* три падения на одном участке — кнопка идёт следом, пока она стоит у флажка */
+    Spots.add({ get x() { return PL.x + 1.3; }, get y() { return PL.y + .8; }, get z() { return PL.z; }, r: 9, when: () => !!run.tr && run.falls >= 3 && !run.tried && PL.grounded && PL.dead <= 0, text: () => "✨ Искорка перенесёт", act: () => carry(run.tr, Math.min(run.cp + 1, run.tr.cps.length - 1)) });
+  }
+  Parts.add({ name: "тропы", build, after, step, vis });
+  return { mesta, LIST, BY, run, bad, via, carry, under, onIsl };
+})();
+
 /* ══════ 72_puz_8mesta.js ══════ */
 /* Загадки-панели: шесть мест в мире. Весы, фонари светлячков и стена рун — у аллеи (по ходу часов: восток, юг, запад), щиток — у дома
    на острове «Мой дом», кувшины — у золотой двери «трёх ключей», кодовый замок — на столбе башни у флажка третьего этажа.
@@ -5978,9 +6171,9 @@ const PuzMesta = (() => {
   const GL = 0xffd45e, WD = 0x9a6a45, MN = 0xe2ddf6, DK = 0x4a3f86, PK = 0xff8fc7, CY = 0x8af6ff, YE = 0xffe28a, VI = 0x7a63e6, GN = 0x7df0a0;
   /* x, y, z — середина места; ry — куда смотрит лицом; go — где встать девочке; r — радиус кнопки */
   const M = [
-    { id: "vesy", t: "Весы", x: 17, y: 0, z: -11, ry: Math.PI / 2, go: [19.5, 0, -11], top: 4.5, r: 2.3 },
-    { id: "delezh", t: "Светлячки", x: 14, y: 0, z: 17, ry: 0, go: [14, 0, 19.3], top: 4, r: 2.3 },
-    { id: "uzor", t: "Стена рун", x: -16.5, y: 0, z: 10.5, ry: -Math.PI / 2, go: [-18.9, 0, 10.5], top: 5, r: 2.3 },
+    Object.assign({ id: "vesy", t: "Весы", top: 4.5, r: 2.3 }, Tropa.mesta.vesy),      // 30.12: три загадки аллеи — на парящих островках (72_puz_7tropy.js)
+    Object.assign({ id: "delezh", t: "Светлячки", top: 4, r: 2.3 }, Tropa.mesta.delezh),
+    Object.assign({ id: "uzor", t: "Стена рун", top: 5, r: 2.3 }, Tropa.mesta.uzor),
     { id: "provoda", t: "Щиток", x: -15.5, y: 0, z: 73.6, ry: Math.PI, go: [-15.5, 0, 71.5], top: 3.9, r: 2.2 },
     { id: "kuvshiny", t: "Замок двери", x: 5.5, y: 0, z: 8.5, ry: Math.PI, go: [5.5, 0, 7], top: 3.5, r: 1.8 },
     { id: "kod", t: "Кодовый замок", x: 0, y: 30, z: -46.85, ry: 0, go: [0, 30, -45.4], top: 3.6, r: 2 }
@@ -6035,9 +6228,10 @@ const PuzMesta = (() => {
   /* место в мире: плитка под ногами, стена рун — настоящие кубики */
   function build() {
     const pad = (x0, z0, x1, z1) => { for (let k = z0; k < z1; k++) for (let i = x0; i < x1; i++) { if (!vget(i, -1, k) || vget(i, 0, k)) continue; const e = i === x0 || i === x1 - 1 || k === z0 || k === z1 - 1; vset(i, -1, k, e ? B.TILE_C : (i + k) & 1 ? B.TILE_B : B.TILE_A); } };
-    pad(15, -14, 19, -8); pad(11, 15, 17, 19); pad(-19, 7, -15, 14); pad(-18, 72, -13, 75);
+    pad(-18, 72, -13, 75);
     for (let i = 4; i < 7; i++) if (vget(i, -1, 8)) vset(i, -1, 8, B.MOON);
-    for (let y = 0; y < 4; y++) for (let k = 8; k < 13; k++) { if (vget(-17, y, k)) continue; const e = y === 3 && (k === 8 || k === 12); vset(-17, y, k, e ? B.LEAF_T : k === 8 || k === 12 ? B.MOON : y === 3 || y === 0 ? B.STONE : B.DEEP); }
+    /* стена рун — на своём островке: пять кубиков в ширину поперёк взгляда, четыре в высоту */
+    { const u = M[2], fi = Math.floor(u.x), fk = Math.floor(u.z); for (let y = 0; y < 4; y++) for (let q = -2; q <= 2; q++) { const e = y === 3 && Math.abs(q) === 2; vset(fi + q, u.y + y, fk, e ? B.LEAF_T : Math.abs(q) === 2 ? B.MOON : y === 3 || y === 0 ? B.STONE : B.DEEP); } }
   }
   const toW = (m, x, z) => { const c = Math.cos(m.ry), s = Math.sin(m.ry); return [m.x + x * c + z * s, m.z - x * s + z * c]; };
   function solid(m, x0, y0, z0, x1, y1, z1) { const a = toW(m, x0, z0), b = toW(m, x1, z1); dynAdd({ kind: "puz", x0: Math.min(a[0], b[0]), y0: m.y + y0, z0: Math.min(a[1], b[1]), x1: Math.max(a[0], b[0]), y1: m.y + y1, z1: Math.max(a[1], b[1]) }); }
@@ -8819,7 +9013,7 @@ const Story = (() => {
     Snd.play("record"); buzz(35);
     if (pre[id]) show(pre[id]);                                            // сначала показать, что изменилось в мире (мост встал, дом загорелся)
     const o = [id, alb, 0]; if (!still()) { S().due.push(o); Save.now(); award(o); }
-    show(cb => Guide.pop(cb));
+    if (READY) show(cb => Guide.pop(cb));      // сквозное-S: засчитан при входе — цель и так покажется сразу после прилёта
     setTimeout(poke, 60);
     return true;
   }
@@ -8834,7 +9028,11 @@ const Story = (() => {
   }
   /* мир готов: показать, чего она не видела в прошлый раз, и засчитать то, что уже выполнено */
   let old = [];
-  function start() { for (const o of old) if (Array.isArray(o) && is(o[0]) && Array.isArray(o[1])) award(o); else S().due = S().due.filter(x => x !== o); old = []; poke(); }
+  function start() {
+    const nw = LS.json("doch.alb.new", []);                                // главная уже показала альбом новым (и сняла отметку) — второй раз не открываем
+    for (const o of old) if (Array.isArray(o) && is(o[0]) && Array.isArray(o[1])) { o[1] = o[1].filter(id => Array.isArray(nw) && nw.includes(id)); award(o); } else S().due = S().due.filter(x => x !== o);
+    old = []; poke();
+  }
   /* шаг мог быть выполнен заранее (ключ взят раньше, флажок поднят): засчитать, когда до него дошла очередь */
   function poke() { const c = cur(); if (c && (S().pend[c.id] || (c.ok && c.ok()))) done(c.id); }
   /* привести мир в соответствие с пройденным: кнопки, мост, фонари, порталы, машина… Можно звать сколько угодно раз */
@@ -11289,9 +11487,9 @@ if (DEV) {
   };
   function botStep(dt) {
     Bot.t += dt; Ctl.wx = Ctl.wz = 0;
-    const wp = Tower.ways[Bot.k], C = Tower.C;
-    if (Tower.run.on && Tower.run.flag >= Bot.k) { Bot.done = true; return; }
-    if (Bot.reset) { Bot.reset = false; Bot.deaths++; Bot.wi = Tower.run.mid ? Tower.run.mid.wi : 0; Bot.go = false; }
+    const tr = Bot.tr, wp = tr ? tr.wp : Tower.ways[Bot.k], C = Tower.C;      // 30.12: tr — тропа света (72_puz_7tropy.js): тот же бот идёт по её пути
+    if (tr ? Tropa.run.tr === tr && Tropa.run.cp === tr.cps.length - 1 : Tower.run.on && Tower.run.flag >= Bot.k) { Bot.done = true; return; }
+    if (Bot.reset) { Bot.reset = false; Bot.deaths++; Bot.wi = tr ? Bot.backWi + 1 : Tower.run.mid ? Tower.run.mid.wi : 0; Bot.go = false; }
     const w = wp[Bot.wi] || { x: C.x - 2.6, y: Bot.k * 10, z: C.z, last: true }, prev = wp[Bot.wi - 1];
     const tx = w.dyn ? (w.dyn.x0 + w.dyn.x1) / 2 : w.x, tz = w.dyn ? (w.dyn.z0 + w.dyn.z1) / 2 : w.z, ty = w.dyn ? w.dyn.y1 : w.y;
     const dx = tx - PL.x, dz = tz - PL.z, d = Math.hypot(dx, dz), nx = dx / (d || 1), nz = dz / (d || 1);
@@ -11314,9 +11512,10 @@ if (DEV) {
     }
   }
   Bus.on("respawn", () => { if (Ctl.bot) Bot.reset = true; });
+  Bus.on("tropa", e => { if (Ctl.bot && Bot.tr && e.ev === "back") { Bot.reset = true; Bot.backWi = e.wi; } });
   Object.assign(W.__mir, {
     Tower, Stars, Chest, Alley, Bot, Album, Viewer, Menu, Spots, Fav, M, Town, Ward, Pet, Gifts, LOOK, buildAvatar, UI, Back, SLOTS,
-    Mount, Powers, Mod, Photo, AV, Quest, Prize, ITEMS, ITEM, CAT, TOPI, BOTI, PETS, MOUNTS, POWERS, wearItem, hasAcc, emote, FX, Snd, Looks, AVATARS, AVATAR, Bodies, WATER, TEX, MAT, Bus, Eco, Home, HOME, Car, Build, Day, Sheet, CROPS, EGGS, Game, Rings, floorUnder, waterAt, Input, Story, STEPS, Albums, AlbNew, Gift, Pics, Guide, Iskra, Lights, Zast, Mesta, Sad, Parts, G: () => G, groundTop, listOf,
+    Mount, Powers, Mod, Photo, AV, Quest, Prize, ITEMS, ITEM, CAT, TOPI, BOTI, PETS, MOUNTS, POWERS, wearItem, hasAcc, emote, FX, Snd, Looks, AVATARS, AVATAR, Bodies, WATER, TEX, MAT, Bus, Eco, Home, HOME, Car, Build, Day, Sheet, CROPS, EGGS, Game, Rings, floorUnder, waterAt, Input, Story, STEPS, Albums, AlbNew, Gift, Pics, Guide, Iskra, Lights, Zast, Mesta, Sad, Parts, Tropa, G: () => G, groundTop, listOf,
     /* идти в сторону (dx, dz) столько секунд — без отрисовки; jump — прыгать на ходу */
     walk(dx, dz, sec, jump) { const n = Math.round(sec / STEP); Ctl.on = true; PL.frozen = false; Ctl.bot = () => { Ctl.wx = dx; Ctl.wz = dz; if (jump && (PL.grounded || PL.swim)) Ctl.jumpTap = true; }; for (let i = 0; i < n; i++) { for (let q = 0; q < SIM.length; q++) SIM[q](STEP); Loop.t += STEP; } Ctl.bot = null; Ctl.wx = Ctl.wz = 0; return [+PL.x.toFixed(2), +PL.y.toFixed(2), +PL.z.toFixed(2)]; },
     /* слои одежды, которые лежат почти в одной плоскости друг с другом (такие на телефоне «дерутся» и мигают): человечек собирается
@@ -11354,6 +11553,14 @@ if (DEV) {
       for (; i < n && !Bot.done; i++) { for (let q = 0; q < SIM.length; q++) SIM[q](STEP); Loop.t += STEP; }
       Ctl.bot = null; Ctl.wx = Ctl.wz = 0;
       return { k, done: Bot.done, sec: +Bot.t.toFixed(1), deaths: Bot.deaths, wi: Bot.wi, of: Tower.ways[k].length, pos: [+PL.x.toFixed(1), +PL.y.toFixed(1), +PL.z.toFixed(1)], best: Save.d.best[k] || null, flag: Tower.run.flag };
+    },
+    /* пройти тропу света ботом без отрисовки (vesy, delezh, uzor): получилось ли, время, сколько раз возвращалась к флажку */
+    tropaRun(id, maxSec = 120) {
+      const tr = Tropa.BY[id], s = tr.start; Tower.leave(); Tropa.run.tr = null; placePlayer(s.x, s.y, s.z, s.yaw);
+      Object.assign(Bot, { k: 0, tr, wi: 0, go: false, t: 0, lastJ: -9, deaths: 0, done: false, reset: false, backWi: -1 }); Ctl.bot = botStep; Ctl.on = true; PL.frozen = false;
+      const n = Math.round(maxSec / STEP); for (let i = 0; i < n && !Bot.done; i++) { for (let q = 0; q < SIM.length; q++) SIM[q](STEP); Loop.t += STEP; }
+      Ctl.bot = null; Ctl.wx = Ctl.wz = 0; Bot.tr = null;
+      return { id, done: Bot.done, sec: +Bot.t.toFixed(1), falls: Bot.deaths, wi: Bot.wi, of: tr.wp.length, pos: [+PL.x.toFixed(1), +PL.y.toFixed(1), +PL.z.toFixed(1)], cp: Tropa.run.cp, bad: Tropa.bad.length };
     },
     /* какие звёзды достижимы пешком и прыжками от места появления (башню проверяет бот) */
     reach() {
