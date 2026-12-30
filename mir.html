@@ -14,7 +14,7 @@
 <meta name="format-detection" content="telephone=no,date=no,address=no">
 <link rel="icon" href="assets/ic192.webp" type="image/webp">
 <link rel="modulepreload" href="assets/mir/three.module.min.js">
-<!-- «Моя планета» — кубический 3D-мир сайта «Мой космос». Сборка 20261230-1240. Вход — тот же, что на основной странице:
+<!-- «Моя планета» — кубический 3D-мир сайта «Мой космос». Сборка 20261230-1251. Вход — тот же, что на основной странице:
      ключ лежит в памяти устройства; нет ключа — сразу на основную страницу, там вводится кодовое слово. -->
 <script>try{if(!localStorage.getItem("doch.k"))location.replace("./")}catch(e){location.replace("./")}</script>
 <style>
@@ -915,7 +915,7 @@ const damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));      // п�
 const smooth = t => t * t * (3 - 2 * t);
 const TAU = Math.PI * 2;
 const angDiff = (a, b) => { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; };
-const BUILD = "20261230-1240";
+const BUILD = "20261230-1251";
 const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
 
 /* память устройства: не падает в приватном режиме и при переполнении */
@@ -9421,6 +9421,28 @@ const Guide = (() => {
     for (const [r, o] of [[.16, .95], [.62, .55]]) { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 34, 14, 1, true), new THREE.MeshBasicMaterial({ map: tx, transparent: true, opacity: o, depthWrite: false, side: THREE.DoubleSide, fog: false })); m.position.y = 17; m.renderOrder = 3; m.userData.o = o; beam.add(m); }
     disc = new THREE.Mesh(new THREE.RingGeometry(.72, .95, 36), new THREE.MeshBasicMaterial({ color: 0xffe28a, transparent: true, opacity: .8, depthWrite: false, side: THREE.DoubleSide, fog: false })); disc.rotation.x = -Math.PI / 2; disc.position.y = .06; disc.renderOrder = 3; beam.add(disc);
     beam.visible = false;
+    /* 30.12 (Андрей «перепрыгнуть к дому, а обратно не получается… после падения надо кнопку вернуться к заданию»): упала с высоты далеко от задания — кнопка переносит к нему */
+    Spots.add({ get x() { return PL.x + 2; }, get y() { return PL.y + .8; }, get z() { return PL.z; }, r: 9,
+      when: () => Loop.t - fellT < 40 && PL.grounded && PL.dead <= 0 && !PL.frozen && dist > 12 && !(typeof Tropa !== "undefined" && Tropa.run.tr && PL.y > 1) && !!backTo(),
+      text: "↩ Вернуться к заданию", act: () => toTask() });
+    Bus.on("respawn", () => { fellT = Loop.t; });
+  }
+  /* куда переносит «к заданию»: к началу дорожки задания или к самому месту, если оно на земле главного острова, у дома или в саду (пещеру, остров ключей, башню и небо — нет: туда путь — часть игры) */
+  let fellT = -99, airTop = null;
+  function backTo() {
+    const s = Story.cur(); if (!s || !Story.started) return null; const g = goalOf(s); if (!g) return null;
+    const p = (g.via && g.via()) || g; if (p.y > 1.5 || p.y < -1.5) return null;
+    return ["main", "home", "garden"].includes(zoneAt(p.x, p.y, p.z)) ? p : null;
+  }
+  function toTask() {
+    const p = backTo(); if (!p) return; fellT = -99; const y = groundTop(p.x, p.z, p.y + 1.5) ?? p.y;
+    Game.jump(p.x, y, p.z, PL.yaw, () => { Tower.leave(); Iskra.hop(); });
+  }
+  /* упала с высоты 3+ кубика (не горка, не полёт) — запоминаем когда */
+  function fallWatch() {
+    if (PL.ride || PL.fly || PL.mounted || PL.glide) { airTop = null; return; }
+    if (!PL.grounded && !PL.swim) { airTop = airTop == null ? PL.y : Math.max(airTop, PL.y); return; }
+    if (airTop != null && airTop - PL.y >= 3) fellT = Loop.t; airTop = null;
   }
   function vis(dt) {
     if (!beam) return; const show = !!goal && Cam.mode !== "intro" && Story.started && !quiet;
@@ -9442,7 +9464,7 @@ const Guide = (() => {
     arrow(`rotate(${(-(Math.atan2(dx, dz) - (Cam.yaw + Math.PI))).toFixed(2)}rad)`); cA.classList.toggle("here", h < 2.4 && Math.abs(dy) < 3);
     say(Math.max(1, Math.round(dist)) + (h < 7 && dy > 2.4 ? " ▲" : h < 7 && dy < -2.4 ? " ▼" : " м"));
   }
-  function step(dt) { Iskra.step(dt); calcT -= dt; if (calcT <= 0) { calcT = .12; calc(); } }
+  function step(dt) { Iskra.step(dt); fallWatch(); calcT -= dt; if (calcT <= 0) { calcT = .12; calc(); } }
   /* новая цель: большой значок выпрыгивает в середине экрана и улетает в строку вверху; Искорка повторяет его */
   /* начало главы: её название и значки всех шагов по порядку — видно, что за чем; первый уже подсвечен */
   function chapter(s, cb) {
@@ -9477,7 +9499,7 @@ const Guide = (() => {
     });
     box.append(wrap); const go = () => { if (now && now.isConnected) box.scrollTop = Math.max(0, now.offsetTop - box.clientHeight * .5); else if (!now) box.scrollTop = H; }; requestAnimationFrame(go); setTimeout(go, 60);
   }
-  return { build, vis, step, pop, menu, calc, hud, zoneAt, hops, WAY, goalOf, partGoal, beamAt: p => beamAt(p), get hop() { return hop; }, get goal() { return goal; }, get dist() { return dist; }, /* бой, полёт, своя заставка части: столб света и строка цели прячутся */
+  return { build, vis, step, pop, menu, calc, hud, backTo, toTask, zoneAt, hops, WAY, goalOf, partGoal, beamAt: p => beamAt(p), get hop() { return hop; }, get goal() { return goal; }, get dist() { return dist; }, /* бой, полёт, своя заставка части: столб света и строка цели прячутся */
     set quiet(v) { quiet = !!v; hudT = 0; } };
 })();
 
@@ -10559,6 +10581,7 @@ const Game = (() => {
     Day.row(box);                                              // небо: как в Москве, всегда день или всегда ночь
     const b = el("button", "row", `${ico("rocket")}<span>Вернуться в Мой космос</span>`); b.type = "button"; b.onclick = () => { Save.now(); location.href = "./"; }; box.append(b);
     const h = el("button", "row", `${ico("home")}<span>На площадь</span>`); h.type = "button"; h.onclick = () => { Menu.close(); home(); }; box.append(h);
+    if (Guide.backTo()) { const t = el("button", "row", `${ico("flag")}<span>Вернуться к заданию</span>`); t.type = "button"; t.onclick = () => { Menu.close(); Guide.toTask(); }; box.append(t); }      // 30.12: Андрей «надо кнопку вернуться к заданию»
     box.append(el("div", "note", TOUCH ? "🕹 слева — идти, ⬆ справа — прыжок, 👆 веди по экрану — смотреть" : "WASD — идти, пробел — прыжок, мышь — смотреть, E — действие"));
     box.append(el("div", "note", "Все успехи хранятся на этом устройстве."));
   }
@@ -11466,7 +11489,7 @@ boot().catch(e => { console.error(e); loadFail("Что-то пошло не та
 if (DEV) {
   W.__mir = {
     get ready() { return READY; },
-    PL, Cam, Ctl, Save, View, Loop, WORLD, Dyn, THREE, scene, camera, vget, B, BT, VIS, SIM, renderer, Tropa, Tower, placePlayer,
+    PL, Cam, Ctl, Save, View, Loop, WORLD, Dyn, THREE, scene, camera, vget, B, BT, VIS, SIM, renderer, placePlayer,
     info() { const r = renderer.info.render; return { x: +PL.x.toFixed(2), y: +PL.y.toFixed(2), z: +PL.z.toFixed(2), g: PL.grounded, mode: Cam.mode, fps: Math.round(Perf.fps), calls: r.calls, tris: r.triangles, scale: View.scale, t: +Loop.t.toFixed(2), stars: Save.d.stars.length, flag: Save.d.flag, worldTris: WORLD.tris, frozen: PL.frozen, paused: [...Loop.paused] }; },
     tp(x, y, z, yaw) { placePlayer(x, y, z, yaw); camSnap(); UI.fade(false); },      // затемнение после падения снимаем сами: возврата к флажку уже не будет
     look(yaw, pitch, dist) { Cam.yaw = yaw; if (pitch != null) Cam.pitch = pitch; if (dist != null) { Cam.dist = dist; Cam.userZoom = true; } Cam.manualT = Loop.t + 1e6; camSnap(); },
