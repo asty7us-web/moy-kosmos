@@ -14,7 +14,7 @@
 <meta name="format-detection" content="telephone=no,date=no,address=no">
 <link rel="icon" href="assets/ic192.webp" type="image/webp">
 <link rel="modulepreload" href="assets/mir/three.module.min.js">
-<!-- «Моя планета» — кубический 3D-мир сайта «Мой космос». Сборка 20261230-1138. Вход — тот же, что на основной странице:
+<!-- «Моя планета» — кубический 3D-мир сайта «Мой космос». Сборка 20261230-1240. Вход — тот же, что на основной странице:
      ключ лежит в памяти устройства; нет ключа — сразу на основную страницу, там вводится кодовое слово. -->
 <script>try{if(!localStorage.getItem("doch.k"))location.replace("./")}catch(e){location.replace("./")}</script>
 <style>
@@ -915,7 +915,7 @@ const damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));      // п�
 const smooth = t => t * t * (3 - 2 * t);
 const TAU = Math.PI * 2;
 const angDiff = (a, b) => { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; };
-const BUILD = "20261230-1138";
+const BUILD = "20261230-1240";
 const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
 
 /* память устройства: не падает в приватном режиме и при переполнении */
@@ -6135,8 +6135,10 @@ const Tropa = (() => {
     }
     const tr = run.tr; if (!tr) return;
     const free = Mod.fly || Mod.jet || Mod.lift || PL.glide || PL.fly || PL.mounted;      // летит сама — пусть летит
-    if (PL.grounded || PL.swim) { if (run.tried && !free && PL.y < run.y - 1.2) back(); else run.tr = null; }
-    else if (run.tried && !free && PL.y < run.y - 3.4) back();
+    /* 30.12 (Андрей «упал, вернуться не могу»): сорвалась первым же прыжком с плиты с флажком — тоже к флажку; со старта и с островка — нет (спуск свободный) */
+    const ret = run.tried || (run.cp > 0 && !tr.cps[run.cp].fin);
+    if (PL.grounded || PL.swim) { if (ret && !free && PL.y < run.y - 1.2) back(); else run.tr = null; }
+    else if (ret && !free && PL.y < run.y - 3.4) back();
   }
   function vis(dt) { for (const tr of LIST) for (const c of tr.cps) Tower.flagVis(c.f, dt); }
 
@@ -11464,7 +11466,7 @@ boot().catch(e => { console.error(e); loadFail("Что-то пошло не та
 if (DEV) {
   W.__mir = {
     get ready() { return READY; },
-    PL, Cam, Ctl, Save, View, Loop, WORLD, Dyn, THREE, scene, camera, vget, B, BT, VIS, SIM, renderer,
+    PL, Cam, Ctl, Save, View, Loop, WORLD, Dyn, THREE, scene, camera, vget, B, BT, VIS, SIM, renderer, Tropa, Tower, placePlayer,
     info() { const r = renderer.info.render; return { x: +PL.x.toFixed(2), y: +PL.y.toFixed(2), z: +PL.z.toFixed(2), g: PL.grounded, mode: Cam.mode, fps: Math.round(Perf.fps), calls: r.calls, tris: r.triangles, scale: View.scale, t: +Loop.t.toFixed(2), stars: Save.d.stars.length, flag: Save.d.flag, worldTris: WORLD.tris, frozen: PL.frozen, paused: [...Loop.paused] }; },
     tp(x, y, z, yaw) { placePlayer(x, y, z, yaw); camSnap(); UI.fade(false); },      // затемнение после падения снимаем сами: возврата к флажку уже не будет
     look(yaw, pitch, dist) { Cam.yaw = yaw; if (pitch != null) Cam.pitch = pitch; if (dist != null) { Cam.dist = dist; Cam.userZoom = true; } Cam.manualT = Loop.t + 1e6; camSnap(); },
