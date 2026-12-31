@@ -14,7 +14,7 @@
 <meta name="format-detection" content="telephone=no,date=no,address=no">
 <link rel="icon" href="assets/ic192.webp" type="image/webp">
 <link rel="modulepreload" href="assets/mir/three.module.min.js">
-<!-- «Моя планета» — кубический 3D-мир сайта «Мой космос». Сборка 20261230-1302. Вход — тот же, что на основной странице:
+<!-- «Моя планета» — кубический 3D-мир сайта «Мой космос». Сборка 20261231-1409. Вход — тот же, что на основной странице:
      ключ лежит в памяти устройства; нет ключа — сразу на основную страницу, там вводится кодовое слово. -->
 <script>try{if(!localStorage.getItem("doch.k"))location.replace("./")}catch(e){location.replace("./")}</script>
 <style>
@@ -915,7 +915,7 @@ const damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));      // п�
 const smooth = t => t * t * (3 - 2 * t);
 const TAU = Math.PI * 2;
 const angDiff = (a, b) => { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; };
-const BUILD = "20261230-1302";
+const BUILD = "20261231-1409";
 const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
 
 /* память устройства: не падает в приватном режиме и при переполнении */
@@ -2492,8 +2492,8 @@ function moveV(d) {
   const h = overlaps(PL.x - HW, PL.y, PL.z - HW, PL.x + HW, PL.y + PH, PL.z + HW); if (!h.length) return;
   if (d <= 0) {
     let lim = -1e9, g = null; for (const b of h) if (b.y1 > lim || (b.y1 === lim && b.dyn)) { lim = b.y1; g = b; }
-    PL.y = lim; const vin = PL.vy; PL.vy = 0; PL.grounded = true; PL.gd = g.dyn ? g : null; PL.gt = g.dyn ? 0 : g.t;
-    if (g.dyn && g.bounce) { PL.vy = g.bounce; PL.grounded = false; PL.gd = null; PL.coyote = 0; PL.squashV = -5; if (g.onBounce) g.onBounce(); Snd.play("boing"); Bus.emit("bounce"); FX.burst(PL.x, PL.y + .1, PL.z, 10, { speed: 3, flat: true, up: 2, life: .5, size: .35 }); }
+    PL.y = lim; const vin = PL.vy; PL.vy = 0; PL.grounded = true; PL.bnc = false; PL.gd = g.dyn ? g : null; PL.gt = g.dyn ? 0 : g.t;
+    if (g.dyn && g.bounce) { PL.bnc = true; PL.vy = g.bounce; PL.grounded = false; PL.gd = null; PL.coyote = 0; PL.squashV = -5; if (g.onBounce) g.onBounce(); Snd.play("boing"); Bus.emit("bounce"); FX.burst(PL.x, PL.y + .1, PL.z, 10, { speed: 3, flat: true, up: 2, life: .5, size: .35 }); }
     else if (g.dyn && g.onStand) g.onStand(vin);
   } else { let lim = 1e9; for (const b of h) lim = Math.min(lim, b.y0 - PH); PL.y = lim; PL.vy = 0; }
 }
@@ -2576,7 +2576,7 @@ function playerStep(dt) {
   PL.jbuf -= dt; PL.coyote = PL.grounded || (wt && PL.outT <= 0) ? .12 : PL.coyote - dt;
   if (PL.grounded) PL.jumpsLeft = Mod.jumps - 1;
   if (PL.jbuf > 0 && PL.coyote > 0 && PL.stun <= 0) {
-    PL.vy = JUMP * Mod.jump * (wt ? 1.2 : 1); PL.grounded = false; PL.coyote = 0; PL.jbuf = 0; PL.gd = null; PL.squashV = -4; Snd.play(wt ? "splash" : "jump"); if (wt) PL.outT = .5;
+    PL.vy = JUMP * Mod.jump * (wt ? 1.2 : 1); PL.bnc = false; PL.grounded = false; PL.coyote = 0; PL.jbuf = 0; PL.gd = null; PL.squashV = -4; Snd.play(wt ? "splash" : "jump"); if (wt) PL.outT = .5;
     FX.burst(PL.x, (wt ? wt.y : PL.y) + .05, PL.z, wt ? 12 : 6, { speed: 2.2, flat: true, life: .4, size: .28, colors: wt ? [0xffffff, 0xbfeeff] : [0xffffff, 0xd9cfff], grav: 1 });
   } else if (tap && !PL.grounded && PL.stun <= 0) {
     if (Mod.fly) { if (!PL.fly) { PL.fly = true; PL.jbuf = 0; if (PL.vy < 2) PL.vy = 2; Snd.play("lift"); Bus.emit("fly", true); } }
@@ -2593,7 +2593,7 @@ function playerStep(dt) {
   } else if (wt && PL.outT <= 0) {                                                        // вода держит: голова над поверхностью, лёгкое покачивание
     PL.vy = damp(PL.vy, clamp((wt.y - 1.02 + Math.sin(Loop.t * 2.6) * .04 - PL.y) * 5, -2.6, 3.2), 9, dt);
   } else {
-    PL.vy -= (PL.vy > 0 ? (Ctl.jumpHeld || Ctl.bot ? 30 : 44) : 38) * Mod.grav * PL.gk * dt;
+    PL.vy -= (PL.vy > 0 ? (Ctl.jumpHeld || Ctl.bot || PL.bnc ? 30 : 44) : 38) * Mod.grav * PL.gk * dt;
     if (!PL.grounded && Ctl.jumpHeld && PL.stun <= 0) {
       if (Mod.jet && PL.air > .16) { PL.vy = Math.min(8.5, PL.vy + 74 * dt); PL.jet = true; }                 // джетпак тянет вверх
       else if (Mod.lift && PL.vy < Mod.lift && PL.air > .3) { PL.vy = Math.min(Mod.lift, PL.vy + 76 * dt); PL.glide = true; }   // шарик поднимает (сильнее тяжести)
@@ -3256,7 +3256,7 @@ const Input = (() => {
   const down = new Map(); let lastClick = -1e9, synth = null;
   const finger = e => e.pointerType === "touch" || e.pointerType === "pen";
   addEventListener("pointerdown", e => {
-    if (!finger(e)) return;
+    if (!finger(e)) return; if (e.isPrimary) down.clear();                 // первый палец на экране — прежних нет: «отпустила» могло не прийти (кнопку убрали под пальцем)
     for (const p of down.values()) p.multi = true;                         // к лежащему пальцу добавился ещё один
     down.set(e.pointerId, { x: e.clientX, y: e.clientY, multi: down.size > 0, el: e.target });
   }, true);
@@ -3717,7 +3717,7 @@ const Tower = (() => {
   }
   function crumbler(x0, y0, z0, w, d, type) {
     const b = dynAdd({ kind: "crumble", x0, y0, z0, x1: x0 + w, y1: y0 + 1, z1: z0 + d, state: 0, tm: 0, fall: 0,
-      onStand() { if (this.state === 0) { this.state = 1; this.tm = .6; Snd.play("crumble"); } },
+      onStand() { if (this.state === 0) { this.state = 1; this.tm = 1; Snd.play("crumble"); } },
       step(t, dt) {
         if (this.state === 1) { this.tm -= dt; if (this.tm <= 0) { this.state = 2; this.solid = false; this.tm = 3; this.fall = 0; } }
         else if (this.state === 2) { this.tm -= dt; if (this.tm <= 0 && !(PL.x + HW > this.x0 && PL.x - HW < this.x1 && PL.z + HW > this.z0 && PL.z - HW < this.z1 && PL.y < this.y1 && PL.y + PH > this.y0)) { this.state = 0; this.solid = true; this.pop = 0; } }
@@ -3841,26 +3841,26 @@ const Tower = (() => {
     /* этаж 1 — учимся прыгать */
     course(1, 1).G(2).U(1).P(3).corner().G(2).U(1).P(3).G(2).U(1).corner()
       .G(2).U(1).P(2).G(2).U(1).P(2).G(2).U(1).P(2).G(3).P(3).corner().star("t1", -2, 0)
-      .G(1).tramp(15).G(-1).U(3).P(4).corner().G(2).U(1).P(3).end();
+      .G(1).tramp(17).G(-1).U(3).P(4).corner().G(2).U(1).P(3).end();
     /* этаж 2 — лифт, челнок, крутилка, платформа-качели */
     course(2, -1).G(1).lift(3).G(1).corner().shuttle(7).corner()
       .G(2).U(1).sweep(6, 6, 1.45).star("t2", -1, 2.2).G(2).U(1).P(2).G(2).U(1).P(2).G(2).corner()
-      .G(1).tramp(18).G(-1).U(4).P(4).corner().G(1).slider(3, 4, 2, 5.4).G(1).end();
+      .G(1).tramp(19.5).G(-1).U(4).P(4).corner().G(1).slider(3, 4, 2, 5.4).G(1).end();
     /* этаж 3 — лава: узкий мостик зигзагом и островки в лавовом поле */
     course(3, 1).G(2).U(1).P(3).corner()
       .map(["SSLL", "SSLL", "SSSS", "LLSS", "LLSS", "SSSS", "SSLL"], [[.5, -1], [2.5, -1], [2.5, 1], [5.5, 1], [5.5, -1], [6.7, -1]]).corner(true).star("t3", -2, 0)
       .G(2).U(1).map(["LLooLL", "LLooLL", "LLLLLL", "ooLLLL", "ooLLLL", "LLLLLL", "LLLLoo", "LLLLoo", "LLLLLL", "LLooLL", "LLooLL"], [[1.2, -.4], [3.7, -1.7], [4.5, -1.5], [6.6, 1.5], [7.5, 1.5], [9.5, .4], [10.3, 0]]).G(2).U(1).P(3).corner()
-      .G(1).lift(4).G(1).P(2).corner().G(1).tramp(15).G(-1).U(3).P(2).end();
+      .G(1).lift(4).G(1).P(2).corner().G(1).tramp(17).G(-1).U(3).P(2).end();
     /* этаж 4 — блоки, которые мигают и осыпаются */
     course(4, -1).G(1).crumble().crumble().corner()
       .G(2).U(1).vanish({ ph: 0 }).G(1).U(1).vanish({ ph: 2.4 }).corner(true)
       .G(2).U(1).vanish({ ph: 0 }).G(2).vanish({ ph: 2.4 }).G(2).vanish({ ph: 1.2 }).G(2).U(1).P(2).G(2).corner()
-      .G(1).tramp(18).G(-1).U(4).P(1).crumble(3).corner().G(2).U(1).vanish({ ph: .6 }).G(1).U(1).end();
+      .G(1).tramp(19.5).G(-1).U(4).P(1).crumble(3).corner().G(2).U(1).vanish({ ph: .6 }).G(1).U(1).end();
     /* этаж 5 — всё вместе */
     course(5, 1).G(1).slider(3, 4, 3, 5.6).G(1).corner()
       .G(1).U(1).sweep(6, 6, 2).corner(true)
       .G(1).vanish({ on: 1.9, off: 1.3, ph: 0, need: .9 }).G(1).vanish({ on: 1.9, off: 1.3, ph: 2.2, need: .9 }).G(1).U(1).P(2).shuttle(6, 2, 4, 5).G(1).P(2).corner().star("t5", -2, 0)
-      .G(1).tramp(21).G(-1).U(6).P(4).corner().G(2).U(1).crumble().G(1).U(1).end();
+      .G(1).tramp(24).G(-1).U(6).P(4).corner().G(2).U(1).crumble().G(1).U(1).end();
 
     respawnPoint = () => run.on ? (run.mid ? run.mid.spawn : flags[run.flag].spawn) : null;
     Bus.on("die", () => { if (run.on) run.deaths++; });
@@ -4420,21 +4420,22 @@ body:has(#bRide:not([hidden])) #blk{bottom:calc(var(--sab) + 308px)}
 /* Загадки с блоками, 3 из 4: сама площадка — одна и та же для двора у моста и для зеркал. Толкать: девочка уверенно идёт в блок
    четверть секунды — он съезжает на клетку (случайное касание не толкает, тянуть нельзя). Блок — твёрдое тело: на него можно
    запрыгнуть. Камера сама поднимается так, чтобы была видна вся сетка, и разворачивается вдоль клеток; ушла — возвращается.
-   Застрять нельзя: «шаг назад», «сначала», а 3 возврата или 90 секунд — и стрелка показывает, какой блок толкнуть и куда
+   Застрять нельзя: «шаг назад», «сначала», а 3 возврата или 40 секунд (дальше — каждые 60) — и стрелка показывает, какой блок толкнуть и куда
    (следующий ход считает решатель от того, что стоит сейчас); в другой раз — два хода, потом четыре, восемь, до конца.
    Тупик (отсюда уже не решить) — через пару секунд мигает «шаг назад». Осталась за стеной, а блоки вернулись, — девочку относит дугой туда,
    где она стояла. Далеко от площадки ничего не считается. Память — Save.d.blok[место]: уровень, что где стоит, счёт до подсказки. */
 const Blok = (() => {
-  const { CS, SZ, BH, WH, HB } = BlokV, V = BlokV, R0 = BlokL, HOLD = .25, MORE = .13, SLIDE = .42, HINT_S = 90, HINT_F = 3, GUIDE = [1, 2, 4, 8, 99], NSEG = 12, DEAD_S = 2.4;
+  const { CS, SZ, BH, WH, HB } = BlokV, V = BlokV, R0 = BlokL, HOLD = .25, MORE = .13, SLIDE = .42, HINT_S = 40, HINT_R = 60, HINT_F = 3, GUIDE = [1, 2, 4, 8, 99], NSEG = 12, DEAD_S = 2.4;
   const yards = [], m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), e3 = new THREE.Euler(), p3 = new THREE.Vector3(), s3 = new THREE.Vector3(), tc = new THREE.Color(), c2 = new THREE.Color();
   let cur = null, poll = 0, pose = 0, step_ = 0, mark = null, quiet = false;                                          // cur — площадка, на которой она сейчас стоит
   const has = k => { try { return k === "Iskra" ? typeof Iskra !== "undefined" && !!Iskra.lead : typeof Guide !== "undefined"; } catch (e) { return false; } };
-  const SV = () => (Save.d.blok && typeof Save.d.blok === "object" ? Save.d.blok : (Save.d.blok = {}));
+  const obj = v => !!v && typeof v === "object" && !Array.isArray(v), num = v => (typeof v === "number" && v > 0 && v < 1e6 ? v : 0), CLEAN = new WeakSet();
+  const SV = () => (obj(Save.d.blok) ? Save.d.blok : (Save.d.blok = {}));
 
   /* o: { id, step, x, y, z — дальний левый угол клеток (как видит камера), yaw — откуда смотрит камера, levels, beds — клумбы или столбики, go — вход } */
   function yard(o) {
     const B0 = o.levels.map(R0.board), Y = { o, id: o.id, step: o.step, y: o.y, w: B0[0].w, h: B0[0].h, boards: B0, R: [Math.round(Math.cos(o.yaw)), -Math.round(Math.sin(o.yaw))], D: [Math.round(Math.sin(o.yaw)), Math.round(Math.cos(o.yaw))],
-      l: -1, B: null, S: null, hist: [], blk: [], walls: [], stands: [], plates: [], pool: { s: [], c: [] }, st: 0, look: null, ph: "off", pt: 0, sl: null, hold: 0, hk: "", noT: 0, guide: 0, nx: null, dead: false, deadT: 0, chk: true, idle: 0, first: true, lit: 0, path: null, len: 0, full: 0, hit: false, ch: 0, near: false, seen: false, fit: "", rk: 0, oy: 0, op: 0, zm: 1, pop: 0, bn: 0 };
+      l: -1, B: null, S: null, hist: [], blk: [], walls: [], stands: [], plates: [], pool: { s: [], c: [] }, st: 0, look: null, ph: "off", pt: 0, sl: null, hold: 0, hk: "", noT: 0, guide: 0, nx: null, dead: false, deadT: 0, chk: true, idle: 0, first: true, lit: 0, path: null, len: 0, full: 0, hit: false, ch: 0, near: false, seen: false, fit: "", rk: 0, oy: 0, op: 0, zm: 1, pop: 0, bn: 0, uq: 0, cam: [], camOn: false };
     Y.dirs = [[-Y.D[0], -Y.D[1]], Y.R, Y.D, [-Y.R[0], -Y.R[1]]];
     Y.wx = (u, v) => o.x + Y.R[0] * u + Y.D[0] * v; Y.wz = (u, v) => o.z + Y.R[1] * u + Y.D[1] * v;
     Y.u = (x, z) => (x - o.x) * Y.R[0] + (z - o.z) * Y.R[1]; Y.v = (x, z) => (x - o.x) * Y.D[0] + (z - o.z) * Y.D[1];
@@ -4443,7 +4444,15 @@ const Blok = (() => {
     Y.cell = (x, z) => { const c = Math.floor(Y.u(x, z) / CS), r = Math.floor(Y.v(x, z) / CS); return c >= 0 && r >= 0 && c < Y.w && r < Y.h ? r * Y.w + c : Y.w * Y.h; };
     yards.push(Y); return Y;
   }
-  const rec = Y => { const s = SV(), r = s[Y.id]; return r && typeof r === "object" ? r : (s[Y.id] = { l: 0, f: 0, s: 0, e: 0 }); };
+  /* запись площадки; каждая проверяется один раз: любой мусор (уровень null, 0,5, true, "1", чужие типы) — чистый старт уровня, а не ошибка */
+  const rec = Y => {
+    const s = SV(); let r = s[Y.id]; if (!obj(r)) r = s[Y.id] = { l: 0, f: 0, s: 0, e: 0 }; if (CLEAN.has(r)) return r; CLEAN.add(r);
+    if (!Number.isInteger(r.l) || r.l < 0 || r.l >= Y.boards.length) { r.l = 0; delete r.b; delete r.m; } r.f = num(r.f); r.s = num(r.s); r.e = Math.min(GUIDE.length, Math.floor(num(r.e))); return r;
+  };
+  /* 31.12: гардероб ищет, где камере просторнее, только по кубикам мира — у входа к зеркалам он вставал за зеркало и показывал его вместо девочки.
+     Поэтому рядом с площадкой её блоки, стены и зеркала видны и камере (CAMBOX). Верх занижен до .9: обычная камера идёт выше и их не задевает */
+  const camBox = (Y, b) => ({ get 0() { return b.solid ? b.x0 : 1e9; }, get 1() { return b.y0; }, get 2() { return b.z0; }, get 3() { return b.x1; }, get 4() { return Math.min(b.y1, Y.y + .9); }, get 5() { return b.z1; } });
+  function camSee(Y, on) { if (Y.camOn === on) return; Y.camOn = on; if (on) CAMBOX.push(...Y.cam); else for (const c of Y.cam) { const i = CAMBOX.indexOf(c); if (i >= 0) CAMBOX.splice(i, 1); } }
 
   /* ───── предметы: твёрдые тела и поверхности ───── */
   const body = (Y, H) => dynAdd({ kind: "blok", x0: 0, x1: 0, z0: 0, z1: 0, y0: Y.y - H, y1: Y.y, solid: false });
@@ -4481,13 +4490,13 @@ const Blok = (() => {
     Y.gl = glowPoints(5 + Y.plates.length + ns + nc + 9, glowMatP); G.add(Y.gl.pts); Y.gl.pts.renderOrder = 4;
     /* первое тело площадки двигает всё сразу: до шага девочки, чтобы блок толкал и поднимал её честно */
     dynAdd({ kind: "blokc", x0: 0, x1: 0, y0: -999, y1: -998, z0: 0, z1: 0, solid: false, step: (t, dt) => move(Y, dt) });
-    Y.ready = true;
+    Y.cam = [...Y.walls, ...Y.stands, ...Y.pool.s, ...Y.pool.c].map(q => camBox(Y, q.b)); Y.ready = true;
   }
 
   /* ───── уровень: что поднять из пола, что убрать ───── */
-  const okSave = (B, r, S0) => Array.isArray(r.b) && r.b.length === S0.b.length && new Set(r.b).size === r.b.length && r.b.every(c => Number.isInteger(c) && c >= 0 && c < B.n && !B.wall[c] && B.stand[c] < 0) && Array.isArray(r.m) && r.m.length === S0.m.length && r.m.every(q => q >= 0 && q < 4);
+  const okSave = (B, r, S0) => Array.isArray(r.b) && r.b.length === S0.b.length && new Set(r.b).size === r.b.length && r.b.every(c => Number.isInteger(c) && c >= 0 && c < B.n && !B.wall[c] && B.stand[c] < 0) && Array.isArray(r.m) && r.m.length === S0.m.length && r.m.every(q => Number.isInteger(q) && q >= 0 && q < 4);
   function level(Y, l, now, S1) {
-    const B = Y.B = Y.boards[l], r = rec(Y), S0 = B.start(); Y.l = l; Y.S = S1 || (r.l === l && okSave(B, r, S0) ? { b: r.b.slice(), m: r.m.slice() } : S0); Y.hist = []; Y.guide = 0; Y.nx = null; Y.dead = false; Y.chk = true; Y.idle = 0; Y.first = true; Y.sl = null; Y.hold = 0; Y.ch = 0;
+    const B = Y.B = Y.boards[l], r = rec(Y), S0 = B.start(); Y.l = l; Y.S = S1 || (r.l === l && okSave(B, r, S0) ? { b: r.b.slice(), m: r.m.slice() } : S0); Y.hist = []; Y.guide = 0; Y.nx = null; Y.dead = false; Y.chk = true; Y.idle = 0; Y.first = true; Y.sl = null; Y.hold = 0; Y.ch = 0; Y.uq = 0;
     let n = 0; const up = (q, on) => { q.to = on ? 1 : 0; q.dl = now || !on ? 0 : .06 * n++; if (now) { q.k = q.to; } };
     for (const q of Y.walls) up(q, q.on[l]); for (const q of Y.stands) { const j = q.on[l]; up(q, j != null); if (j == null) continue; const o1 = Y.S.m[j]; if (now || q.k < .5) { q.a = q.aim = q.from = o1; q.t = 1; } else spinTo(q, o1); } for (const q of Y.plates) { up(q, q.on[l]); q.lit = 0; }
     for (const q of Y.pool.s.concat(Y.pool.c)) { q.to = 0; q.next = null; if (now) q.k = 0; }
@@ -4547,7 +4556,7 @@ const Blok = (() => {
   };
   /* какой ход показать: от того, что стоит сейчас */
   function plan(Y) {
-    if (Y.guide <= 0) { Y.nx = null; return; } const s = R0.next(Y.B, Y.S, from(Y));
+    if (Y.guide <= 0) { Y.nx = null; return; } const s = Y.B.std && Y.B.std.ok(Y.S) === false ? null : R0.next(Y.B, Y.S, from(Y));      // уже известно, что тупик, — полный перебор не нужен
     if (!s) Y.dead = true; Y.nx = s && s.path.length ? { k: s.path[0][0], i: s.path[0][1], d: s.path[0][2] } : null; iskra(Y);
   }
   /* решается ли ещё отсюда: разбор уровня идёт понемногу, пока она на площадке; ответ меняется только после хода */
@@ -4571,8 +4580,11 @@ const Blok = (() => {
   }
 
   /* ───── кнопки: шаг назад, сначала ───── */
+  const flying = Y => cur === Y && !!PL.ride && PL.ride.to != null;
   function undo(Y) {
-    if (!Y || Y.st !== 1 || Y.ph !== "play" || !Y.hist.length) return false; if (Y.sl) { const s = Y.sl; Y.sl = null; if (s.back) { place(Y, s.q, s.u1, s.v1); s.q.b.dx = s.q.b.dz = 0; } }      // только что толкнула — блок поворачивает назад с полпути
+    if (!Y || Y.st !== 1 || Y.ph !== "play" || Y.hist.length <= Y.uq) return false;
+    if ((Y.sl && Y.sl.back) || flying(Y)) { Y.uq++; return true; }      // 31.12: «назад, назад» подряд — второй шаг ждёт, пока доедет блок и долетит девочка (раньше блок вставал рывком и отбрасывал её); доделывает step
+    Y.sl = null;      // только что толкнула — блок поворачивает назад с полпути
     const e = Y.hist.pop(), S = { b: e.b, m: e.m }, q = e.k === "p" ? Y.blk[e.i] : null; Y.idle = 0; Y.chk = true; Snd.play("take");
     if (q && q.next == null && q.to === 1 && q.k > .9) {
       const c = e.b[e.i], u = Y.cu(c), v = Y.cv(c), pu = Y.u(PL.x, PL.z), pv = Y.v(PL.x, PL.z), M = SZ + HW, low = PL.y < Y.y + BH - .1;      // стоит на пути блока — подвинуть её на середину ряда, чтобы блок не прижал к клумбе
@@ -4587,7 +4599,7 @@ const Blok = (() => {
     for (const q of Y.stands) if (q.on[Y.l] != null) spinTo(q, S.m[q.on[Y.l]]); Y.len = Math.min(Y.len, 1); ray(Y); keep(Y); plan(Y);
   }
   function again(Y) {
-    if (!Y || Y.st !== 1 || Y.ph !== "play") return false; const S = Y.B.start(), same = S.b.every((c, i) => c === Y.S.b[i]) && S.m.every((q, j) => q === Y.S.m[j]); if (same) return fetch_(Y, Y.B.n);      // всё и так на местах; но если она сама перепрыгнула за стену — вернуть её ко входу
+    if (!Y || Y.st !== 1 || Y.ph !== "play") return false; Y.uq = 0; const S = Y.B.start(), same = S.b.every((c, i) => c === Y.S.b[i]) && S.m.every((q, j) => q === Y.S.m[j]); if (same) return fetch_(Y, Y.B.n);      // всё и так на местах; но если она сама перепрыгнула за стену — вернуть её ко входу
     Y.sl = null; Y.hist.push({ k: "a", at: from(Y), b: Y.S.b.slice(), m: Y.S.m.slice() }); const r = rec(Y); r.f = (r.f || 0) + 1; Y.idle = 0; Snd.play("crumble"); hop(Y, S); fetch_(Y, Y.B.n); return true;
   }
   /* блоки вернулись, а она осталась за стеной (пешком отсюда до клетки at не дойти): относит дугой туда, где она стояла, а если это было
@@ -4638,7 +4650,7 @@ const Blok = (() => {
   function enter(Y) {
     if (Y.st !== 1) return; if (Mount.on && !Car.driving) Mount.ride(false, true); Y.idle = 0; pips(Y); if (has("Guide")) { Guide.quiet = true; quiet = true; } iskra(Y); if (Y.guide > 0) plan(Y);
   }
-  function leave(Y, still) { V.box.hidden = true; D.body.classList.remove("blkon"); Y.hold = 0; Y.hk = ""; if (quiet && has("Guide")) { Guide.quiet = false; quiet = false; } if (has("Iskra")) Iskra.lead(null); if (!still) cur = null; Save.put(); }
+  function leave(Y, still) { V.box.hidden = true; D.body.classList.remove("blkon"); Y.hold = 0; Y.hk = ""; Y.uq = 0; if (quiet && has("Guide")) { Guide.quiet = false; quiet = false; } if (has("Iskra")) Iskra.lead(null); if (!still) cur = null; Save.put(); }
   const inside = (Y, m) => { const u = Y.u(PL.x, PL.z), v = Y.v(PL.x, PL.z); return u > -m && v > -m && u < Y.w * CS + m && v < Y.h * CS + m && PL.y > Y.y - 1.5 && PL.y < Y.y + 5; };
 
   /* куда она идёт, в осях площадки [вправо, к камере]: пальцы относительно камеры или бот проверки */
@@ -4670,17 +4682,18 @@ const Blok = (() => {
   function step(dt) {
     poll -= dt; const look = poll <= 0; if (look) poll = .4;
     for (const Y of yards) {
-      if (!Y.ready) continue; const d = Math.hypot(PL.x - Y.wx(Y.w, Y.h), PL.z - Y.wz(Y.w, Y.h)); Y.near = d < 30 && Math.abs(PL.y - Y.y) < 24; if (look || !Y.B) sync(Y); if (!Y.near) { if (cur === Y) leave(Y); if (Y.ph === "win" || Y.ph === "swap") onward(Y, true); continue; }
+      if (!Y.ready) continue; const d = Math.hypot(PL.x - Y.wx(Y.w, Y.h), PL.z - Y.wz(Y.w, Y.h)); Y.near = d < 30 && Math.abs(PL.y - Y.y) < 24; camSee(Y, Y.near && d < 16); if (look || !Y.B) sync(Y); if (!Y.near) { Y.uq = 0; if (cur === Y) leave(Y); if (Y.ph === "win" || Y.ph === "swap") onward(Y, true); continue; }
       const inn = PL.dead <= 0 && inside(Y, cur === Y ? 1.35 : Y.B.gi >= 0 && R0.at(Y.S, Y.B.gi) >= 0 ? 1.2 : -.1); if (inn && cur !== Y) { if (cur) leave(cur); cur = Y; enter(Y); } else if (!inn && cur === Y) leave(Y);
       for (const q of Y.stands) if (q.t < 1) { q.t = Math.min(1, q.t + dt / .3); q.a = lerp(q.from, q.aim, smooth(q.t)); Y.dirty = true; if (q.t >= 1) { q.a = ((q.aim % 4) + 4) % 4; q.aim = q.from = q.a; ray(Y); plan(Y); } }
       funnel(Y, dt); if (Y.path && Y.len < Y.full) { Y.len = Math.min(Y.full, Y.len + dt * 34); Y.dirty = true; const n = bends(Y); if (n > Y.bn && cur === Y && Y.st === 1) V.S.ray(n - 1); Y.bn = n; if (Y.len >= Y.full && Y.hit && Y.ph === "play") Snd.play("star"); }
       const full = Y.hit && Y.len >= Y.full && !Y.sl; Y.ch = Y.st === 2 ? 1 : clamp(Y.ch + (full ? 1.5 : -3) * dt, 0, 1); if (full && Y.ph === "play" && Y.ch >= 1 && Y.st === 1) win(Y);
     if (Y.st === 1 && Y.ph === "play" && Y.B.plate.length && !Y.sl && R0.won(Y.B, Y.S)) win(Y);      // 30.12 (сквозное-S): страница закрылась на празднике последнего уровня — блоки на плитах, а шаг не засчитан: засчитать при входе
       if (Y.ph === "win" || Y.ph === "swap") { Y.pt -= dt; if (Y.pt <= 0) onward(Y, false); }
+      if (Y.uq > 0 && !Y.sl && !flying(Y)) { Y.uq--; undo(Y); }
       if (cur !== Y) continue;
       const push = pushStep(Y, dt); pose = clamp(pose + (push && Y.hold + (Y.sl ? 1 : 0) > .06 ? 7 : -7) * dt, 0, 1); if (push) step_ += dt * (Y.sl ? 8.5 : 2.4);
       if (Y.st === 1 && Y.ph === "play") {
-        alive(Y, dt); const r = rec(Y); r.s = (r.s || 0) + dt; Y.idle += dt; if (r.s >= HINT_S || (r.f || 0) >= HINT_F) hint(Y);
+        alive(Y, dt); const r = rec(Y); r.s = (r.s || 0) + dt; Y.idle += dt; if (r.s >= (r.e > 0 ? HINT_R : HINT_S) || (r.f || 0) >= HINT_F) hint(Y);
         if (Y.l === 0 && Y.guide <= 0 && Y.idle > (Y.first ? 2.6 : 9)) { Y.guide = 1; plan(Y); }      // первый уровень — учёба: стрелка появляется сама
         if (Y.guide > 0 && !Y.nx && !Y.dead && !Y.sl) plan(Y);
       }
@@ -4705,6 +4718,7 @@ const Blok = (() => {
   function rig(dt) {
     const want = cur && cur.st === 1 ? cur : null; if (Cam.mode !== "orbit") { if (ry) { if (ry.st === 2) Cam.yaw = outYaw(ry); ry.rk = 0; ry = null; Cam.pitch = rp; } return; }
     if (want && want !== ry) { if (ry) ry.rk = 0; ry = want; rd = Cam.dist; ru = Cam.userZoom; rp = Cam.pitch; rm = Cam.manualT; ry.oy = ry.op = 0; ry.zm = 1; ry.yn = Cam.yaw; }
+    if (want) { Tight.t = 0; Tight.to = null; }      // вид сверху ведёт площадка: «обойти, где просторнее» с ней не спорит
     if (!ry) return; const Y = ry; fit(Y); Y.rk = clamp(Y.rk + (want ? 1 : -1.25) * dt / .95, 0, 1); if (Y.rk <= 0) { ry = null; Cam.pitch = rp; return; }
     if (!want && Y.st === 2 && Cam.manualT === rm && PL.moving < .1) { const a = angDiff(Cam.yaw, outYaw(Y)); if (Math.abs(a) < 2) Cam.yaw += a * (1 - Math.exp(-6 * dt)); }
     /* осмотреться пальцем можно немного — вид сам вернётся; щипок приближает */
@@ -8991,9 +9005,11 @@ const Story = (() => {
     const s = Save.d.story; if (s && s === last) return s; return last = norm(s);
   }
   function norm(s) {
-    if (s && typeof s === "object" && s.done && typeof s.done === "object") {
-      for (const k of ["pend", "seen", "fl"]) if (!s[k] || typeof s[k] !== "object") s[k] = {};
-      if (!Array.isArray(s.wh) || s.wh.length !== 4) s.wh = [0, 0, 0, 0]; if (!Array.isArray(s.due)) s.due = [];
+    const obj = v => !!v && typeof v === "object" && !Array.isArray(v);
+    if (obj(s) && obj(s.done)) {
+      for (const k of ["pend", "seen", "fl"]) if (!obj(s[k])) s[k] = {};
+      if (!Array.isArray(s.wh) || s.wh.length !== 4) s.wh = [0, 0, 0, 0]; if (s.acc != null && !Array.isArray(s.acc)) s.acc = [];
+      s.due = Array.isArray(s.due) ? s.due.filter(o => Array.isArray(o) && Array.isArray(o[1])) : []; for (const o of s.due) if (!(o[2] >= 0)) o[2] = 0;
       return s;
     }
     return Save.d.story = blank();
@@ -9010,8 +9026,8 @@ const Story = (() => {
     if (!FREE && i !== curI()) { if (!S().pend[id]) { S().pend[id] = 1; Save.put(); } return false; }      // раньше срока: запомнили
     const was = Object.keys(NEED).filter(k => !is(NEED[k]) && NEED[k] === id);
     S().done[id] = Date.now(); delete S().pend[id]; Save.now();
-    const alb = Albums.openStep(i + 1);
-    apply(id); Bus.emit("story", { id, n: i + 1, info, alb, open: was });
+    let alb = []; try { alb = Albums.openStep(i + 1); } catch (e) { console.error("сюжет, альбомы:", e); }      // 31.12: ошибка в чужой части не отнимает показ моста, награду и следующую цель
+    apply(id); try { Bus.emit("story", { id, n: i + 1, info, alb, open: was }); } catch (e) { console.error("сюжет, шаг:", e); }
     Snd.play("record"); buzz(35);
     if (pre[id]) show(pre[id]);                                            // сначала показать, что изменилось в мире (мост встал, дом загорелся)
     const o = [id, alb, 0]; if (!still()) { S().due.push(o); Save.now(); award(o); }
@@ -9518,7 +9534,7 @@ const Mesta = (() => {
     Cam.mode = "cine"; Cam.cine = dt => {
       t += dt; const k = smooth(clamp(t / 1.1, 0, 1)); _v.copy(A).lerp(B2, .06 * clamp(t / secs, 0, 1)); camera.position.copy(p0).lerp(_v, k); _v2.copy(l0).lerp(B2, k);
       const q = smooth(clamp((t - secs + .9) / .9, 0, 1)); if (q > 0) { camOffset(_v, Cam.dist); _v.x += PL.x; _v.y += PL.y + camUp(); _v.z += PL.z; camera.position.lerp(_v, q); _v2.lerp(_v.set(PL.x, PL.y + camUp() + .55, PL.z), q); }
-      camera.lookAt(_v2); if (during) during(t, dt);
+      camera.lookAt(_v2); if (during) try { during(t, dt); } catch (e) { during = null; console.error("показ:", e); }      // ошибка посреди показа не должна оставить её без управления
       if (t >= secs) { Cam.cine = null; Cam.mode = "orbit"; camSnap(); PL.frozen = false; Ctl.on = true; $("#hud").hidden = false; Input.showPad(); Story.hold(false); if (cb) cb(); }
     };
   }
@@ -9676,7 +9692,12 @@ const Mesta = (() => {
     vis(dt) { Lights.vis(dt); slabVis(dt); chestVis(dt); bridgeVis(dt); wheelVis(dt); veilVis(dt); Guide.vis(dt); Iskra.vis(dt); }
   });
   /* этажи башни: цель — площадка с флажком; между ней и девочкой Искорка ведёт по трассе (Guide.towerHop) */
-  for (let k = 1; k <= 5; k++) { const s = Story.step("g5_et" + k); s.at = () => ({ x: TOWER_C.x + 2.6, y: k * 10, z: TOWER_C.z, up: 2.6 }); s.ok = () => !!Story.state.fl[k]; }
+  for (let k = 1; k <= 5; k++) { const s = Story.step("g5_et" + k); s.at = () => {
+    const p = { x: TOWER_C.x + 2.6, y: k * 10, z: TOWER_C.z, up: 2.6 };
+    /* 31.12: прежнее сохранение (флажки взяты до сюжета) — лифт привёз сразу на эту площадку, а этаж не засчитан: стрелка не «сюда», а к лифту — спуститься и пройти его */
+    if (!Story.state.fl[k] && PL.grounded && Math.abs(PL.y - p.y) < 1.2 && Math.abs(PL.x - TOWER_C.x) < 4.3 && Math.abs(PL.z - TOWER_C.z) < 4.3) p.via = () => ({ x: TOWER_C.x - 2.5, y: p.y, z: TOWER_C.z + (k % 2 && k < 5 ? -2.5 : 2.5) });
+    return p;
+  }; s.ok = () => !!Story.state.fl[k]; }
   /* первый летун — подарок за победу над Сумраком */
   Bus.on("story", ({ id }) => { if (id === "g6_boss" && !Mount.kind) Mount.set("unicorn"); if (id === "g7_kluch" && LS.get("doch.kluch") !== "1") { LS.set("doch.kluch", "1"); LS.set("doch.kluch.new", "1"); } });
   return { SPK, LAN, SLABS, WHEELS, GAP, shot, light, bridgeSet, get trunk() { return trunk; }, get bridge() { return br; }, get veil() { return veil; }, get lamp() { return lamp; } };
@@ -9881,7 +9902,8 @@ const Zast = (() => {
     if (!on) return; on = false; Lights.hold = false; for (const o of [shade, cry, ...items.map(i => i.s)]) if (o) scene.remove(o); if (SKY.halo) SKY.halo.material.opacity = 1; $("#title").classList.remove("on");
     SLOTS.forEach((s, n) => Alley.fake(n, false)); Story.state.seen.zast = 1; Save.now(); Day.force(""); Story.apply(); Cam.mode = "orbit"; Cam.manualT = Loop.t; camSnap(); const f = Cam.onIntroEnd; Cam.onIntroEnd = null; if (f) f();
   }
-  return { need, play, vis, end, T, get on() { return on; } };
+  const safe = dt => { try { vis(dt); } catch (e) { console.error("заставка:", e); end(); } };      // 31.12: ошибка в кадре — сразу к игре, а не застывшая картинка
+  return { need, play, vis: safe, end, T, get on() { return on; } };
 })();
 
 /* учёба картинкой: рука у джойстика и у прыжка (на компьютере — клавиши). Прошла несколько шагов и прыгнула — подсказка уходит */
@@ -9905,6 +9927,7 @@ const Tut = (() => {
 const Quest = (() => {
   const HC = { x: 100, z: 0 }, Q = Save.d.quest && typeof Save.d.quest === "object" ? Save.d.quest : (Save.d.quest = {});
   if (!Array.isArray(Q.k) || Q.k.length !== 3) Q.k = [0, 0, 0];
+  if (Array.isArray(Q.w)) for (let i = 0; i < 3; i++) if (Q.w[i] && !Q.k[i]) Q.k[i] = 1;      // 31.12: испытание пройдено, а ключ взять не успела (закрыла страницу) — ключ её
   const DOOR = { x: 7, z: 5.5 }, ARR = { x: 94.5, y: 0, z: .5, yaw: Math.PI / 2 }, EDGE = 60;
   /* где идёт испытание (там усиления выключены) и куда возвращает после неудачи */
   const ZONES = [{ x0: 92, x1: 108, z0: -34, z1: -15.6, sp: { x: 100, y: 0, z: -17.5, yaw: Math.PI } }, { x0: 113.4, x1: 129, z0: -8, z1: 8, sp: { x: 116, y: 0, z: .5, yaw: Math.PI / 2 } }, { x0: 93, x1: 107, z0: 15.6, z1: 48, sp: { x: 100, y: 0, z: 17.5, yaw: 0 } }];
@@ -9965,7 +9988,7 @@ const Quest = (() => {
   /* ключ получен */
   function win(i, x, y, z) {
     if (i === 0) T1.ph = "won"; for (const b of T1.tiles) if (i === 0) b.solid = true;
-    keys[i].shown = true; keys[i].g.position.set(x, y, z); Snd.play("fanfare"); mood("joy", 3); buzz(40);
+    if (!Array.isArray(Q.w)) Q.w = [0, 0, 0]; Q.w[i] = 1; Save.now(); keys[i].shown = true; keys[i].g.position.set(x, y, z); Snd.play("fanfare"); mood("joy", 3); buzz(40);
     UI.banner("Испытание пройдено!", "забери ключ", 2600);
     for (let n = 0; n < 5; n++) setTimeout(() => FX.burst(x + (Math.random() - .5) * 8, y + 3 + Math.random() * 4, z + (Math.random() - .5) * 8, 40, { speed: 8, life: 1.3, grav: 3, size: .7, colors: [[0xffe28a, 0xffffff], [0xff9fd0, 0xffffff], [0x8af6ff, 0xffffff]][n % 3] }), n * 300);
   }
